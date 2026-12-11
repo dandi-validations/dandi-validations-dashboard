@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+// Boots on `?test&mock_data` and drives the overview of a capsule tag: the summary of every tag,
+// the tag picker, the stat tiles, the common issues and their filters, the issues by Dandiset grid
+// and the table of Dandisets, and the links between them.
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MOCK_OLDER_TAG, MOCK_TAG } from "../../src/lib/mockData";
+import { bootMain, clickText, el, stubScrolling } from "./helpers/mainHarness";
+
+const rows = (id: string): HTMLTableRowElement[] => [...el(id).querySelectorAll<HTMLTableRowElement>("tbody tr")];
+const texts = (root: ParentNode, selector: string): string[] =>
+  [...root.querySelectorAll(selector)].map((node) => node.textContent?.trim() ?? "");
+
+function go(search: string): void {
+  window.history.pushState(null, "", search);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+beforeAll(async () => {
+  await bootMain({ url: "?test&mock_data", beforeImport: stubScrolling });
+  await vi.waitFor(() => expect(el("dashboard").hidden).toBe(false));
+});
+
+describe("the overview of a capsule tag", () => {
+  it("draws every tag of the summary, the newest picked", () => {
+    const tags = rows("tags-table");
+    expect(tags.length).toBe(2);
+    expect(tags[0].getAttribute("aria-current")).toBe("true");
+    expect(tags[0].querySelector(".tag-link")?.textContent).toBe(MOCK_TAG);
+    expect(tags[0].querySelector(".status-cell .cell-sub")?.textContent).toBe("5 successful · 1 failed");
+    expect(tags[1].querySelector(".status-cell .cell-sub")?.textContent).toBe("1 successful · 1 stalled");
+    expect(texts(el("status-legend"), ".legend-item")).toEqual([
+      "Successful",
+      "Pending",
+      "Stalled",
+      "Failed",
+      "Unknown",
+    ]);
+  });
+
+  it("spells out the picked tag's versions and links its branch of the records", () => {
+    expect(el<HTMLSelectElement>("tag-select").value).toBe(MOCK_TAG);
+    expect(texts(el("tag-versions"), "li")[0]).toBe("dandi0.0.2");
+    expect(el("tag-versions").children.length).toBe(7);
+    expect(el<HTMLAnchorElement>("tag-records-link").href).toContain(`/tree/${MOCK_TAG}`);
+  });
+
+  it("sums the tag up in stat tiles", () => {
+    const tiles = Object.fromEntries(
+      [...el("kpis").querySelectorAll(".stat-tile")].map((tile) => [
+        tile.querySelector(".stat-label")?.textContent,
+        tile.querySelector(".stat-value")?.textContent,
+      ]),
+    );
+    expect(tiles).toMatchObject({ Dandisets: "6", "Without errors": "20.0%", "Distinct issues": "7" });
+    expect(tiles["Run time"]).toMatch(/h/);
+  });
+
+  it("lists the common issues, most widespread first, with their share of the Dandisets", () => {
+    expect(el("issues-count").textContent).toBe("7 issues");
+    const first = el("issues-list").querySelector("li");
+    expect(first?.querySelector(".issue-name")?.textContent).toBe("NWBI.check_subject_age");
+    expect(first?.querySelector(".meter-figure")?.textContent).toBe("4 of 5");
+    expect(el("issues-more-btn").hidden).toBe(true);
+  });
+
+  it("opens an issue onto the Dandisets that have it", () => {
+    const details = el("issues-list").querySelectorAll("details")[3];
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+    expect(texts(details, ".mini-table tbody td:first-child")).toEqual(["999001", "999002"]);
+    expect(details.querySelector(".issue-body .hint")?.textContent).toContain("Grouped from 2 IDs");
+    // Toggling again keeps the body it built.
+    details.dispatchEvent(new Event("toggle"));
+    expect(details.querySelectorAll(".issue-body").length).toBe(1);
+  });
+
+  it("filters the issues by severity, search and validator, and counts what is shown", () => {
+    clickText(el("issue-severity-filter"), "button", "Error2");
+    expect(el("issues-count").textContent).toBe("5 of 7 issues");
+    expect(el("issue-severity-filter").querySelector("[aria-pressed='false']")?.textContent).toBe("Error2");
+    clickText(el("issue-severity-filter"), "button", "Error2");
+
+    const search = el<HTMLInputElement>("issue-search");
+    search.value = "ALLEN";
+    search.dispatchEvent(new Event("input"));
+    expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_electrodes_location_allen_ccf"]);
+    search.value = "nothing like it";
+    search.dispatchEvent(new Event("input"));
+    expect(el("issues-empty").hidden).toBe(false);
+    expect(el("issues-empty").textContent).toBe("No issue matches the filters.");
+    expect(el("matrix-empty").hidden).toBe(false);
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+
+    const validator = el<HTMLSelectElement>("issue-validator-filter");
+    expect([...validator.options].map((option) => option.value)).toEqual(["", "nwbinspector", "pynwb"]);
+    validator.value = "pynwb";
+    validator.dispatchEvent(new Event("change"));
+    expect(texts(el("issues-list"), ".issue-name")).toEqual(["pynwb.VectorIndex/description: argument missing"]);
+    validator.value = "";
+    validator.dispatchEvent(new Event("change"));
+  });
+
+  it("draws the issues by Dandiset grid, a link where a Dandiset has the issue", () => {
+    expect(texts(el("matrix"), ".col-head")).toEqual(["999001", "999002", "999003", "999004", "999006"]);
+    expect(el("matrix").querySelectorAll("tbody tr").length).toBe(7);
+    const cell = el("matrix").querySelector<HTMLAnchorElement>("a.cell");
+    expect(cell?.getAttribute("aria-label")).toBe(
+      "999001: 24 results of NWBI.check_subject_age in 24 files, 100.0% of its files",
+    );
+    expect(cell?.href).toContain("dandiset=999001");
+    expect(el("matrix-count").textContent).toBe("Top 7 of 7 by 5 Dandisets");
+  });
+
+  it("shows a mark's figures in the tooltip on hover and focus", () => {
+    const cell = el("matrix").querySelector<HTMLAnchorElement>("a.cell")!;
+    cell.dispatchEvent(new MouseEvent("pointerenter", { clientX: 10, clientY: 10 }));
+    expect(el("tooltip").hidden).toBe(false);
+    expect(el("tooltip").querySelector(".tooltip-title")?.textContent).toBe("999001 · NWBI.check_subject_age");
+    cell.dispatchEvent(new MouseEvent("pointermove", { clientX: 20, clientY: 20 }));
+    cell.dispatchEvent(new MouseEvent("pointerleave"));
+    expect(el("tooltip").hidden).toBe(true);
+
+    const segment = el("dandisets-table").querySelector<HTMLElement>(".segment")!;
+    segment.dispatchEvent(new FocusEvent("focus"));
+    expect(el("tooltip").querySelectorAll(".tooltip-row").length).toBeGreaterThan(0);
+    segment.dispatchEvent(new FocusEvent("blur"));
+    expect(el("tooltip").hidden).toBe(true);
+    segment.dispatchEvent(new MouseEvent("pointerenter"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(el("tooltip").hidden).toBe(true);
+  });
+
+  it("lists every Dandiset, the most errors first, sortable and searchable", () => {
+    const ids = () => rows("dandisets-table").map((row) => row.querySelector(".dandiset-link")?.textContent);
+    expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
+    clickText(el("dandisets-table"), ".sort-btn", "Dandiset");
+    expect(ids()).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
+    clickText(el("dandisets-table"), ".sort-btn", "Dandiset↑");
+    expect(ids()[0]).toBe("999006");
+    clickText(el("dandisets-table"), ".sort-btn", "Run time");
+    expect(ids()[0]).toBe("999005");
+    clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
+    expect(ids().at(-1)).toBe("999005");
+    for (const column of ["Status", "Assets", "Files with issues", "Peak memory"]) {
+      clickText(el("dandisets-table"), ".sort-btn", column);
+      expect(ids().length).toBe(6);
+    }
+
+    const search = el<HTMLInputElement>("dandiset-search");
+    search.value = "failed";
+    search.dispatchEvent(new Event("input"));
+    expect(ids()).toEqual(["999005"]);
+    search.value = "000000";
+    search.dispatchEvent(new Event("input"));
+    expect(el("dandisets-empty").textContent).toBe("No Dandiset matches.");
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+  });
+
+  it("follows a Dandiset's link in place, and Back returns to the overview", async () => {
+    const link = el("dandisets-table").querySelector<HTMLAnchorElement>(".dandiset-link")!;
+    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    expect(new URLSearchParams(window.location.search).get("dandiset")).toBe(link.textContent);
+    expect(el("dandiset-view").hidden).toBe(false);
+    expect(el("overview-view").hidden).toBe(true);
+    expect(el("tags-card").hidden).toBe(true);
+    expect(document.title).toBe(`Dandiset ${link.textContent} · DANDI Validations`);
+
+    el("back-link").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    await vi.waitFor(() => expect(el("overview-view").hidden).toBe(false));
+    expect(window.location.search).not.toContain("dandiset");
+  });
+
+  it("leaves a modified click on a link to the browser", () => {
+    const link = el("dandisets-table").querySelector<HTMLAnchorElement>(".dandiset-link")!;
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
+    let leftToTheBrowser = false;
+    // Notes what the app did with the click, then stops jsdom, which cannot open a new tab.
+    const note = (seen: Event) => {
+      leftToTheBrowser = !seen.defaultPrevented;
+      seen.preventDefault();
+    };
+    document.addEventListener("click", note);
+    link.dispatchEvent(event);
+    document.removeEventListener("click", note);
+    expect(leftToTheBrowser).toBe(true);
+    expect(el("dandiset-view").hidden).toBe(true);
+  });
+
+  it("switches to another tag from the picker, and back from the summary", async () => {
+    const select = el<HTMLSelectElement>("tag-select");
+    select.value = MOCK_OLDER_TAG;
+    select.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(rows("tags-table")[1].getAttribute("aria-current")).toBe("true"));
+    expect(new URLSearchParams(window.location.search).get("tag")).toBe(MOCK_OLDER_TAG);
+    expect(el("issues-count").textContent).toBe("1 issue");
+    expect(rows("dandisets-table").length).toBe(2);
+
+    const newest = rows("tags-table")[0].querySelector<HTMLAnchorElement>(".tag-link")!;
+    newest.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    await vi.waitFor(() => expect(rows("tags-table")[0].getAttribute("aria-current")).toBe("true"));
+    expect(el("issues-count").textContent).toBe("7 issues");
+  });
+
+  it("says when a tag's records cannot be loaded, keeping what it showed", async () => {
+    go("?test&mock_data&tag=d9.9.9");
+    await vi.waitFor(() => expect(el("tag-error").hidden).toBe(false));
+    expect(el("tag-error-message").textContent).toContain("capsule tag d9.9.9 could not be loaded");
+    expect(el("tag-error-message").textContent).toContain("not have been published");
+    expect(el("dashboard").hidden).toBe(false);
+    expect(el<HTMLSelectElement>("tag-select").value).toBe(MOCK_TAG);
+    el("retry-tag-btn").click();
+    await vi.waitFor(() => expect(el("dashboard").classList.contains("is-loading")).toBe(false));
+    expect(el("tag-error").hidden).toBe(false);
+
+    go("?test&mock_data");
+    await vi.waitFor(() => expect(el("tag-error").hidden).toBe(true));
+  });
+});

@@ -1,0 +1,6 @@
+issue	severity	validator	standard	dandisets	share_of_dandisets	results	files	ids	example_id	example_dandisets
+NWBI.check_subject_age	ERROR	nwbinspector	n/a	11	0.7857	1219	1219	1	NWBI.check_subject_age	000012,000015,000009,000005,000004
+pynwb.VectorIndex/description: argument missing	ERROR	pynwb	NWB	9	0.6429	1540	600	7	pynwb.VectorIndex/description (units/electrodes_index): argument missing	000010,000009,000011,000004,000007
+NWBI.During evaluation of 'check_units_table_duration' - <class 'TypeError'>: Indexing arrays must have integer dtypes	ERROR	nwbinspector	n/a	8	0.5714	578	578	1	NWBI.During evaluation of 'check_units_table_duration' - <class 'TypeError'>: Indexing arrays must have integer dtypes	000009,000010,000011,000004,000007
+NWBI.check_units_resolution_is_set	WARNING	nwbinspector	n/a	8	0.5714	578	578	1	NWBI.check_units_resolution_is_set	000009,000010,000011,000004,000007
+pynwb.VectorIndex: incorrect type - expected 'uint8', got 'int32'	ERROR	pynwb	NWB	6	0.4286	1178	485	3	pynwb.VectorIndex (units/electrodes_index): incorrect type - expected 'uint8', got 'int32'	000010,000009,000011,000004,000006

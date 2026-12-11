@@ -1,0 +1,79 @@
+// Typed lookups for the static skeleton markup in index.html. Every id the app touches is
+// registered here, so a renamed or dropped element fails on import (and in the boot smoke test)
+// rather than as a null dereference somewhere down the page.
+import { getShellElements, getWhatsNewElements, required } from "@brain-bbqs/ui";
+
+/** The shell's theme toggle and version stamp, looked up by @brain-bbqs/ui (no account menu here). */
+export function getShell() {
+  return getShellElements({ themeToggle: "theme-toggle" });
+}
+
+export function getElements() {
+  return {
+    loadCard: required<HTMLElement>("load-card"),
+    loadTitle: required<HTMLHeadingElement>("load-title"),
+    loadProgress: required<HTMLDivElement>("load-progress"),
+    loadStatus: required<HTMLParagraphElement>("load-status"),
+    loadError: required<HTMLParagraphElement>("load-error"),
+    retryLoadBtn: required<HTMLButtonElement>("retry-load-btn"),
+
+    dashboard: required<HTMLDivElement>("dashboard"),
+    dashboardNote: required<HTMLParagraphElement>("dashboard-note"),
+    tagsCard: required<HTMLElement>("tags-card"),
+    statusLegend: required<HTMLDivElement>("status-legend"),
+    tagsTable: required<HTMLTableElement>("tags-table"),
+    tagSelect: required<HTMLSelectElement>("tag-select"),
+    tagVersions: required<HTMLUListElement>("tag-versions"),
+    tagRecordsLink: required<HTMLAnchorElement>("tag-records-link"),
+    tagError: required<HTMLDivElement>("tag-error"),
+    tagErrorMessage: required<HTMLParagraphElement>("tag-error-message"),
+    retryTagBtn: required<HTMLButtonElement>("retry-tag-btn"),
+
+    overviewView: required<HTMLDivElement>("overview-view"),
+    kpis: required<HTMLElement>("kpis"),
+    issuesCard: required<HTMLElement>("issues-card"),
+    issuesCount: required<HTMLSpanElement>("issues-count"),
+    issueSearch: required<HTMLInputElement>("issue-search"),
+    issueSeverityFilter: required<HTMLDivElement>("issue-severity-filter"),
+    issueValidatorFilter: required<HTMLSelectElement>("issue-validator-filter"),
+    issuesList: required<HTMLOListElement>("issues-list"),
+    issuesEmpty: required<HTMLParagraphElement>("issues-empty"),
+    issuesMoreBtn: required<HTMLButtonElement>("issues-more-btn"),
+    matrixCard: required<HTMLElement>("matrix-card"),
+    matrixCount: required<HTMLSpanElement>("matrix-count"),
+    matrixLegend: required<HTMLDivElement>("matrix-legend"),
+    matrix: required<HTMLTableElement>("matrix"),
+    matrixEmpty: required<HTMLParagraphElement>("matrix-empty"),
+    dandisetSearch: required<HTMLInputElement>("dandiset-search"),
+    severityLegend: required<HTMLDivElement>("severity-legend"),
+    dandisetsTable: required<HTMLTableElement>("dandisets-table"),
+    dandisetsEmpty: required<HTMLParagraphElement>("dandisets-empty"),
+
+    dandisetView: required<HTMLDivElement>("dandiset-view"),
+    backLink: required<HTMLAnchorElement>("back-link"),
+    dandisetTitle: required<HTMLHeadingElement>("dandiset-title"),
+    dandisetStatus: required<HTMLSpanElement>("dandiset-status"),
+    dandisetLinks: required<HTMLUListElement>("dandiset-links"),
+    dandisetKpis: required<HTMLDivElement>("dandiset-kpis"),
+    dandisetSeverity: required<HTMLDivElement>("dandiset-severity"),
+    dandisetNote: required<HTMLParagraphElement>("dandiset-note"),
+    dandisetIssuesCard: required<HTMLElement>("dandiset-issues-card"),
+    groupIssuesBtn: required<HTMLButtonElement>("group-issues-btn"),
+    groupFilesBtn: required<HTMLButtonElement>("group-files-btn"),
+    resultsStatus: required<HTMLDivElement>("results-status"),
+    resultSearch: required<HTMLInputElement>("result-search"),
+    resultSeverityFilter: required<HTMLDivElement>("result-severity-filter"),
+    resultValidatorFilter: required<HTMLSelectElement>("result-validator-filter"),
+    pinnedIssue: required<HTMLParagraphElement>("pinned-issue"),
+    pinnedIssueName: required<HTMLElement>("pinned-issue-name"),
+    unpinIssueLink: required<HTMLAnchorElement>("unpin-issue-link"),
+    dandisetIssues: required<HTMLOListElement>("dandiset-issues"),
+    dandisetEmpty: required<HTMLParagraphElement>("dandiset-empty"),
+    dandisetMoreBtn: required<HTMLButtonElement>("dandiset-more-btn"),
+
+    tooltip: required<HTMLDivElement>("tooltip"),
+    whatsNew: getWhatsNewElements(),
+  };
+}
+
+export type AppElements = ReturnType<typeof getElements>;
