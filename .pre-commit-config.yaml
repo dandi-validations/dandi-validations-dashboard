@@ -1,0 +1,12 @@
+# The checks that apply before the dashboard lands; it brings the rest (prettier, eslint, codespell
+# and reuse), which need its own files and configuration.
+ci:
+  autoupdate_schedule: quarterly
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
