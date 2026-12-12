@@ -1011,8 +1011,11 @@ label,
     inset 0 -1px 0 var(--color-accent);
 }
 
+/* A rule under the tag picker: everything below it is about the tag picked. */
 .tag-selector {
   margin-top: 24px;
+  padding-bottom: 28px;
+  border-bottom: 2px solid var(--color-border);
 }
 .tags-table tbody tr {
   cursor: pointer;
