@@ -360,11 +360,6 @@ label,
   background: var(--color-logo-disc);
 }
 
-.site-title {
-  color: var(--color-on-header);
-  font-size: 0.9em;
-}
-
 .site-header-spacer {
   flex: 1;
 }
@@ -1610,12 +1605,6 @@ details[open] > .issue-summary::before {
   }
   .matrix .row-head {
     max-width: 11rem;
-  }
-}
-
-@media (max-width: 980px) {
-  .site-title {
-    display: none;
   }
 }
 

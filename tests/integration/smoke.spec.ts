@@ -8,7 +8,6 @@ test.describe("The page frame", () => {
     await expect(page).toHaveTitle("DANDI Validations");
     await expect(page.locator("h1")).toHaveText("DANDI Validations");
     await expect(page.locator(".site-logo")).toBeVisible();
-    await expect(page.locator(".site-title")).toHaveText("Dashboard");
     await expect(page.locator('.site-github-link[href$="/dandi-validations-records"]')).toBeVisible();
     const versionLink = page.locator("#version-indicator");
     await expect(versionLink).toHaveText(/^v\d+\.\d+\.\d+$/);
@@ -78,6 +77,5 @@ test.describe("The page frame", () => {
     await page.goto("/?test&freeze_loading");
     await expect(page.locator(".site-footer")).toHaveCSS("flex-direction", "column");
     await expect(page.locator(".con-brand")).toBeVisible();
-    await expect(page.locator(".site-title")).toBeHidden();
   });
 });
