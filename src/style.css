@@ -788,7 +788,8 @@ label,
 }
 
 /* A section with no introduction still leaves its title room above what it draws. */
-.section-title + .legend {
+.section-title + .legend,
+.section-title + .ControllerContainer {
   margin-top: 14px;
 }
 
