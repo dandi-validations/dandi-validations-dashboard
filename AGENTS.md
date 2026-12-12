@@ -72,8 +72,6 @@ Name the rule, and give just enough of the failure to show why the rule exists.
   No walking the diff file by file, no restating what the code already says, no background the reviewer does not need to review it.
 - Always keep the PR title and description accurate to what the branch currently does.
   When follow-up commits add, drop or change behaviour, update them in place rather than leaving them describing an earlier state.
-- End every PR description with a `<details>` dropdown titled `Original prompt` (`<details><summary>Original prompt</summary>` ... `</details>`) holding the prompts that asked for the work, quoted verbatim and in order: the original request first, then each follow-up as the branch grows.
-  The prose above it stays a description of the change, not of the conversation.
 - Limit use of em-dashes in all text.
   Before committing any change to `CHANGELOG.md`, grep the newly added entries for `—` and rewrite any hits (commas, parentheses, or separate sentences work well).
 - When a request is genuinely ambiguous, ask at the end of your reply and stop there.
