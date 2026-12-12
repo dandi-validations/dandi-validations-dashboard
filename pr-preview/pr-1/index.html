@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-DGMR0fLL.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DXR1xLMV.css">
+    <script type="module" crossorigin src="./assets/index-CO_CulyU.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B-C2aYWm.css">
   </head>
   <body>
     <header class="site-header">
@@ -32,6 +32,12 @@
         </a>
       </h1>
       <span class="site-title">Dashboard</span>
+      <nav class="site-view-toggle" aria-label="Page view">
+        <a id="tab-overview" class="site-view-toggle-link" href="?">Overview</a>
+        <a id="tab-issues" class="site-view-toggle-link" href="?view=issues">Common Issues</a>
+        <a id="tab-grid" class="site-view-toggle-link" href="?view=grid">Issue Grid</a>
+        <a id="tab-dandisets" class="site-view-toggle-link" href="?view=dandisets">Dandisets</a>
+      </nav>
       <div class="site-header-spacer"></div>
       <button
         type="button"
@@ -140,6 +146,20 @@
             </div>
           </section>
 
+          <!-- The issue filters scope both the Common Issues and the Issue Grid tabs. -->
+          <div id="issue-filters" class="ControllerContainer issue-filters" role="group" aria-label="Filter the issues">
+            <input
+              type="search"
+              id="issue-search"
+              class="search-input"
+              placeholder="Search issues"
+              aria-label="Search issues"
+              autocomplete="off"
+            />
+            <div id="issue-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
+            <select id="issue-validator-filter" aria-label="Validator"></select>
+          </div>
+
           <section class="view-section" id="issues-card" aria-labelledby="issues-title">
             <h2 id="issues-title" class="section-title">
               Common issues <span id="issues-count" class="section-count"></span>
@@ -148,18 +168,6 @@
               Each issue is a validator's ID, grouped as the records count them, with how many Dandisets have it. Open
               one to see which, and follow a Dandiset to its results.
             </p>
-            <div class="ControllerContainer" role="group" aria-label="Filter the issues">
-              <input
-                type="search"
-                id="issue-search"
-                class="search-input"
-                placeholder="Search issues"
-                aria-label="Search issues"
-                autocomplete="off"
-              />
-              <div id="issue-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
-              <select id="issue-validator-filter" aria-label="Validator"></select>
-            </div>
             <ol id="issues-list" class="issue-list"></ol>
             <p id="issues-empty" class="empty" hidden></p>
             <button type="button" id="issues-more-btn" class="more-btn" hidden></button>
@@ -180,7 +188,7 @@
             <p id="matrix-empty" class="empty" hidden></p>
           </section>
 
-          <section class="view-section" aria-labelledby="dandisets-title">
+          <section class="view-section" id="dandisets-card" aria-labelledby="dandisets-title">
             <h2 id="dandisets-title" class="section-title">Dandisets</h2>
             <div class="ControllerContainer" role="group" aria-label="Find a Dandiset">
               <input
