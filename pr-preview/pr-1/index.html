@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-DTctlj9x.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-KQ28MArW.css">
+    <script type="module" crossorigin src="./assets/index-DFdE3hJS.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BpEyiDlZ.css">
   </head>
   <body>
     <header class="site-header">
@@ -103,6 +103,18 @@
       </section>
 
       <div id="dashboard" class="dashboard" hidden>
+        <!-- When the records were read, and a way to read them again, as DANDI Compute's page has. -->
+        <div class="records-bar">
+          <span id="records-status" class="records-status" role="status"></span>
+          <button type="button" id="refresh-btn" class="refresh-btn" title="Read the records from GitHub again">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7" />
+              <polyline points="3 3 3 9 9 9" />
+            </svg>
+            <span id="refresh-label">Refresh</span>
+          </button>
+        </div>
+
         <!-- Every capsule tag, from the records' summary.tsv: the one picked is what every tab is about. -->
         <section class="view-section tag-selector collapsed" id="tags-card" aria-labelledby="tags-title">
           <h2 id="tags-title" class="section-title">All capsule tags</h2>
