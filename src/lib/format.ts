@@ -49,25 +49,37 @@ export function formatSize(bytes: number): string {
   return formatBytes(bytes, { decimals: (unit) => (unit === 0 ? 0 : 1) });
 }
 
-/** An ISO time as the records give it, in UTC to the minute: 2026-12-11 01:36 UTC. */
-export function formatTime(iso: string | null): string {
-  if (iso === null) return "–";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+/** What time it is, and the zone and manner to show times in: the reader's own unless named. */
+export interface Clock {
+  now?: () => Date;
+  locale?: string;
+  timeZone?: string;
 }
 
-/**
- * A moment's time of day to the minute, named with its zone: by default in the reader's own zone
- * and manner (1:21 PM EST, 18:21 GMT).
- */
-export function formatClock(date: Date, locale?: string, timeZone?: string): string {
-  return date.toLocaleTimeString(locale, {
+function zoned(clock: Clock): Intl.DateTimeFormatOptions {
+  return clock.timeZone === undefined ? {} : { timeZone: clock.timeZone };
+}
+
+/** A moment's time of day to the minute, named with its zone: 1:21 PM EST, 18:21 GMT. */
+export function formatClock(date: Date, clock: Clock = {}): string {
+  return date.toLocaleTimeString(clock.locale, {
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: "short",
-    ...(timeZone === undefined ? {} : { timeZone }),
+    ...zoned(clock),
   });
+}
+
+/** A moment's day: Dec 12, 2026, 12 Dec 2026. */
+export function formatDay(date: Date, clock: Clock = {}): string {
+  return date.toLocaleDateString(clock.locale, { year: "numeric", month: "short", day: "numeric", ...zoned(clock) });
+}
+
+/** An ISO time as the records give it, or null when it is missing or cannot be read. */
+export function readMoment(iso: string | null): Date | null {
+  if (iso === null) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /** "1 Dandiset", "2 Dandisets". */

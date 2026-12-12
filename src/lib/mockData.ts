@@ -6,7 +6,7 @@
 // Every value is fixed, so every snapshot of them comes out alike, and obviously made up: the
 // Dandisets are 999001 and up, the validators are all version 0.0.x, and the runs are in 2000.
 import { SourceError, type FetchText } from "./fetchText";
-import { formatClock } from "./format";
+import type { Clock } from "./format";
 import { issueKey, type IssueIdentity } from "./issues";
 import { issueName } from "./results";
 import { SEVERITIES, severityKey, type Severity } from "./severity";
@@ -439,10 +439,12 @@ export function mockFiles(): Map<string, string> {
   return files;
 }
 
-/** When the mock records count as read, in one zone and manner wherever the page runs. */
-export function mockReadTime(): string {
-  return formatClock(new Date("2000-01-02T04:05:06Z"), "en-US", "UTC");
-}
+/** The mock records' clock: read at a fixed moment, and shown in UTC and US English wherever the page runs. */
+export const MOCK_CLOCK: Required<Clock> = {
+  now: () => new Date("2000-01-02T04:05:06Z"),
+  locale: "en-US",
+  timeZone: "UTC",
+};
 
 /** Serves the mock records in place of GitHub: a 404 for any other URL, as GitHub answers. */
 export function createMockSource(): FetchText {

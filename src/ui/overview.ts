@@ -1,7 +1,17 @@
 // The capsule tags of the records' summary, which pick the one every tab is about, and that tag at
 // a glance, over its Dandisets.
 import { parseCapsuleTag } from "../lib/capsuleTag";
-import { formatCompact, formatCount, formatDuration, formatPercent, formatSize, formatTime } from "../lib/format";
+import {
+  type Clock,
+  formatClock,
+  formatCompact,
+  formatCount,
+  formatDay,
+  formatDuration,
+  formatPercent,
+  formatSize,
+  readMoment,
+} from "../lib/format";
 import { errorCount } from "../lib/severity";
 import { recordsBranchUrl } from "../lib/sources";
 import { describeStatusCounts } from "../lib/status";
@@ -49,9 +59,10 @@ export function breakableTag(tag: string): (string | HTMLElement)[] {
 }
 
 /** When the newest capsule was formed: the day, and the time under it. */
-function timeCell(iso: string | null): HTMLTableCellElement {
-  const [day, time] = formatTime(iso).split(" ");
-  return el("td", "time-cell", day, time ? el("span", "cell-sub", `${time} UTC`) : null);
+function timeCell(iso: string | null, clock: Clock): HTMLTableCellElement {
+  const date = readMoment(iso);
+  if (date === null) return el("td", "time-cell none", iso ?? "–");
+  return el("td", "time-cell", formatDay(date, clock), el("span", "cell-sub", formatClock(date, clock)));
 }
 
 /** The statuses the summary's capsules are in, and only those. */
@@ -66,6 +77,7 @@ export function renderTagsTable(
   selected: string,
   links: TagLinks,
   tooltip: Tooltip,
+  clock: Clock = {},
 ): void {
   const head = el(
     "tr",
@@ -105,7 +117,7 @@ export function renderTagsTable(
       count(row.severities.hint),
       count(row.severities.info),
       meterCell(row.filesWithIssues, row.filesStreamed, "streamed assets with issues"),
-      timeCell(row.lastCapsule),
+      timeCell(row.lastCapsule, clock),
     );
     if (row.tag === selected) tr.setAttribute("aria-current", "true");
     // The whole row picks its tag; a link inside it (the tag's own) handles its own clicks.

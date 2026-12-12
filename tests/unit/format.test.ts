@@ -6,8 +6,9 @@ import {
   formatDuration,
   formatPercent,
   formatSize,
-  formatTime,
+  formatDay,
   plural,
+  readMoment,
 } from "../../src/lib/format";
 
 describe("format", () => {
@@ -45,17 +46,23 @@ describe("format", () => {
   });
 
   it.each([
-    ["en-US", "America/New_York", "1:21 PM EST"],
-    ["en-GB", "Europe/London", "18:21 GMT"],
-  ])("gives a time of day in the reader's own zone and manner (%s)", (locale, zone, text) => {
-    const clock = formatClock(new Date("2026-12-12T18:21:59Z"), locale, zone);
-    expect(clock.replace(/\s/gu, " ")).toBe(text);
+    ["en-US", "America/New_York", "1:21 PM EST", "Dec 12, 2026"],
+    ["en-GB", "Europe/London", "18:21 GMT", "12 Dec 2026"],
+  ])("gives a moment's time and day in the reader's own zone and manner (%s)", (locale, timeZone, time, day) => {
+    const moment = new Date("2026-12-12T18:21:59Z");
+    expect(formatClock(moment, { locale, timeZone }).replace(/\s/gu, " ")).toBe(time);
+    expect(formatDay(moment, { locale, timeZone })).toBe(day);
   });
 
-  it("gives a time in UTC to the minute", () => {
-    expect(formatTime("2026-12-11T01:36:11+00:00")).toBe("2026-12-11 01:36 UTC");
-    expect(formatTime("2026-12-11T01:36:11-05:00")).toBe("2026-12-11 06:36 UTC");
-    expect(formatTime("soon")).toBe("soon");
-    expect(formatTime(null)).toBe("–");
+  it("names the day in the zone it is shown in", () => {
+    const moment = new Date("2026-12-12T01:36:11Z");
+    expect(formatDay(moment, { locale: "en-US", timeZone: "America/New_York" })).toBe("Dec 11, 2026");
+    expect(formatDay(moment, { locale: "en-US", timeZone: "UTC" })).toBe("Dec 12, 2026");
+  });
+
+  it("reads the records' ISO times", () => {
+    expect(readMoment("2026-12-11T01:36:11-05:00")?.toISOString()).toBe("2026-12-11T06:36:11.000Z");
+    expect(readMoment("soon")).toBe(null);
+    expect(readMoment(null)).toBe(null);
   });
 });

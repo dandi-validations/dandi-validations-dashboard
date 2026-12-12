@@ -3,7 +3,7 @@
 import { readCapsules } from "../src/lib/capsules";
 import { readCapsuleIssues, readCommonIssues } from "../src/lib/issues";
 import { buildMatrix } from "../src/lib/matrix";
-import { MOCK_TAG, mockFiles } from "../src/lib/mockData";
+import { MOCK_CLOCK, MOCK_TAG, mockFiles } from "../src/lib/mockData";
 import { recordsFileUrl, SUMMARY_URL } from "../src/lib/sources";
 import { readSummary } from "../src/lib/summary";
 import { renderCommonIssues } from "../src/ui/commonIssues";
@@ -39,7 +39,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
     const legend = el("div", "legend");
     renderStatusLegend(legend, summary);
     const table = el("table", "data-table tags-table");
-    renderTagsTable(table, summary, MOCK_TAG, { href: (tag) => `?tag=${tag}`, select: () => {} }, tooltip);
+    renderTagsTable(table, summary, MOCK_TAG, { href: (tag) => `?tag=${tag}`, select: () => {} }, tooltip, MOCK_CLOCK);
     return card("Capsule tags", legend, el("div", "table-scroll", table));
   },
   issues: () => {

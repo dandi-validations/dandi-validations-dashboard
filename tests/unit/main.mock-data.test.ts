@@ -31,6 +31,9 @@ describe("the overview of a capsule tag", () => {
     // Only the statuses some capsule of the summary is in.
     expect(texts(el("status-legend"), ".legend-item")).toEqual(["Successful", "Stalled", "Failed"]);
     expect(el("records-status").textContent?.replace(/\s/gu, " ")).toBe("Records read 4:05 AM UTC");
+    const newest = tags[0].querySelector(".time-cell");
+    expect(newest?.firstChild?.textContent).toBe("Jan 2, 2000");
+    expect(newest?.querySelector(".cell-sub")?.textContent?.replace(/\s/gu, " ")).toBe("3:04 AM UTC");
   });
 
   it("folds the tags to the one picked on a phone, behind a button that unfolds them", async () => {

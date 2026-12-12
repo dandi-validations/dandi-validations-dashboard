@@ -4,7 +4,7 @@
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesIssue } from "../lib/filters";
-import { formatClock, plural } from "../lib/format";
+import { formatClock, plural, type Clock } from "../lib/format";
 import { orderIssues, validatorsOf, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
@@ -43,12 +43,7 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function createApp(
-  els: AppElements,
-  fetchText: FetchText,
-  win: Window = window,
-  readTime: () => string = () => formatClock(new Date()),
-): App {
+export function createApp(els: AppElements, fetchText: FetchText, win: Window = window, clock: Clock = {}): App {
   const tooltip = createTooltip(els.tooltip);
   let summary: TagSummary[] = [];
   const tags = new Map<string, Promise<TagRecords>>();
@@ -344,6 +339,7 @@ export function createApp(
       shownTag,
       { href: (tag) => href(switchTo(tag)), select: (tag) => navigate(switchTo(tag)) },
       tooltip,
+      clock,
     );
   }
 
@@ -407,7 +403,7 @@ export function createApp(
 
   function readNow(): void {
     els.recordsStatus.classList.remove("err");
-    els.recordsStatus.textContent = `Records read ${readTime()}`;
+    els.recordsStatus.textContent = `Records read ${formatClock(clock.now?.() ?? new Date(), clock)}`;
   }
 
   async function start(): Promise<void> {

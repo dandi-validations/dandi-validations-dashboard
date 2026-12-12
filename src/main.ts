@@ -2,7 +2,7 @@ import "./style.css";
 import { initThemeToggle, initWhatsNew, renderVersion } from "@brain-bbqs/ui";
 import changelog from "../CHANGELOG.md?raw";
 import { fetchText, SourceError, type FetchText } from "./lib/fetchText";
-import { createMockSource, mockReadTime } from "./lib/mockData";
+import { createMockSource, MOCK_CLOCK } from "./lib/mockData";
 import { THEME_KEY } from "./lib/settings";
 import { INJECTED_LOAD_ERROR, readTestInjection } from "./lib/testInjection";
 import { createApp } from "./ui/app";
@@ -36,5 +36,5 @@ function source(): FetchText {
   return fetchText;
 }
 
-// Mock records are read at a fixed time, so no snapshot of them shows the clock of its run.
-void createApp(els, source(), window, injection?.mockData ? mockReadTime : undefined).start();
+// Mock records keep a fixed clock, so no snapshot of them shows the time or zone of its run.
+void createApp(els, source(), window, injection?.mockData ? MOCK_CLOCK : undefined).start();

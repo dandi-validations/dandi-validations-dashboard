@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MOCK_OLDER_TAG, MOCK_TAG, createMockSource, mockFiles, mockReadTime } from "../../src/lib/mockData";
+import { MOCK_CLOCK, MOCK_OLDER_TAG, MOCK_TAG, createMockSource, mockFiles } from "../../src/lib/mockData";
+import { formatClock } from "../../src/lib/format";
 import { SourceError } from "../../src/lib/fetchText";
 import { loadResults, loadSummary, loadTagRecords } from "../../src/lib/records";
 import { groupByIssue } from "../../src/lib/results";
@@ -11,7 +12,7 @@ describe("the mock records", () => {
   const source = createMockSource();
 
   it("are read at a fixed time, shown alike wherever the page runs", () => {
-    expect(mockReadTime().replace(/\s/gu, " ")).toBe("4:05 AM UTC");
+    expect(formatClock(MOCK_CLOCK.now(), MOCK_CLOCK).replace(/\s/gu, " ")).toBe("4:05 AM UTC");
   });
 
   it("serve the summary of two made-up tags, newest first", async () => {

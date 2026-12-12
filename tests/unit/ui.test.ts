@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readCapsules } from "../../src/lib/capsules";
 import { readCommonIssues } from "../../src/lib/issues";
+import { readSummary } from "../../src/lib/summary";
 import { buildMatrix } from "../../src/lib/matrix";
 import { renderCommonIssues } from "../../src/ui/commonIssues";
 import { dandisetRows, sortRows } from "../../src/ui/dandisets";
@@ -12,7 +13,7 @@ import { el, followInPlace } from "../../src/ui/dom";
 import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
 import { severityLegend, statusLegend } from "../../src/ui/palette";
-import { breakableTag, renderKpis, renderTagDetails } from "../../src/ui/overview";
+import { breakableTag, renderKpis, renderTagDetails, renderTagsTable } from "../../src/ui/overview";
 import { createTooltip } from "../../src/ui/tooltip";
 import { REAL_TAG, fixture } from "./helpers/fixtures";
 
@@ -98,6 +99,20 @@ describe("the tag bar and tiles", () => {
       state: null,
     });
     expect(tiles.textContent).toBe("Dandisets3");
+  });
+
+  it("gives each tag's newest capsule in the clock's zone, or what the records say when it cannot be read", () => {
+    const [row] = readSummary(fixture("summary.tsv"));
+    const summary = [row, { ...row, tag: "soon", lastCapsule: "soon" }, { ...row, tag: "never", lastCapsule: null }];
+    const table = el("table");
+    const links = { href: (tag: string) => `?tag=${tag}`, select: () => {} };
+    renderTagsTable(table, summary, row.tag, links, createTooltip(el("div")), { locale: "en-US", timeZone: "UTC" });
+    const cells = [...table.querySelectorAll("tbody .time-cell")];
+    expect(cells[0].querySelector(".cell-sub")?.textContent).toMatch(/^\d{1,2}:\d\d\s(AM|PM)\sUTC$/);
+    expect(cells.slice(1).map((cell) => [cell.textContent, cell.classList.contains("none")])).toEqual([
+      ["soon", true],
+      ["–", true],
+    ]);
   });
 
   it("lets a tag wrap before each tool it names", () => {
