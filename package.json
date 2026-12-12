@@ -1,0 +1,10 @@
+{
+  "name": "dandi-validations-dashboard",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pins the Chromatic CLI that .github/workflows/chromatic-publish.yml installs from the default branch, until the dashboard itself lands.",
+  "license": "MIT",
+  "devDependencies": {
+    "chromatic": "18.9.4"
+  }
+}
