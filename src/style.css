@@ -1143,7 +1143,7 @@ th[aria-sort="descending"] .sort-btn {
   height: 7px;
   border-right: 2px solid var(--color-text-secondary);
   border-bottom: 2px solid var(--color-text-secondary);
-  transform: rotate(-60deg);
+  transform: rotate(-45deg);
   transition: transform 0.15s ease;
 }
 details[open] > .issue-summary::before {
