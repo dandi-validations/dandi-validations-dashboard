@@ -159,18 +159,27 @@ export function occurrencesOf(issue: IssueIdentity, state: readonly DandisetIssu
 /** The orders the common issues can be listed in. */
 export type IssueOrder = "dandisets" | "results" | "files" | "severity";
 
-const ORDERS: Record<IssueOrder, (a: CommonIssue, b: CommonIssue) => number> = {
-  dandisets: (a, b) => b.dandisets - a.dandisets,
-  results: (a, b) => b.results - a.results,
-  files: (a, b) => b.files - a.files,
-  severity: (a, b) => severityRank(a.severity) - severityRank(b.severity),
+/** What each order ranks an issue by, the more severe the greater. */
+const KEYS: Record<IssueOrder, (issue: CommonIssue) => number> = {
+  dandisets: (issue) => issue.dandisets,
+  results: (issue) => issue.results,
+  files: (issue) => issue.files,
+  severity: (issue) => -severityRank(issue.severity),
 };
 
-/** The issues in an order, ties going to those in the most Dandisets, then with the most results. */
-export function orderIssues(issues: readonly CommonIssue[], order: IssueOrder): CommonIssue[] {
+/**
+ * The issues in an order, the greatest first unless ascending. Only the order's own key turns
+ * around: ties still go to those in the most Dandisets, then with the most results.
+ */
+export function orderIssues(issues: readonly CommonIssue[], order: IssueOrder, ascending = false): CommonIssue[] {
+  const key = KEYS[order];
+  const direction = ascending ? 1 : -1;
   return [...issues].sort(
     (a, b) =>
-      ORDERS[order](a, b) || b.dandisets - a.dandisets || b.results - a.results || a.issue.localeCompare(b.issue),
+      direction * (key(a) - key(b)) ||
+      b.dandisets - a.dandisets ||
+      b.results - a.results ||
+      a.issue.localeCompare(b.issue),
   );
 }
 

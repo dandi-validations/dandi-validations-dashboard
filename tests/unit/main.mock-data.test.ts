@@ -126,6 +126,21 @@ describe("the overview of a capsule tag", () => {
     expect(texts(el("matrix"), ".row-name")).toEqual(grid);
   });
 
+  it("turns the common issues' order around from the direction toggle, and back", () => {
+    el("issue-sort-ascending-btn").click();
+    expect(el("issue-sort-ascending-btn").getAttribute("aria-pressed")).toBe("true");
+    expect(el("issue-sort-descending-btn").getAttribute("aria-pressed")).toBe("false");
+    // Fewest Dandisets first: the three issues in one Dandiset, the most results among them first.
+    expect(texts(el("issues-list"), ".issue-name").slice(0, 3)).toEqual([
+      "NWBI.check_intracellular_electrode_cell_id_exists",
+      "NWBI.check_description",
+      "NWBI.check_read_nwb",
+    ]);
+    expect(texts(el("issues-list"), ".issue-name").at(-1)).toBe("NWBI.check_subject_age");
+    el("issue-sort-descending-btn").click();
+    expect(texts(el("issues-list"), ".issue-name")[0]).toBe("NWBI.check_subject_age");
+  });
+
   it("opens an issue onto the Dandisets that have it", () => {
     const details = el("issues-list").querySelectorAll("details")[3];
     details.open = true;

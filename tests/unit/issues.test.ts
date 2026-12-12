@@ -159,6 +159,15 @@ describe("orderIssues", () => {
     expect(names(order)).toEqual(expected);
   });
 
+  it.each([
+    ["dandisets", ["b", "c", "d", "a"]],
+    ["results", ["a", "c", "d", "b"]],
+    ["files", ["d", "b", "a", "c"]],
+    ["severity", ["c", "a", "d", "b"]],
+  ] as const)("turns %s around when ascending, ties still going the same way", (order, expected) => {
+    expect(orderIssues(issues, order, true).map((each) => each.issue)).toEqual(expected);
+  });
+
   it("leaves the list it was given as it was", () => {
     orderIssues(issues, "results");
     expect(issues.map((each) => each.issue)).toEqual(["a", "b", "c", "d"]);

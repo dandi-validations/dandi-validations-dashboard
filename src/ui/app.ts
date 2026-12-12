@@ -54,6 +54,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let sort: Sort = { key: "dandiset", descending: false };
   let matrixOrder: MatrixOrder = "id";
   let issueOrder: IssueOrder = "dandisets";
+  let issuesAscending = false;
   let dandisetQuery = "";
   /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
   let tagsExpanded = false;
@@ -142,13 +143,23 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     });
   }
 
+  for (const [direction, button] of Object.entries(els.issueSortDirection)) {
+    button.addEventListener("click", () => {
+      issuesAscending = direction === "ascending";
+      for (const [other, otherButton] of Object.entries(els.issueSortDirection)) {
+        otherButton.setAttribute("aria-pressed", String(other === direction));
+      }
+      renderIssues();
+    });
+  }
+
   function renderIssues(): void {
     if (!records) return;
     const all = records.commonIssues ?? [];
     const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
     renderCommonIssues(
       { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
-      orderIssues(issues, issueOrder),
+      orderIssues(issues, issueOrder, issuesAscending),
       all.length,
       records.state,
       issuesShown,

@@ -45,6 +45,10 @@ export function getElements() {
       files: required<HTMLButtonElement>("issue-sort-files-btn"),
       severity: required<HTMLButtonElement>("issue-sort-severity-btn"),
     },
+    issueSortDirection: {
+      descending: required<HTMLButtonElement>("issue-sort-descending-btn"),
+      ascending: required<HTMLButtonElement>("issue-sort-ascending-btn"),
+    },
     issuesCount: required<HTMLSpanElement>("issues-count"),
     issueSearch: required<HTMLInputElement>("issue-search"),
     issueSeverityFilter: required<HTMLDivElement>("issue-severity-filter"),
