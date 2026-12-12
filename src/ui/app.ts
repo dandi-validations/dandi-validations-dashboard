@@ -7,7 +7,7 @@ import { matchesIssue } from "../lib/filters";
 import { validatorsOf } from "../lib/issues";
 import { buildMatrix } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
-import { readRoute, writeRoute, type Route } from "../lib/route";
+import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
 import { renderCommonIssues, type DandisetLinks } from "./commonIssues";
@@ -19,12 +19,18 @@ import { createFilterControls } from "./filterControls";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
 import { renderKpis, renderStatusLegend, renderTagBar, renderTagsTable } from "./overview";
-import { SEVERITY_LEGEND } from "./palette";
+import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
 const ISSUES_SHOWN = 12;
 const MATRIX_ROWS = 15;
 const TITLE = "DANDI Validations";
+const TAB_TITLES: Record<View, string> = {
+  overview: TITLE,
+  issues: `Common Issues · ${TITLE}`,
+  grid: `Issue Grid · ${TITLE}`,
+  dandisets: `Dandisets · ${TITLE}`,
+};
 
 export interface App {
   start(): Promise<void>;
@@ -63,16 +69,35 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     win.scrollTo({ top: 0 });
   }
 
+  const dandisetRoute = (dandiset: string, issue?: string): Route => ({
+    tag: shownTag,
+    view: "dandisets",
+    dandiset,
+    issue: issue ?? null,
+  });
   const dandisetLinks: DandisetLinks = {
-    href: (dandiset, issue) => href({ tag: shownTag, dandiset, issue: issue ?? null }),
-    open: (dandiset, issue) => navigate({ tag: shownTag, dandiset, issue: issue ?? null }),
+    href: (dandiset, issue) => href(dandisetRoute(dandiset, issue)),
+    open: (dandiset, issue) => navigate(dandisetRoute(dandiset, issue)),
   };
 
+  /** A tab of the tag the page shows, as a bare URL leaves it: the newest. */
+  const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view });
+  for (const view of VIEWS) followInPlace(els.tabs[view], () => navigate(tabRoute(view)));
+
+  function renderTabs(): void {
+    const active = tabOf(route);
+    for (const view of VIEWS) {
+      const tab = els.tabs[view];
+      tab.href = href(tabRoute(view));
+      tab.classList.toggle("active", view === active);
+      if (view === active) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    }
+  }
+
   win.addEventListener("popstate", () => void render());
-  els.tagSelect.addEventListener("change", () =>
-    navigate({ tag: els.tagSelect.value, dandiset: route.dandiset, issue: null }),
-  );
-  followInPlace(els.backLink, () => navigate({ tag: shownTag, dandiset: null, issue: null }));
+  els.tagSelect.addEventListener("change", () => navigate({ ...route, tag: els.tagSelect.value, issue: null }));
+  followInPlace(els.backLink, () => navigate({ ...EMPTY_ROUTE, tag: shownTag, view: "dandisets" }));
 
   // ---------------------------------------------------------------------------------------------
   // The overview of a tag
@@ -93,16 +118,12 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     dandisetQuery = els.dandisetSearch.value;
     renderDandisets();
   });
-  renderStatusLegend(els.statusLegend);
   renderMatrixLegend(els.matrixLegend);
-  renderLegend(els.severityLegend, SEVERITY_LEGEND);
 
   function renderIssues(): void {
     if (!records) return;
     const all = records.commonIssues ?? [];
     const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
-    els.issuesCard.hidden = records.commonIssues === null;
-    els.matrixCard.hidden = records.commonIssues === null || records.state === null;
     renderCommonIssues(
       { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
       issues,
@@ -111,10 +132,9 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       issuesShown,
       dandisetLinks,
     );
-    if (records.state !== null) {
-      const matrix = buildMatrix(issues.slice(0, MATRIX_ROWS), records.state, records.capsules);
-      renderMatrix(els.matrix, els.matrixEmpty, els.matrixCount, matrix, issues.length, dandisetLinks, tooltip);
-    }
+    if (records.commonIssues === null) els.issuesEmpty.textContent = "The issues of this capsule tag were not counted.";
+    const matrix = buildMatrix(issues.slice(0, MATRIX_ROWS), records.state ?? [], records.capsules);
+    renderMatrix(els.matrix, els.matrixEmpty, els.matrixCount, matrix, issues.length, dandisetLinks, tooltip);
   }
 
   function renderDandisets(): void {
@@ -143,12 +163,15 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       summary,
       tag,
       {
-        href: (each) => href({ tag: each, dandiset: null, issue: null }),
-        select: (each) => navigate({ tag: each, dandiset: null, issue: null }),
+        href: (each) => href({ ...EMPTY_ROUTE, tag: each }),
+        select: (each) => navigate({ ...EMPTY_ROUTE, tag: each }),
       },
       tooltip,
     );
     renderTagBar(els.tagSelect, els.tagVersions, els.tagRecordsLink, summary, tag);
+    renderStatusLegend(els.statusLegend, summary);
+    const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
+    renderLegend(els.severityLegend, severityLegend(severities));
     renderKpis(els.kpis, row, loaded);
     issueControls.reset();
     issuesShown = ISSUES_SHOWN;
@@ -256,17 +279,25 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     return loading;
   }
 
+  /** Shows the sections of the tab the route is on, or the Dandiset it names. */
   function showView(): void {
+    const tab = tabOf(route);
     const one = route.dandiset !== null;
+    renderTabs();
     els.overviewView.hidden = one;
-    els.tagsCard.hidden = one;
     els.dandisetView.hidden = !one;
+    els.kpis.hidden = tab !== "overview";
+    els.tagsCard.hidden = tab !== "overview";
+    els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
+    els.issuesCard.hidden = tab !== "issues";
+    els.matrixCard.hidden = tab !== "grid";
+    els.dandisetsCard.hidden = tab !== "dandisets";
     tooltip.hide();
     if (one) {
       showDandiset();
       win.document.title = `Dandiset ${route.dandiset} · ${TITLE}`;
     } else {
-      win.document.title = TITLE;
+      win.document.title = TAB_TITLES[tab];
     }
   }
 

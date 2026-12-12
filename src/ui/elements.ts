@@ -10,6 +10,12 @@ export function getShell() {
 
 export function getElements() {
   return {
+    tabs: {
+      overview: required<HTMLAnchorElement>("tab-overview"),
+      issues: required<HTMLAnchorElement>("tab-issues"),
+      grid: required<HTMLAnchorElement>("tab-grid"),
+      dandisets: required<HTMLAnchorElement>("tab-dandisets"),
+    },
     loadCard: required<HTMLElement>("load-card"),
     loadTitle: required<HTMLHeadingElement>("load-title"),
     loadProgress: required<HTMLDivElement>("load-progress"),
@@ -31,6 +37,7 @@ export function getElements() {
 
     overviewView: required<HTMLDivElement>("overview-view"),
     kpis: required<HTMLElement>("kpis"),
+    issueFilters: required<HTMLDivElement>("issue-filters"),
     issuesCard: required<HTMLElement>("issues-card"),
     issuesCount: required<HTMLSpanElement>("issues-count"),
     issueSearch: required<HTMLInputElement>("issue-search"),
@@ -44,6 +51,7 @@ export function getElements() {
     matrixLegend: required<HTMLDivElement>("matrix-legend"),
     matrix: required<HTMLTableElement>("matrix"),
     matrixEmpty: required<HTMLParagraphElement>("matrix-empty"),
+    dandisetsCard: required<HTMLElement>("dandisets-card"),
     dandisetSearch: required<HTMLInputElement>("dandiset-search"),
     severityLegend: required<HTMLDivElement>("severity-legend"),
     dandisetsTable: required<HTMLTableElement>("dandisets-table"),

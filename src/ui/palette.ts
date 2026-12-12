@@ -22,16 +22,24 @@ export function severityParts(counts: SeverityCounts): Part[] {
   }));
 }
 
-export const SEVERITY_LEGEND = ISSUE_SEVERITIES.map((severity) => ({
-  cls: severityClass(severity),
-  label: severityLabel(severity),
-}));
+/** The severities some of these counts have, most severe first: a legend names only what is drawn. */
+export function severityLegend(counts: readonly SeverityCounts[]): { cls: string; label: string }[] {
+  return ISSUE_SEVERITIES.filter((severity) => counts.some((each) => each[severityKey(severity)] > 0)).map(
+    (severity) => ({ cls: severityClass(severity), label: severityLabel(severity) }),
+  );
+}
 
 export function statusParts(counts: StatusCounts): Part[] {
   return STATUSES.map((status) => ({ cls: statusClass(status), label: statusLabel(status), value: counts[status] }));
 }
 
-export const STATUS_LEGEND = STATUSES.map((status) => ({ cls: statusClass(status), label: statusLabel(status) }));
+/** The statuses some of these counts have, in lifecycle order: a legend names only what is drawn. */
+export function statusLegend(counts: readonly StatusCounts[]): { cls: string; label: string }[] {
+  return STATUSES.filter((status) => counts.some((each) => each[status] > 0)).map((status) => ({
+    cls: statusClass(status),
+    label: statusLabel(status),
+  }));
+}
 
 /** A severity as a colored key and its name. */
 export function severityTag(severity: Severity): HTMLSpanElement {

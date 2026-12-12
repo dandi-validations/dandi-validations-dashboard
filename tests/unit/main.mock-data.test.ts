@@ -28,13 +28,8 @@ describe("the overview of a capsule tag", () => {
     expect(tags[0].querySelector(".tag-link")?.textContent).toBe(MOCK_TAG);
     expect(tags[0].querySelector(".status-cell .cell-sub")?.textContent).toBe("5 successful · 1 failed");
     expect(tags[1].querySelector(".status-cell .cell-sub")?.textContent).toBe("1 successful · 1 stalled");
-    expect(texts(el("status-legend"), ".legend-item")).toEqual([
-      "Successful",
-      "Pending",
-      "Stalled",
-      "Failed",
-      "Unknown",
-    ]);
+    // Only the statuses some capsule of the summary is in.
+    expect(texts(el("status-legend"), ".legend-item")).toEqual(["Successful", "Stalled", "Failed"]);
   });
 
   it("spells out the picked tag's versions and links its branch of the records", () => {
@@ -57,6 +52,35 @@ describe("the overview of a capsule tag", () => {
     expect([...el("kpis").querySelectorAll(".stat-sub")].map((sub) => sub.textContent)).toEqual([
       "Peak memory 10.5 GB",
     ]);
+  });
+
+  it("opens on the Overview tab: the tag's figures and every tag, and nothing of the other tabs", () => {
+    expect(el("tab-overview").getAttribute("aria-current")).toBe("page");
+    expect(el("tab-overview").classList.contains("active")).toBe(true);
+    expect(el("kpis").hidden).toBe(false);
+    expect(el("tags-card").hidden).toBe(false);
+    for (const id of ["issue-filters", "issues-card", "matrix-card", "dandisets-card"])
+      expect(el(id).hidden).toBe(true);
+    expect(el<HTMLAnchorElement>("tab-grid").getAttribute("href")).toMatch(/\?test&mock_data&view=grid$/);
+  });
+
+  it.each([
+    ["tab-issues", "issues", ["issue-filters", "issues-card"], "Common Issues · DANDI Validations"],
+    ["tab-grid", "grid", ["issue-filters", "matrix-card"], "Issue Grid · DANDI Validations"],
+    ["tab-dandisets", "dandisets", ["dandisets-card"], "Dandisets · DANDI Validations"],
+    ["tab-overview", null, ["kpis", "tags-card"], "DANDI Validations"],
+  ])("follows %s in place to its own sections", async (tab, view, shown, title) => {
+    el(tab).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    await vi.waitFor(() => expect(el(tab).getAttribute("aria-current")).toBe("page"));
+    expect(new URLSearchParams(window.location.search).get("view")).toBe(view);
+    const sections = ["kpis", "tags-card", "issue-filters", "issues-card", "matrix-card", "dandisets-card"];
+    expect(sections.filter((id) => !el(id).hidden)).toEqual(shown);
+    expect(document.querySelectorAll("[aria-current='page']").length).toBe(1);
+    expect(document.title).toBe(title);
+  });
+
+  it("names in the Dandisets' legend only the severities their results have", () => {
+    expect(texts(el("severity-legend"), ".legend-item")).toEqual(["Critical", "Error", "Warning", "Hint"]);
   });
 
   it("lists the common issues, most widespread first, with their share of the Dandisets", () => {
@@ -173,7 +197,10 @@ describe("the overview of a capsule tag", () => {
 
     el("back-link").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     await vi.waitFor(() => expect(el("overview-view").hidden).toBe(false));
-    expect(window.location.search).not.toContain("dandiset");
+    const params = new URLSearchParams(window.location.search);
+    expect(params.has("dandiset")).toBe(false);
+    expect(params.get("view")).toBe("dandisets");
+    expect(el("dandisets-card").hidden).toBe(false);
   });
 
   it("leaves a modified click on a link to the browser", () => {

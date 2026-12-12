@@ -9,7 +9,7 @@ import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
 import { clear, el, followInPlace, labelColumns } from "./dom";
 import { meter, renderLegend, segmentedBar, statTile } from "./marks";
-import { STATUS_LEGEND, statusParts } from "./palette";
+import { statusLegend, statusParts } from "./palette";
 import type { Tooltip } from "./tooltip";
 
 export interface TagLinks {
@@ -48,8 +48,9 @@ function timeCell(iso: string | null): HTMLTableCellElement {
   return el("td", "time-cell", day, time ? el("span", "cell-sub", `${time} UTC`) : null);
 }
 
-export function renderStatusLegend(container: HTMLElement): void {
-  renderLegend(container, STATUS_LEGEND);
+/** The statuses the summary's capsules are in, and only those. */
+export function renderStatusLegend(container: HTMLElement, summary: readonly TagSummary[]): void {
+  renderLegend(container, statusLegend(summary.map((row) => row.status)));
 }
 
 /** The summary: one row per capsule tag, the one shown marked, each a link to itself. */

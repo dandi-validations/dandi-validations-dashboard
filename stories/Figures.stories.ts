@@ -12,7 +12,7 @@ import { el } from "../src/ui/dom";
 import { renderLegend, tallBar } from "../src/ui/marks";
 import { renderMatrix, renderMatrixLegend } from "../src/ui/matrix";
 import { renderStatusLegend, renderTagsTable } from "../src/ui/overview";
-import { SEVERITY_LEGEND, severityParts } from "../src/ui/palette";
+import { severityLegend, severityParts } from "../src/ui/palette";
 import { createTooltip } from "../src/ui/tooltip";
 import { withTheme } from "./utils";
 
@@ -37,7 +37,7 @@ function card(title: string, ...children: HTMLElement[]): HTMLElement {
 const FIGURES: Record<string, () => HTMLElement> = {
   tags: () => {
     const legend = el("div", "legend");
-    renderStatusLegend(legend);
+    renderStatusLegend(legend, summary);
     const table = el("table", "data-table tags-table");
     renderTagsTable(table, summary, MOCK_TAG, { href: (tag) => `?tag=${tag}`, select: () => {} }, tooltip);
     return card("Capsule tags", legend, el("div", "table-scroll", table));
@@ -63,7 +63,10 @@ const FIGURES: Record<string, () => HTMLElement> = {
   },
   dandisets: () => {
     const legend = el("div", "legend");
-    renderLegend(legend, SEVERITY_LEGEND);
+    renderLegend(
+      legend,
+      severityLegend(capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []))),
+    );
     const table = el("table", "data-table dandisets-table");
     renderDandisetsTable(
       table,
@@ -80,7 +83,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
   severity: () => {
     const counts = capsules[0].severities ?? { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
     const legend = el("div", "legend");
-    renderLegend(legend, SEVERITY_LEGEND);
+    renderLegend(legend, severityLegend([counts]));
     return card("Issue results by severity", tallBar(severityParts(counts), null, "Issue results"), legend);
   },
 };

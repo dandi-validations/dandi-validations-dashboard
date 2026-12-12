@@ -12,7 +12,7 @@
 | `?test&load_error`                | The error card, with its retry, as when GitHub cannot be reached                  | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&load_error)                |
 
 `?test` alone (without one of the above) is a no-op that never changes anything by itself.
-The page's own parameters (`tag`, `dandiset`, `issue`) combine with `mock_data` as they do with the real records.
+The page's own parameters (`tag`, `view`, `dandiset`, `issue`) combine with `mock_data` as they do with the real records, e.g. `?test&mock_data&view=grid` for the Issue Grid tab.
 
 Every fake is obviously fake: the made-up Dandisets are 999001 to 999006, every validator in their capsule tags is version 0.0.x, and their capsules were formed in the year 2000.
 Nothing is written to `localStorage`, so all of the above are safe to try at any time.

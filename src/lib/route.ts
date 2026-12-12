@@ -1,15 +1,25 @@
 // What the page shows, kept in its query string so that any view can be linked to: the capsule
-// tag, the Dandiset opened from it, and the issue that Dandiset's results are filtered to. Other
-// parameters (the `?test` injections) are left as they are; the fragment belongs to What's New.
+// tag, the tab, the Dandiset opened from it, and the issue that Dandiset's results are filtered
+// to. Other parameters (the `?test` injections) are left as they are; the fragment belongs to
+// What's New.
 import { isCapsuleTag, isDandisetId } from "./sources";
+
+/** The tabs, the first the one a bare URL opens on. */
+export const VIEWS = ["overview", "issues", "grid", "dandisets"] as const;
+export type View = (typeof VIEWS)[number];
 
 export interface Route {
   tag: string | null;
+  view: View;
   dandiset: string | null;
   issue: string | null;
 }
 
-export const EMPTY_ROUTE: Route = { tag: null, dandiset: null, issue: null };
+export const EMPTY_ROUTE: Route = { tag: null, view: "overview", dandiset: null, issue: null };
+
+function readView(value: string | null): View {
+  return (VIEWS as readonly (string | null)[]).includes(value) ? (value as View) : "overview";
+}
 
 export function readRoute(search: string): Route {
   const params = new URLSearchParams(search);
@@ -19,15 +29,28 @@ export function readRoute(search: string): Route {
   const validDandiset = dandiset !== null && isDandisetId(dandiset) ? dandiset : null;
   return {
     tag: tag !== null && isCapsuleTag(tag) ? tag : null,
+    view: readView(params.get("view")),
     dandiset: validDandiset,
     issue: validDandiset !== null && issue ? issue : null,
   };
 }
 
+/** The tab a route shows: a Dandiset's page is one of the Dandisets'. */
+export function tabOf(route: Route): View {
+  return route.dandiset === null ? route.view : "dandisets";
+}
+
 /** The query string for a route, keeping every parameter the route does not own. */
 export function writeRoute(search: string, route: Route): string {
   const params = new URLSearchParams(search);
-  for (const [name, value] of Object.entries(route) as [keyof Route, string | null][]) {
+  const values: Record<string, string | null> = {
+    tag: route.tag,
+    // A Dandiset's page is the same whichever tab it was opened from.
+    view: route.view === "overview" || route.dandiset !== null ? null : route.view,
+    dandiset: route.dandiset,
+    issue: route.issue,
+  };
+  for (const [name, value] of Object.entries(values)) {
     if (value === null) params.delete(name);
     else params.set(name, value);
   }
@@ -37,5 +60,5 @@ export function writeRoute(search: string, route: Route): string {
 }
 
 export function sameRoute(a: Route, b: Route): boolean {
-  return a.tag === b.tag && a.dandiset === b.dandiset && a.issue === b.issue;
+  return a.tag === b.tag && a.view === b.view && a.dandiset === b.dandiset && a.issue === b.issue;
 }

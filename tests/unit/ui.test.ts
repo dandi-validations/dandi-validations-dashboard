@@ -12,6 +12,7 @@ import { dandisetRows, sortRows } from "../../src/ui/dandisets";
 import { el, followInPlace } from "../../src/ui/dom";
 import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
+import { severityLegend, statusLegend } from "../../src/ui/palette";
 import { breakableTag, renderKpis, renderTagBar } from "../../src/ui/overview";
 import { createTooltip } from "../../src/ui/tooltip";
 import { REAL_TAG, fixture } from "./helpers/fixtures";
@@ -157,5 +158,20 @@ describe("sorting the Dandisets", () => {
       "000008",
       "000016",
     ]);
+  });
+});
+
+describe("legends", () => {
+  it("name only the severities and statuses that occur", () => {
+    const none = { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+    expect(
+      severityLegend([
+        { ...none, error: 3, info: 9 },
+        { ...none, warning: 1 },
+      ]).map((item) => item.label),
+    ).toEqual(["Error", "Warning"]);
+    expect(severityLegend([]).length).toBe(0);
+    const statuses = { successful: 14, pending: 0, stalled: 0, failed: 1, unknown: 0 };
+    expect(statusLegend([statuses]).map((item) => item.label)).toEqual(["Successful", "Failed"]);
   });
 });

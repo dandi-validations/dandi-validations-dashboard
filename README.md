@@ -22,14 +22,16 @@ Built & maintained by the [Center for Open Neuroscience](https://centerforopenne
 
 ## What it shows
 
-- **Capsule tags**: every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv), with each tag's capsules by status, the share without errors, results by severity, and the share of files with issues.
-- **Common issues** of the chosen tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
-- **Issues across Dandisets**: the most common issues against every Dandiset, shaded by the share of the Dandiset's files with the issue.
+One tab per view, as on DANDI Compute's page, all about the capsule tag picked above them:
+
+- **Overview**: the tag at a glance, and every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv), with each tag's capsules by status, the share without errors, results by severity, and the share of files with issues.
+- **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
+- **Issue Grid**: the most common issues, as filtered on the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's files with the issue.
 - **Dandisets**: every capsule of the tag, sortable by results, files with issues, run time and memory.
-- **One Dandiset**: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by file, with each issue's messages and files and links to the file in the DANDI Archive and in Neurosift.
+- **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by file, with each issue's messages and files and links to the file in the DANDI Archive and in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
-Every view is a URL (`?tag=…&dandiset=…&issue=…`), so any of them can be linked to.
+Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.
 
 ## Where the data comes from
 
