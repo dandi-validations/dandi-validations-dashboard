@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-BA1kLhix.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CMpM0S9_.css">
+    <script type="module" crossorigin src="./assets/index-uMyAEMLq.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C30N1GJz.css">
   </head>
   <body>
     <header class="site-header">
@@ -104,28 +104,38 @@
 
       <div id="dashboard" class="dashboard" hidden>
         <!-- Every capsule tag, from the records' summary.tsv: the one picked is what every tab is about. -->
-        <section class="view-section tag-selector" id="tags-card" aria-labelledby="tags-title">
+        <section class="view-section tag-selector collapsed" id="tags-card" aria-labelledby="tags-title">
           <h2 id="tags-title" class="section-title">All capsule tags</h2>
-          <div id="status-legend" class="legend" aria-label="Capsule status"></div>
-          <div class="table-scroll">
-            <table id="tags-table" class="data-table tags-table"></table>
+          <!-- On a phone the table folds away to the tag picked, behind this button. -->
+          <div class="tags-bar">
+            <span class="tags-bar-label">Capsule tag</span>
+            <code id="tags-picked" class="tags-picked"></code>
+            <button type="button" id="tags-toggle" class="tags-toggle" aria-expanded="false" aria-controls="tags-panel">
+              Show all capsule tags
+            </button>
           </div>
-          <div class="tag-details">
-            <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
-            <a
-              id="tag-records-link"
-              class="settings-btn data-link"
-              target="_blank"
-              rel="noopener"
-              aria-label="This tag's records on GitHub"
-              title="This tag's records on GitHub"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <ellipse cx="12" cy="5" rx="9" ry="3" />
-                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-              </svg>
-            </a>
+          <div id="tags-panel" class="tags-panel">
+            <div id="status-legend" class="legend" aria-label="Capsule status"></div>
+            <div class="table-scroll">
+              <table id="tags-table" class="data-table tags-table"></table>
+            </div>
+            <div class="tag-details">
+              <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
+              <a
+                id="tag-records-link"
+                class="settings-btn data-link"
+                target="_blank"
+                rel="noopener"
+                aria-label="This tag's records on GitHub"
+                title="This tag's records on GitHub"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                </svg>
+              </a>
+            </div>
           </div>
         </section>
 
