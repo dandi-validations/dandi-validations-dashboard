@@ -18,8 +18,8 @@ export function renderMatrixLegend(container: HTMLElement): void {
 }
 
 function describeCell(issue: CommonIssue, cell: MatrixCell): string {
-  const share = cell.share === null ? "" : `, ${formatPercent(cell.share, 1)} of its files`;
-  return `${cell.dandisetId}: ${plural(cell.results, "result")} of ${issue.issue} in ${plural(cell.files, "file")}${share}`;
+  const share = cell.share === null ? "" : `, ${formatPercent(cell.share, 1)} of its assets`;
+  return `${cell.dandisetId}: ${plural(cell.results, "result")} of ${issue.issue} in ${plural(cell.files, "asset")}${share}`;
 }
 
 function cellLink(issue: CommonIssue, cell: MatrixCell, links: DandisetLinks, tooltip: Tooltip): HTMLAnchorElement {
@@ -30,8 +30,8 @@ function cellLink(issue: CommonIssue, cell: MatrixCell, links: DandisetLinks, to
   tooltip.bind(link, () => ({
     title: `${cell.dandisetId} · ${issue.issue}`,
     rows: [
-      ...(cell.share === null ? [] : [{ value: formatPercent(cell.share, 1), label: "of its files" }]),
-      { value: formatCount(cell.files), label: cell.files === 1 ? "file" : "files" },
+      ...(cell.share === null ? [] : [{ value: formatPercent(cell.share, 1), label: "of its assets" }]),
+      { value: formatCount(cell.files), label: cell.files === 1 ? "asset" : "assets" },
       { value: formatCount(cell.results), label: cell.results === 1 ? "result" : "results" },
     ],
     note: `${severityLabel(issue.severity)} · ${issue.validator}`,

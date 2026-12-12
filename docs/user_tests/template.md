@@ -23,8 +23,8 @@ Copy this file to `docs/user_tests/<tester>.md`, fill it in, and open it as a PR
 
 - [ ] The links to the DANDI Archive, Neurosift, the capsule and its `validation.jsonl` all open the right page
 - [ ] The full results load (a progress line shows for a large Dandiset), grouped by issue, each opening onto its messages and files
-- [ ] "By file" groups the same results by file, each opening onto its results
-- [ ] An NWB file's "Open file on Neurosift" link opens that file in Neurosift
+- [ ] "By asset" groups the same results by asset, each opening onto its results
+- [ ] An NWB asset's "Open asset on Neurosift" link opens it in Neurosift
 - [ ] A Dandiset whose results are not public says so and still lists its issues from the records
 - [ ] A failed capsule says why it has no results
 - [ ] The browser's Back button returns through each view, and "All Dandisets" returns to the overview

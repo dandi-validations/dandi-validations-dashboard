@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Boots on one mock Dandiset (`?test&mock_data&dandiset=999001`) and drives its view: the capsule's
-// links and figures, its results by severity, its issues by issue and by file with their messages
+// links and figures, its results by severity, its issues by issue and by asset with their messages
 // and files, the filters, an issue pinned from the URL, and the Dandisets whose results are not
 // public, that failed, or that the tag never validated.
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -47,7 +47,7 @@ describe("one Dandiset", () => {
     expect(texts(el("dandiset-kpis"), ".stat-label")).toEqual([
       "Assets",
       "Issue results",
-      "Files with issues",
+      "Assets with issues",
       "Distinct issues",
       "Run time",
     ]);
@@ -72,17 +72,17 @@ describe("one Dandiset", () => {
     expect(rowsOf()[0].querySelector(".meter-figure")?.textContent).toBe("24 of 24");
   });
 
-  it("opens an issue onto its IDs, messages and files, with links to each file", () => {
+  it("opens an issue onto its IDs, messages and assets, with a link to each asset", () => {
     const pynwb = open(rowsOf()[1]);
-    expect(texts(pynwb, "h4")).toEqual(["IDs (2)", "Message", "Files (18)"]);
+    expect(texts(pynwb, "h4")).toEqual(["IDs (2)", "Message", "Assets (18)"]);
     expect(pynwb.querySelectorAll(".file-list li").length).toBe(18);
     expect(pynwb.querySelector(".file-object")?.textContent).toBe("units/spike_times_index, units/electrodes_index");
     const age = open(rowsOf()[0]);
     expect(age.querySelectorAll(".file-list li").length).toBe(21);
-    clickText(age, "button", "Show all 24 files");
+    clickText(age, "button", "Show all 24 assets");
     expect(age.querySelectorAll(".file-list li").length).toBe(24);
     const links = [...pynwb.querySelectorAll<HTMLAnchorElement>(".file-links a")];
-    expect(links.map((link) => link.textContent)).toEqual(Array<string>(18).fill("Open file on Neurosift"));
+    expect(links.map((link) => link.textContent)).toEqual(Array<string>(18).fill("Open asset on Neurosift"));
     expect(links[0].href).toContain(
       "https://neurosift.app/nwb?url=https%3A%2F%2Fdandiarchive.s3.amazonaws.com%2Fblobs%2F",
     );
@@ -115,7 +115,7 @@ describe("one Dandiset", () => {
     validator.dispatchEvent(new Event("change"));
   });
 
-  it("groups the results by file, each file opening onto its results", () => {
+  it("groups the results by asset, each asset opening onto its results", () => {
     el("group-files-btn").click();
     expect(el("group-files-btn").getAttribute("aria-pressed")).toBe("true");
     expect(rowsOf().length).toBe(24);
@@ -124,7 +124,7 @@ describe("one Dandiset", () => {
     const file = open(rowsOf()[0]);
     expect(file.querySelectorAll(".result-list > li").length).toBe(8);
     expect(file.querySelector(".result-list .sev-tag")?.textContent).toBe("Error");
-    expect(file.querySelector(".file-links a")?.textContent).toBe("Open file on Neurosift");
+    expect(file.querySelector(".file-links a")?.textContent).toBe("Open asset on Neurosift");
     el("group-issues-btn").click();
     expect(rowsOf().length).toBe(4);
   });

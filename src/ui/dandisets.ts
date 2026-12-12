@@ -82,7 +82,7 @@ const COLUMNS: { key: SortKey; label: string; cls?: string; first: boolean }[] =
   { key: "status", label: "Status", first: false },
   { key: "assets", label: "Assets", cls: "num", first: true },
   { key: "issues", label: "Results by severity", first: true },
-  { key: "files", label: "Files with issues", first: true },
+  { key: "files", label: "Assets with issues", first: true },
   { key: "distinct", label: "Distinct issues", cls: "num", first: true },
   { key: "time", label: "Run time", cls: "num", first: true },
   { key: "memory", label: "Peak memory", cls: "num", first: true },
@@ -127,9 +127,8 @@ function filesCell(capsule: Capsule): HTMLTableCellElement {
       withIssues,
       capsule.filesStreamed,
       formatPercent(withIssues, capsule.filesStreamed),
-      `${formatCount(withIssues)} of ${formatCount(capsule.filesStreamed)} streamed files have issues`,
+      `${formatCount(withIssues)} of ${formatCount(capsule.filesStreamed)} streamed assets have issues`,
     ),
-    el("span", "cell-sub", `${formatCount(withIssues)} of ${formatCount(capsule.filesStreamed)}`),
   );
 }
 

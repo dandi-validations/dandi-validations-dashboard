@@ -72,7 +72,7 @@ function fileLinks(
 ): HTMLElement | null {
   const blob = blobs?.get(path);
   const neurosift = blob && path.endsWith(".nwb") ? neurosiftUrl(blob, dandisetId, version) : null;
-  return neurosift ? el("span", "file-links", siteLink(neurosift, "Open file on Neurosift", "neurosift")) : null;
+  return neurosift ? el("span", "file-links", siteLink(neurosift, "Open asset on Neurosift", "neurosift")) : null;
 }
 
 /** A message, folded to its first line when it is long (a traceback, say). */
@@ -116,7 +116,7 @@ function capsuleTiles(ctx: DandisetContext): HTMLElement[] {
   if (capsule) tiles.push(statTile("Assets", capsule.assets === null ? "–" : formatCount(capsule.assets)));
   if (capsule?.severities) tiles.push(statTile("Issue results", formatCount(issueCount(capsule.severities))));
   if (capsule?.filesStreamed) {
-    tiles.push(statTile("Files with issues", formatPercent(capsule.filesWithIssues ?? 0, capsule.filesStreamed)));
+    tiles.push(statTile("Assets with issues", formatPercent(capsule.filesWithIssues ?? 0, capsule.filesStreamed)));
   }
   if (ctx.line) tiles.push(statTile("Distinct issues", formatCount(ctx.line.issues.length)));
   if (capsule && capsule.wallClockSeconds !== null) {
@@ -254,7 +254,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
         el(
           "p",
           "hint warn-note",
-          "The full results of this capsule are not public on GitHub, so only the counts the records keep are shown, without messages or files.",
+          "The full results of this capsule are not public on GitHub, so only the counts the records keep are shown, without messages or assets.",
         ),
       );
     } else if (results.kind === "error") {
@@ -290,7 +290,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
         group.files,
         files,
         `${formatCount(group.files)} of ${formatCount(files)}`,
-        `${formatPercent(group.files, files)} of the files have it`,
+        `${formatPercent(group.files, files)} of the assets have it`,
       ),
     );
     const details = el("details", "issue-row", summary);
@@ -369,13 +369,13 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
             el(
               "li",
               null,
-              moreButton(`Show all ${plural(group.paths.length, "file")}`, () => showFiles(Infinity)),
+              moreButton(`Show all ${plural(group.paths.length, "asset")}`, () => showFiles(Infinity)),
             ),
           );
         }
       };
       showFiles(FILES);
-      body.append(el("h4", null, `Files (${formatCount(group.paths.length)})`), list);
+      body.append(el("h4", null, `Assets (${formatCount(group.paths.length)})`), list);
     }
     return body;
   }
@@ -450,7 +450,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
         issue.files,
         files,
         `${formatCount(issue.files)} of ${formatCount(files)}`,
-        `${formatPercent(issue.files, files)} of the files have it`,
+        `${formatPercent(issue.files, files)} of the assets have it`,
       ),
     );
     const body = el(
@@ -513,7 +513,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
       rows = issues.slice(0, limit).map((issue) => countedRow(issue, ctx));
     }
     els.dandisetIssues.append(...rows);
-    const noun = grouping === "file" && results !== null ? "file" : "issue";
+    const noun = grouping === "file" && results !== null ? "asset" : "issue";
     els.dandisetEmpty.hidden = rows.length > 0 || ctx.results.kind === "loading";
     els.dandisetEmpty.textContent =
       (results?.issues.length ?? ctx.line?.issues.length ?? 0) === 0

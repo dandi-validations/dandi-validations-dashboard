@@ -27,13 +27,19 @@ function count(value: number): HTMLTableCellElement {
   return el("td", value === 0 ? "num none" : "num", formatCompact(value));
 }
 
-function shareCell(value: number, whole: number, of: string): HTMLTableCellElement {
+function meterCell(value: number, whole: number, of: string): HTMLTableCellElement {
   return el(
     "td",
     "share-cell",
     meter(value, whole, formatPercent(value, whole), `${formatCount(value)} of ${formatCount(whole)} ${of}`),
-    el("span", "cell-sub", `${formatCount(value)} of ${formatCount(whole)}`),
   );
+}
+
+/** A meter over the counts it shares. */
+function shareCell(value: number, whole: number, of: string): HTMLTableCellElement {
+  const cell = meterCell(value, whole, of);
+  cell.append(el("span", "cell-sub", `${formatCount(value)} of ${formatCount(whole)}`));
+  return cell;
 }
 
 /** A tag's text, free to wrap before each tool it names rather than inside a version. */
@@ -73,7 +79,7 @@ export function renderTagsTable(
     th("Warning", "num"),
     th("Hint", "num"),
     th("Info", "num"),
-    th("Files with issues"),
+    th("Assets with issues"),
     th("Newest"),
   );
   const body = el("tbody");
@@ -98,7 +104,7 @@ export function renderTagsTable(
       count(row.severities.warning),
       count(row.severities.hint),
       count(row.severities.info),
-      shareCell(row.filesWithIssues, row.filesStreamed, "streamed files with issues"),
+      meterCell(row.filesWithIssues, row.filesStreamed, "streamed assets with issues"),
       timeCell(row.lastCapsule),
     );
     if (row.tag === selected) tr.setAttribute("aria-current", "true");
@@ -137,7 +143,7 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
     tiles.push(
       statTile("Dandisets", formatCount(row.dandisets)),
       statTile("Without errors", formatPercent(row.withoutErrors, row.status.successful)),
-      statTile("Files with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
+      statTile("Assets with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
       statTile("Errors", formatCompact(errorCount(row.severities))),
       statTile("Warnings", formatCompact(row.severities.warning)),
     );

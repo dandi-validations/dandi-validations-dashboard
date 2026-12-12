@@ -184,7 +184,7 @@ describe("the overview of a capsule tag", () => {
     expect(el("matrix").querySelectorAll("tbody tr").length).toBe(7);
     const cell = el("matrix").querySelector<HTMLAnchorElement>("a.cell");
     expect(cell?.getAttribute("aria-label")).toBe(
-      "999001: 24 results of NWBI.check_subject_age in 24 files, 100.0% of its files",
+      "999001: 24 results of NWBI.check_subject_age in 24 assets, 100.0% of its assets",
     );
     expect(cell?.href).toContain("dandiset=999001");
     expect(el("matrix-count").textContent).toBe("Top 7 of 7 by 5 Dandisets");
@@ -230,7 +230,7 @@ describe("the overview of a capsule tag", () => {
     expect(ids()[0]).toBe("999005");
     clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
     expect(ids().at(-1)).toBe("999005");
-    for (const column of ["Status", "Assets", "Files with issues", "Peak memory"]) {
+    for (const column of ["Status", "Assets", "Assets with issues", "Peak memory"]) {
       clickText(el("dandisets-table"), ".sort-btn", column);
       expect(ids().length).toBe(6);
     }

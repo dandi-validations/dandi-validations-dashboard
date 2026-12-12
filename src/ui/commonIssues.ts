@@ -59,7 +59,7 @@ function issueBody(issue: CommonIssue, state: readonly DandisetIssues[] | null, 
       el("td", "num", formatCount(found.files)),
     ),
   );
-  const head = el("tr", null, el("th", null, "Dandiset"), el("th", "num", "Results"), el("th", "num", "Files"));
+  const head = el("tr", null, el("th", null, "Dandiset"), el("th", "num", "Results"), el("th", "num", "Assets"));
   body.append(el("table", "mini-table", el("thead", null, head), el("tbody", null, ...rows)));
   if (issue.ids > 1) {
     body.append(
@@ -77,7 +77,11 @@ function issueBody(issue: CommonIssue, state: readonly DandisetIssues[] | null, 
 
 function issueRow(issue: CommonIssue, state: readonly DandisetIssues[] | null, links: DandisetLinks): HTMLLIElement {
   const read = dandisetsRead(issue, state);
-  const meta = [issue.validator, issue.standard, `${plural(issue.results, "result")} in ${plural(issue.files, "file")}`]
+  const meta = [
+    issue.validator,
+    issue.standard,
+    `${plural(issue.results, "result")} in ${plural(issue.files, "asset")}`,
+  ]
     .filter(Boolean)
     .join(" · ");
   const summary = el(

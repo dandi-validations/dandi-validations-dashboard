@@ -56,7 +56,7 @@ test.describe("the dashboard", () => {
     await expect(page).not.toHaveURL(/dandiset=/);
   });
 
-  test("opens a Dandiset from the grid and groups its results by file", async ({ page }) => {
+  test("opens a Dandiset from the grid and groups its results by asset", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
     await page.locator("#matrix a.cell").first().click();
     await expect(page.locator("#dandiset-view")).toBeVisible();
