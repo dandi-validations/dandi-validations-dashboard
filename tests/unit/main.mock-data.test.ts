@@ -32,6 +32,25 @@ describe("the overview of a capsule tag", () => {
     expect(texts(el("status-legend"), ".legend-item")).toEqual(["Successful", "Stalled", "Failed"]);
   });
 
+  it("folds the tags to the one picked on a phone, behind a button that unfolds them", async () => {
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    expect(el("tags-picked").textContent).toBe(MOCK_TAG);
+    expect(el("tags-toggle").textContent).toBe("Show all 2 capsule tags");
+    expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("false");
+
+    el("tags-toggle").click();
+    expect(el("tags-card").classList.contains("collapsed")).toBe(false);
+    expect(el("tags-toggle").textContent).toBe("Hide the capsule tags");
+    expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
+
+    // Picking another tag folds them up again, on the tag just picked.
+    rows("tags-table")[1].querySelector<HTMLElement>(".num")!.click();
+    await vi.waitFor(() => expect(el("tags-picked").textContent).toBe(MOCK_OLDER_TAG));
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    go("?test&mock_data");
+    await vi.waitFor(() => expect(el("tags-picked").textContent).toBe(MOCK_TAG));
+  });
+
   it("spells out the picked tag's versions and links its branch of the records", () => {
     expect(texts(el("tag-versions"), "li")[0]).toBe("dandi0.0.2");
     expect(el("tag-versions").children.length).toBe(7);

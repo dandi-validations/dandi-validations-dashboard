@@ -1020,6 +1020,11 @@ label,
 .tags-table tbody tr {
   cursor: pointer;
 }
+
+/* The fold a phone shows in place of the table: the tag picked, and a button for the rest. */
+.tags-bar {
+  display: none;
+}
 .tag-details {
   display: flex;
   flex-wrap: wrap;
@@ -1653,6 +1658,39 @@ details[open] > .issue-summary::before {
     font-size: 0.78em;
     letter-spacing: 0.02em;
     text-align: center;
+  }
+}
+
+/* On a phone the tags fold away to the one picked, which every tab below is about. */
+@media (max-width: 760px) {
+  .tags-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .tags-bar-label {
+    color: var(--color-text-secondary);
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .tags-picked {
+    font-size: 0.82em;
+  }
+  .tag-selector.collapsed .section-title,
+  .tag-selector.collapsed .tags-panel {
+    display: none;
+  }
+  .tag-selector.collapsed {
+    padding-bottom: 6px;
+  }
+  .tag-selector.collapsed .tags-bar {
+    margin-bottom: 10px;
   }
 }
 

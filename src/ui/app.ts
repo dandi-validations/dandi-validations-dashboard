@@ -4,6 +4,7 @@
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesIssue } from "../lib/filters";
+import { plural } from "../lib/format";
 import { validatorsOf } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
@@ -18,7 +19,7 @@ import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
-import { renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
+import { breakableTag, renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
 import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
@@ -53,6 +54,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let sort: Sort = { key: "dandiset", descending: false };
   let matrixOrder: MatrixOrder = "id";
   let dandisetQuery = "";
+  /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
+  let tagsExpanded = false;
   let route: Route = readRoute(win.location.search);
 
   // ---------------------------------------------------------------------------------------------
@@ -165,9 +168,25 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     );
   }
 
+  function renderTagsBar(): void {
+    els.tagsCard.classList.toggle("collapsed", !tagsExpanded);
+    els.tagsToggle.setAttribute("aria-expanded", String(tagsExpanded));
+    els.tagsToggle.textContent = tagsExpanded
+      ? "Hide the capsule tags"
+      : `Show all ${plural(summary.length, "capsule tag")}`;
+    els.tagsPicked.replaceChildren(...(shownTag === null ? [] : breakableTag(shownTag)));
+  }
+  els.tagsToggle.addEventListener("click", () => {
+    tagsExpanded = !tagsExpanded;
+    renderTagsBar();
+  });
+
   function renderTag(tag: string, loaded: TagRecords): void {
     records = loaded;
     shownTag = tag;
+    // A tag just picked folds the list back up on a phone.
+    tagsExpanded = false;
+    renderTagsBar();
     const row = summary.find((each) => each.tag === tag) ?? null;
     renderTagDetails(els.tagVersions, els.tagRecordsLink, tag);
     renderStatusLegend(els.statusLegend, summary);

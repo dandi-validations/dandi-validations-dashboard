@@ -84,6 +84,26 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(2);
   });
 
+  test("folds the capsule tags to the one picked on a phone, and shows them all on a wider screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?test&mock_data");
+    await expect(page.locator("#tags-picked")).toHaveText(/^d0\.0\.2/);
+    await expect(page.locator("#tags-table")).toBeHidden();
+    await expect(page.locator("#dandisets-card")).toBeVisible();
+
+    await page.locator("#tags-toggle").click();
+    await expect(page.locator("#tags-table")).toBeVisible();
+    await page.locator("#tags-table tbody tr").nth(1).locator("td").nth(1).click();
+    await expect(page.locator("#tags-picked")).toHaveText(/^d0\.0\.1/);
+    await expect(page.locator("#tags-table")).toBeHidden();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator("#tags-table")).toBeVisible();
+    await expect(page.locator("#tags-toggle")).toBeHidden();
+  });
+
   test("shows the records' counts for a Dandiset whose results are not public", async ({ page }) => {
     await page.goto("/?test&mock_data&dandiset=999006");
     await expect(page.locator("#results-status")).toContainText("not public on GitHub");
