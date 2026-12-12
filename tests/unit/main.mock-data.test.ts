@@ -168,13 +168,13 @@ describe("the overview of a capsule tag", () => {
     expect(el("tooltip").hidden).toBe(true);
   });
 
-  it("lists every Dandiset, the most errors first, sortable and searchable", () => {
+  it("lists every Dandiset, ascending by ID, sortable and searchable", () => {
     const ids = () => rows("dandisets-table").map((row) => row.querySelector(".dandiset-link")?.textContent);
-    expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
-    clickText(el("dandisets-table"), ".sort-btn", "Dandiset");
     expect(ids()).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
     clickText(el("dandisets-table"), ".sort-btn", "Dandiset↑");
     expect(ids()[0]).toBe("999006");
+    clickText(el("dandisets-table"), ".sort-btn", "Results by severity");
+    expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
     clickText(el("dandisets-table"), ".sort-btn", "Run time");
     expect(ids()[0]).toBe("999005");
     clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
