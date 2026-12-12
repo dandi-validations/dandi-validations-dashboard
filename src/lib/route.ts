@@ -5,7 +5,7 @@
 import { isCapsuleTag, isDandisetId } from "./sources";
 
 /** The tabs, the first the one a bare URL opens on. */
-export const VIEWS = ["dandisets", "issues", "grid"] as const;
+export const VIEWS = ["dandisets", "grid", "issues"] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface Route {

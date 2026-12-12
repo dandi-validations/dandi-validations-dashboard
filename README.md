@@ -26,8 +26,8 @@ Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/d
 The tabs, as on DANDI Compute's page:
 
 - **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, files with issues, run time and memory.
+- **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's files with the issue.
 - **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
-- **Issue Grid**: the most common issues, as filtered on the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's files with the issue.
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by file, with each issue's messages and files and links to the file in the DANDI Archive and in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
