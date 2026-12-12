@@ -46,6 +46,13 @@ export function resultsUrl(dandisetId: string, tag: string): string {
   return `${RAW}/${ORGANIZATION}/${dandisetId}/${tag}/derivatives/validation.jsonl`;
 }
 
+/** The same results in GitHub's file view, for a person to read. */
+export function resultsPageUrl(dandisetId: string, tag: string): string {
+  checkTag(tag);
+  checkDandiset(dandisetId);
+  return `${GITHUB}/${ORGANIZATION}/${dandisetId}/blob/${tag}/derivatives/validation.jsonl`;
+}
+
 export function recordsBranchUrl(tag: string): string {
   checkTag(tag);
   return `${GITHUB}/${ORGANIZATION}/${RECORDS_REPOSITORY}/tree/${tag}`;
@@ -63,20 +70,24 @@ export function archiveUrl(dandisetId: string, version = "draft"): string {
   return `https://dandiarchive.org/dandiset/${dandisetId}/${encodeURIComponent(version)}`;
 }
 
-/** The folder of a file in the archive's file browser. */
-export function archiveFolderUrl(dandisetId: string, version: string, path: string): string {
-  const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-  const base = `${archiveUrl(dandisetId, version)}/files`;
-  return folder ? `${base}?location=${encodeURIComponent(folder)}` : base;
-}
-
 const BLOB = /^https:\/\/dandiarchive\.s3\.amazonaws\.com\/blobs\/[0-9a-f/-]+$/;
 
 /** Opens an NWB file in Neurosift, straight from its blob on the archive's bucket. */
 export function neurosiftUrl(blobUrl: string, dandisetId: string, version = "draft"): string | null {
   if (!BLOB.test(blobUrl) || !isDandisetId(dandisetId)) return null;
-  const params = new URLSearchParams({ url: blobUrl, dandisetId, dandisetVersion: version });
+  const params = new URLSearchParams({
+    url: blobUrl,
+    dandisetId,
+    dandisetVersion: version,
+  });
   return `https://neurosift.app/nwb?${params.toString()}`;
+}
+
+/** The Dandiset's page on Neurosift, at the given version. */
+export function neurosiftDandisetUrl(dandisetId: string, version = "draft"): string {
+  checkDandiset(dandisetId);
+  const params = new URLSearchParams({ dandisetVersion: version });
+  return `https://neurosift.app/dandiset/${dandisetId}?${params.toString()}`;
 }
 
 /** The GitHub Actions run that formed a capsule, when the records name one. */

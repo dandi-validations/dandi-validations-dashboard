@@ -18,7 +18,11 @@ beforeAll(async () => {
   const fetch = routeFetch([
     {
       match: (url) => url === resultsUrl("999001", MOCK_TAG),
-      respond: (url) => (failResults ? textResponse("Server error", 500, false) : textResponse(files.get(url) ?? "")),
+      // Read again without the blobs the files were streamed from, so no file can open in Neurosift.
+      respond: (url) =>
+        failResults
+          ? textResponse("Server error", 500, false)
+          : textResponse((files.get(url) ?? "").replaceAll(/https:\/\/dandiarchive\.s3[^"]*/g, "elsewhere")),
     },
     { match: (url) => files.has(url), respond: (url) => textResponse(files.get(url) ?? "") },
     { match: () => true, respond: textResponse("404: Not Found", 404, false) },
@@ -40,6 +44,14 @@ describe("results GitHub fails to serve", () => {
     retry?.click();
     await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
     expect(el("dandiset-issues").querySelectorAll(".issue-name").length).toBe(4);
+    el("group-files-btn").click();
+    const file = el("dandiset-issues").querySelector<HTMLDetailsElement>(":scope > li > details");
+    if (file === null) throw new Error("No file to open");
+    file.open = true;
+    file.dispatchEvent(new Event("toggle"));
+    expect(file.querySelectorAll(".result-list > li").length).toBe(8);
+    expect(file.querySelector(".file-links")).toBe(null);
+    el("group-issues-btn").click();
   });
 
   it("say so on the issue tabs of a tag whose issues were never counted", async () => {

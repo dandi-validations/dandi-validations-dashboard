@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   SUMMARY_URL,
-  archiveFolderUrl,
   archiveUrl,
   capsuleUrl,
   isCapsuleTag,
   isDandisetId,
+  neurosiftDandisetUrl,
   neurosiftUrl,
   recordsBranchUrl,
   recordsFileUrl,
+  resultsPageUrl,
   resultsUrl,
   runUrl,
 } from "../../src/lib/sources";
@@ -30,6 +31,9 @@ describe("sources", () => {
     expect(resultsUrl("000008", TAG)).toBe(
       `https://raw.githubusercontent.com/dandi-validations/000008/${TAG}/derivatives/validation.jsonl`,
     );
+    expect(resultsPageUrl("000008", TAG)).toBe(
+      `https://github.com/dandi-validations/000008/blob/${TAG}/derivatives/validation.jsonl`,
+    );
     expect(capsuleUrl("000008", TAG)).toBe(`https://github.com/dandi-validations/000008/tree/${TAG}`);
   });
 
@@ -37,6 +41,8 @@ describe("sources", () => {
     () => recordsFileUrl("../main", "capsules.tsv"),
     () => recordsFileUrl("a/b", "capsules.tsv"),
     () => resultsUrl("8", TAG),
+    () => resultsPageUrl("000008", "a/b"),
+    () => neurosiftDandisetUrl("8"),
     () => archiveUrl("00000x"),
   ])("refuses to build a URL from anything but a tag and a Dandiset (%#)", (build) => {
     expect(build).toThrow();
@@ -49,20 +55,19 @@ describe("sources", () => {
     expect(isDandisetId("0008")).toBe(false);
   });
 
-  it("links to the archive, a file's folder in it and Neurosift", () => {
+  it("links to the archive and Neurosift", () => {
     expect(archiveUrl("000008")).toBe("https://dandiarchive.org/dandiset/000008/draft");
-    expect(archiveFolderUrl("000008", "draft", "sub-1/sub-1_ses-1.nwb")).toBe(
-      "https://dandiarchive.org/dandiset/000008/draft/files?location=sub-1",
-    );
-    expect(archiveFolderUrl("000008", "0.210812.1448", "dataset_description.json")).toBe(
-      "https://dandiarchive.org/dandiset/000008/0.210812.1448/files",
-    );
+    expect(archiveUrl("000008", "0.210812.1448")).toBe("https://dandiarchive.org/dandiset/000008/0.210812.1448");
     const blob = "https://dandiarchive.s3.amazonaws.com/blobs/a46/ec1/a46ec10a-5f77-40c9-bc97-6421786e93b2";
     expect(neurosiftUrl(blob, "000008")).toBe(
       `https://neurosift.app/nwb?url=${encodeURIComponent(blob)}&dandisetId=000008&dandisetVersion=draft`,
     );
     expect(neurosiftUrl("https://example.org/blobs/a46", "000008")).toBe(null);
     expect(neurosiftUrl(blob, "8")).toBe(null);
+    expect(neurosiftDandisetUrl("000008")).toBe("https://neurosift.app/dandiset/000008?dandisetVersion=draft");
+    expect(neurosiftDandisetUrl("000008", "0.210812.1448")).toBe(
+      "https://neurosift.app/dandiset/000008?dandisetVersion=0.210812.1448",
+    );
   });
 
   it("keeps only a GitHub Actions run of the organization as a run's link", () => {

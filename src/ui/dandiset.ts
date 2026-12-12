@@ -15,7 +15,7 @@ import {
   type ValidationResult,
 } from "../lib/results";
 import { ISSUE_SEVERITIES, issueCount, type IssueSeverity } from "../lib/severity";
-import { archiveFolderUrl, archiveUrl, capsuleUrl, neurosiftUrl, resultsUrl } from "../lib/sources";
+import { archiveUrl, capsuleUrl, neurosiftDandisetUrl, neurosiftUrl, resultsPageUrl } from "../lib/sources";
 import { STATUS_DESCRIPTIONS } from "../lib/status";
 import { button } from "@brain-bbqs/ui";
 import { clear, el, externalLink, followInPlace } from "./dom";
@@ -23,6 +23,7 @@ import { createFilterControls } from "./filterControls";
 import { fitTallBarLabels, meter, renderLegend, segmentedBar, statTile, tallBar } from "./marks";
 import { severityParts, severityTag, statusTag } from "./palette";
 import type { AppElements } from "./elements";
+import { siteLink } from "./linkIcons";
 import type { Tooltip } from "./tooltip";
 
 export type ResultsState =
@@ -62,13 +63,16 @@ const RESULTS = 50;
 
 type Grouping = "issue" | "file";
 
-function fileLinks(dandisetId: string, version: string, path: string, blobs: Map<string, string> | null): HTMLElement {
-  const links = el("span", "file-links");
-  links.append(externalLink(archiveFolderUrl(dandisetId, version, path), "Folder on DANDI"));
+/** Opens an NWB file in Neurosift, when the results say where its content was streamed from. */
+function fileLinks(
+  dandisetId: string,
+  version: string,
+  path: string,
+  blobs: Map<string, string> | null,
+): HTMLElement | null {
   const blob = blobs?.get(path);
   const neurosift = blob && path.endsWith(".nwb") ? neurosiftUrl(blob, dandisetId, version) : null;
-  if (neurosift) links.append(externalLink(neurosift, "Neurosift"));
-  return links;
+  return neurosift ? el("span", "file-links", siteLink(neurosift, "Open file on Neurosift", "neurosift")) : null;
 }
 
 /** A message, folded to its first line when it is long (a traceback, say). */
@@ -92,17 +96,16 @@ function moreButton(text: string, onClick: () => void): HTMLButtonElement {
   return more;
 }
 
-/** Where else the capsule can be seen: the archive, GitHub, its results and its run. */
+/** Where else the capsule can be seen: the archive, Neurosift, GitHub and its results. */
 function capsuleLinks(ctx: DandisetContext, version: string): HTMLAnchorElement[] {
-  const capsule = ctx.capsule;
   const links = [
-    externalLink(archiveUrl(ctx.dandisetId, version), "On the DANDI Archive"),
-    externalLink(capsuleUrl(ctx.dandisetId, ctx.tag), "Capsule on GitHub"),
+    siteLink(archiveUrl(ctx.dandisetId, version), "On the DANDI Archive", "dandi"),
+    siteLink(neurosiftDandisetUrl(ctx.dandisetId, version), "On Neurosift", "neurosift"),
+    siteLink(capsuleUrl(ctx.dandisetId, ctx.tag), "Capsule on GitHub", "github"),
   ];
-  if (capsule?.status === "successful" && ctx.results.kind !== "unpublished") {
-    links.push(externalLink(resultsUrl(ctx.dandisetId, ctx.tag), "validation.jsonl"));
+  if (ctx.capsule?.status === "successful" && ctx.results.kind !== "unpublished") {
+    links.push(siteLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl", "github"));
   }
-  if (capsule?.runUrl) links.push(externalLink(capsule.runUrl, "The run"));
   return links;
 }
 
@@ -139,7 +142,11 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
   let limit = PAGE;
 
   const controls = createFilterControls(
-    { search: els.resultSearch, severities: els.resultSeverityFilter, validator: els.resultValidatorFilter },
+    {
+      search: els.resultSearch,
+      severities: els.resultSeverityFilter,
+      validator: els.resultValidatorFilter,
+    },
     () => {
       limit = PAGE;
       renderList();
@@ -237,7 +244,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
           "p",
           "hint",
           `${plural(results.results.issues.length, "issue result")} and ${formatCount(info)} info, from `,
-          externalLink(resultsUrl(ctx.dandisetId, ctx.tag), "validation.jsonl"),
+          externalLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl"),
           skipped > 0 ? ` (${plural(skipped, "line")} could not be read)` : "",
           ".",
         ),
@@ -392,7 +399,8 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
 
   function fileGroupBody(group: FileGroup, ctx: DandisetContext, results: Results): HTMLElement {
     const body = el("div", "issue-body");
-    if (group.path) body.append(fileLinks(ctx.dandisetId, version(), group.path, results.blobs));
+    const links = group.path ? fileLinks(ctx.dandisetId, version(), group.path, results.blobs) : null;
+    if (links) body.append(links);
     const sorted = [...group.results].sort((a, b) =>
       compareIssues(
         { ...a, severity: a.severity as IssueSeverity, files: 0, results: 0 },

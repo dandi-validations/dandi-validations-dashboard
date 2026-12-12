@@ -1319,6 +1319,13 @@ details[open] > .issue-summary::before {
   gap: 12px;
   font-size: 0.85em;
 }
+.link-icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.15em;
+  fill: currentColor;
+}
 .dandiset-list {
   margin: 0;
 }

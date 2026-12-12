@@ -25,7 +25,10 @@ const rowsOf = (): HTMLDetailsElement[] => [
 ];
 
 beforeAll(async () => {
-  await bootMain({ url: "?test&mock_data&dandiset=999001", beforeImport: stubScrolling });
+  await bootMain({
+    url: "?test&mock_data&dandiset=999001",
+    beforeImport: stubScrolling,
+  });
   await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
 });
 
@@ -37,9 +40,9 @@ describe("one Dandiset", () => {
     expect(el("dandiset-status").textContent).toBe("Successful");
     expect(texts(el("dandiset-links"), "a")).toEqual([
       "On the DANDI Archive",
+      "On Neurosift",
       "Capsule on GitHub",
       "validation.jsonl",
-      "The run",
     ]);
     expect(texts(el("dandiset-kpis"), ".stat-label")).toEqual([
       "Assets",
@@ -78,9 +81,9 @@ describe("one Dandiset", () => {
     expect(age.querySelectorAll(".file-list li").length).toBe(21);
     clickText(age, "button", "Show all 24 files");
     expect(age.querySelectorAll(".file-list li").length).toBe(24);
-    const links = [...pynwb.querySelectorAll<HTMLAnchorElement>(".file-links a")].slice(0, 2);
-    expect(links[0].href).toBe("https://dandiarchive.org/dandiset/999001/draft/files?location=sub-01");
-    expect(links[1].href).toContain(
+    const links = [...pynwb.querySelectorAll<HTMLAnchorElement>(".file-links a")];
+    expect(links.map((link) => link.textContent)).toEqual(Array<string>(18).fill("Open file on Neurosift"));
+    expect(links[0].href).toContain(
       "https://neurosift.app/nwb?url=https%3A%2F%2Fdandiarchive.s3.amazonaws.com%2Fblobs%2F",
     );
 
@@ -121,6 +124,7 @@ describe("one Dandiset", () => {
     const file = open(rowsOf()[0]);
     expect(file.querySelectorAll(".result-list > li").length).toBe(8);
     expect(file.querySelector(".result-list .sev-tag")?.textContent).toBe("Error");
+    expect(file.querySelector(".file-links a")?.textContent).toBe("Open file on Neurosift");
     el("group-issues-btn").click();
     expect(rowsOf().length).toBe(4);
   });
