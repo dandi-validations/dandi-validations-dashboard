@@ -44,8 +44,12 @@ describe("format", () => {
     expect(formatDuration(seconds)).toBe(text);
   });
 
-  it("gives a time of day in UTC", () => {
-    expect(formatClock(new Date("2026-12-12T18:21:59Z"))).toBe("18:21 UTC");
+  it.each([
+    ["en-US", "America/New_York", "1:21 PM EST"],
+    ["en-GB", "Europe/London", "18:21 GMT"],
+  ])("gives a time of day in the reader's own zone and manner (%s)", (locale, zone, text) => {
+    const clock = formatClock(new Date("2026-12-12T18:21:59Z"), locale, zone);
+    expect(clock.replace(/\s/gu, " ")).toBe(text);
   });
 
   it("gives a time in UTC to the minute", () => {

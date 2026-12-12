@@ -30,6 +30,7 @@ describe("the overview of a capsule tag", () => {
     expect(tags[1].querySelector(".status-cell .cell-sub")?.textContent).toBe("1 successful · 1 stalled");
     // Only the statuses some capsule of the summary is in.
     expect(texts(el("status-legend"), ".legend-item")).toEqual(["Successful", "Stalled", "Failed"]);
+    expect(el("records-status").textContent?.replace(/\s/gu, " ")).toBe("Records read 4:05 AM UTC");
   });
 
   it("folds the tags to the one picked on a phone, behind a button that unfolds them", async () => {

@@ -57,9 +57,17 @@ export function formatTime(iso: string | null): string {
   return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
-/** A moment's time of day in UTC, to the minute: 18:21 UTC. */
-export function formatClock(date: Date): string {
-  return `${date.toISOString().slice(11, 16)} UTC`;
+/**
+ * A moment's time of day to the minute, named with its zone: by default in the reader's own zone
+ * and manner (1:21 PM EST, 18:21 GMT).
+ */
+export function formatClock(date: Date, locale?: string, timeZone?: string): string {
+  return date.toLocaleTimeString(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    ...(timeZone === undefined ? {} : { timeZone }),
+  });
 }
 
 /** "1 Dandiset", "2 Dandisets". */

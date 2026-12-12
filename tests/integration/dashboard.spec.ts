@@ -106,7 +106,7 @@ test.describe("the dashboard", () => {
 
   test("reads the records again from Refresh, keeping the view", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
-    await expect(page.locator("#records-status")).toHaveText(/^Records read \d\d:\d\d UTC$/);
+    await expect(page.locator("#records-status")).toHaveText(/^Records read \d{1,2}:\d\d\s?(AM|PM)?\s\S+$/);
     await page.locator("#refresh-btn").click();
     await expect(page.locator("#refresh-btn")).toBeEnabled();
     await expect(page.locator("#refresh-label")).toHaveText("Refresh");

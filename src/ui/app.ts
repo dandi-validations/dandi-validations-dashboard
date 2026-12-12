@@ -43,7 +43,12 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function createApp(els: AppElements, fetchText: FetchText, win: Window = window): App {
+export function createApp(
+  els: AppElements,
+  fetchText: FetchText,
+  win: Window = window,
+  readTime: () => string = () => formatClock(new Date()),
+): App {
   const tooltip = createTooltip(els.tooltip);
   let summary: TagSummary[] = [];
   const tags = new Map<string, Promise<TagRecords>>();
@@ -402,7 +407,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   function readNow(): void {
     els.recordsStatus.classList.remove("err");
-    els.recordsStatus.textContent = `Records read ${formatClock(new Date())}`;
+    els.recordsStatus.textContent = `Records read ${readTime()}`;
   }
 
   async function start(): Promise<void> {

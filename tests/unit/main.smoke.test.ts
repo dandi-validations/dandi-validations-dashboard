@@ -37,7 +37,7 @@ describe("main.ts boot", () => {
   });
 
   it("says when it read the records, and reads them again from GitHub on Refresh", async () => {
-    expect(el("records-status").textContent).toMatch(/^Records read \d\d:\d\d UTC$/);
+    expect(el("records-status").textContent).toMatch(/^Records read \d{1,2}:\d\d\s?(AM|PM)?\s\S+$/);
     const before = fetchMock.callsTo("summary.tsv").length;
     el("refresh-btn").click();
     expect(el<HTMLButtonElement>("refresh-btn").disabled).toBe(true);
