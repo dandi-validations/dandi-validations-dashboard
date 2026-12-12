@@ -53,6 +53,10 @@ describe("the overview of a capsule tag", () => {
     );
     expect(tiles).toMatchObject({ Dandisets: "6", "Without errors": "20.0%", "Distinct issues": "7" });
     expect(tiles["Run time"]).toMatch(/h/);
+    // Only the run time has a line under it: the peak memory, which no other figure gives.
+    expect([...el("kpis").querySelectorAll(".stat-sub")].map((sub) => sub.textContent)).toEqual([
+      "Peak memory 10.5 GB",
+    ]);
   });
 
   it("lists the common issues, most widespread first, with their share of the Dandisets", () => {

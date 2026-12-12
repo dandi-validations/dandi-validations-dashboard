@@ -443,15 +443,6 @@ label,
   padding: 0 20px;
 }
 
-.lead {
-  margin: 22px auto 18px;
-  max-width: 48rem;
-  text-align: center;
-  font-size: 1.15em;
-  font-weight: 300;
-  color: var(--color-text-secondary);
-}
-
 .load-card {
   max-width: 34rem;
   margin: 48px auto;
@@ -555,6 +546,7 @@ label,
 }
 
 .tag-bar {
+  margin-top: 24px;
   margin-bottom: 10px;
 }
 .tag-bar select {
@@ -746,6 +738,11 @@ label,
   font-size: 0.6em;
   font-weight: 400;
   letter-spacing: 0;
+}
+
+/* A section with no introduction still leaves its title room above what it draws. */
+.section-title + .legend {
+  margin-top: 14px;
 }
 
 .section-intro {

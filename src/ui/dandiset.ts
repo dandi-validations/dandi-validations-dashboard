@@ -20,7 +20,7 @@ import { STATUS_DESCRIPTIONS } from "../lib/status";
 import { button } from "@brain-bbqs/ui";
 import { clear, el, externalLink, followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
-import { fitTallBarLabels, meter, renderLegend, segmentedBar, tallBar } from "./marks";
+import { fitTallBarLabels, meter, renderLegend, segmentedBar, statTile, tallBar } from "./marks";
 import { severityParts, severityTag, statusTag } from "./palette";
 import type { AppElements } from "./elements";
 import type { Tooltip } from "./tooltip";
@@ -106,33 +106,19 @@ function capsuleLinks(ctx: DandisetContext, version: string): HTMLAnchorElement[
   return links;
 }
 
-/** The capsule at a glance, as label, value and the line under it. */
-function capsuleTiles(ctx: DandisetContext): [string, string, string][] {
+/** The capsule at a glance. */
+function capsuleTiles(ctx: DandisetContext): HTMLElement[] {
   const capsule = ctx.capsule;
-  const tiles: [string, string, string][] = [];
-  if (capsule) {
-    tiles.push([
-      "Assets",
-      capsule.assets === null ? "–" : formatCount(capsule.assets),
-      `Version ${capsule.dandisetVersion}`,
-    ]);
-  }
-  if (capsule?.severities) {
-    const info = formatCount(capsule.severities.info);
-    tiles.push(["Issue results", formatCount(issueCount(capsule.severities)), `And ${info} info`]);
-  }
+  const tiles: HTMLElement[] = [];
+  if (capsule) tiles.push(statTile("Assets", capsule.assets === null ? "–" : formatCount(capsule.assets)));
+  if (capsule?.severities) tiles.push(statTile("Issue results", formatCount(issueCount(capsule.severities))));
   if (capsule?.filesStreamed) {
-    const withIssues = capsule.filesWithIssues ?? 0;
-    tiles.push([
-      "Files with issues",
-      formatPercent(withIssues, capsule.filesStreamed),
-      `${formatCount(withIssues)} of ${plural(capsule.filesStreamed, "streamed file")}`,
-    ]);
+    tiles.push(statTile("Files with issues", formatPercent(capsule.filesWithIssues ?? 0, capsule.filesStreamed)));
   }
-  if (ctx.line) tiles.push(["Distinct issues", formatCount(ctx.line.issues.length), "As the records count them"]);
+  if (ctx.line) tiles.push(statTile("Distinct issues", formatCount(ctx.line.issues.length)));
   if (capsule && capsule.wallClockSeconds !== null) {
-    const memory = capsule.peakRssBytes === null ? "" : `Peak memory ${formatSize(capsule.peakRssBytes)}`;
-    tiles.push(["Run time", formatDuration(capsule.wallClockSeconds), memory]);
+    const memory = capsule.peakRssBytes === null ? undefined : `Peak memory ${formatSize(capsule.peakRssBytes)}`;
+    tiles.push(statTile("Run time", formatDuration(capsule.wallClockSeconds), memory));
   }
   return tiles;
 }
@@ -197,17 +183,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
     for (const item of capsuleLinks(ctx, version())) els.dandisetLinks.append(el("li", null, item));
 
     clear(els.dandisetKpis);
-    for (const [label, value, sub] of capsuleTiles(ctx)) {
-      els.dandisetKpis.append(
-        el(
-          "div",
-          "stat-tile",
-          el("div", "stat-label", label),
-          el("div", "stat-value", value),
-          el("div", "stat-sub", sub),
-        ),
-      );
-    }
+    els.dandisetKpis.append(...capsuleTiles(ctx));
 
     clear(els.dandisetSeverity);
     if (capsule?.severities && issueCount(capsule.severities) > 0) {

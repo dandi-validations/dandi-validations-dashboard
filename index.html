@@ -80,10 +80,6 @@
     </header>
 
     <main class="page-content">
-      <p class="lead">
-        How the Dandisets of the DANDI Archive fare under <code>dandi validate</code>, capsule tag by capsule tag
-      </p>
-
       <!-- Shown while the records load, and if they cannot be. -->
       <section class="load-card" id="load-card" aria-live="polite">
         <h2 id="load-title">Loading the records</h2>
@@ -131,10 +127,6 @@
           <!-- Every capsule tag, from the records' summary.tsv. -->
           <section class="view-section" id="tags-card" aria-labelledby="tags-title">
             <h2 id="tags-title" class="section-title">All capsule tags</h2>
-            <p class="section-intro">
-              A capsule tag names the validators of one <code>dandi-validation</code> image and the version of DANDI
-              Validations that ran it. Pick one to explore its results.
-            </p>
             <div id="status-legend" class="legend" aria-label="Capsule status"></div>
             <div class="table-scroll">
               <table id="tags-table" class="data-table tags-table"></table>

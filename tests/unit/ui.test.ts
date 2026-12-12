@@ -97,7 +97,7 @@ describe("the tag bar and tiles", () => {
       commonIssues: null,
       state: null,
     });
-    expect(tiles.textContent).toBe("Dandisets3This tag is not in the summary");
+    expect(tiles.textContent).toBe("Dandisets3");
   });
 
   it("lets a tag wrap before each tool it names", () => {

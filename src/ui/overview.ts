@@ -1,22 +1,14 @@
 // The capsule tags of the records' summary, the picker for the one everything below is about, and
 // that tag at a glance.
 import { parseCapsuleTag } from "../lib/capsuleTag";
-import {
-  formatCompact,
-  formatCount,
-  formatDuration,
-  formatPercent,
-  formatSize,
-  formatTime,
-  plural,
-} from "../lib/format";
+import { formatCompact, formatCount, formatDuration, formatPercent, formatSize, formatTime } from "../lib/format";
 import { errorCount } from "../lib/severity";
 import { recordsBranchUrl } from "../lib/sources";
 import { describeStatusCounts } from "../lib/status";
 import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
 import { clear, el, followInPlace, labelColumns } from "./dom";
-import { meter, renderLegend, segmentedBar } from "./marks";
+import { meter, renderLegend, segmentedBar, statTile } from "./marks";
 import { STATUS_LEGEND, statusParts } from "./palette";
 import type { Tooltip } from "./tooltip";
 
@@ -142,52 +134,29 @@ export function renderTagBar(
   recordsLink.href = recordsBranchUrl(tag);
 }
 
-function tile(label: string, value: string, sub: string): HTMLElement {
-  return el(
-    "div",
-    "stat-tile",
-    el("div", "stat-label", label),
-    el("div", "stat-value", value),
-    el("div", "stat-sub", sub),
-  );
-}
-
 /** The tag at a glance, from its row of the summary and its own records. */
 export function renderKpis(container: HTMLElement, row: TagSummary | null, records: TagRecords): void {
   clear(container);
-  const capsules = records.capsules;
-  const successful = row?.status.successful ?? capsules.filter((capsule) => capsule.status === "successful").length;
   const tiles: HTMLElement[] = [];
   if (row) {
     tiles.push(
-      tile("Dandisets", formatCount(row.dandisets), describeStatusCounts(row.status)),
-      tile(
-        "Without errors",
-        formatPercent(row.withoutErrors, successful),
-        `${formatCount(row.withoutErrors)} of ${plural(successful, "successful capsule")}`,
-      ),
-      tile(
-        "Files with issues",
-        formatPercent(row.filesWithIssues, row.filesStreamed),
-        `${formatCount(row.filesWithIssues)} of ${plural(row.filesStreamed, "streamed file")}`,
-      ),
-      tile("Errors", formatCompact(errorCount(row.severities)), "Critical and error results"),
-      tile("Warnings", formatCompact(row.severities.warning), "Warning results"),
+      statTile("Dandisets", formatCount(row.dandisets)),
+      statTile("Without errors", formatPercent(row.withoutErrors, row.status.successful)),
+      statTile("Files with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
+      statTile("Errors", formatCompact(errorCount(row.severities))),
+      statTile("Warnings", formatCompact(row.severities.warning)),
     );
   } else {
-    tiles.push(tile("Dandisets", formatCount(capsules.length), "This tag is not in the summary"));
+    tiles.push(statTile("Dandisets", formatCount(records.capsules.length)));
   }
   if (records.commonIssues !== null && records.state !== null) {
-    tiles.push(
-      tile(
-        "Distinct issues",
-        formatCount(records.commonIssues.length),
-        `Over ${plural(records.state.length, "Dandiset")} read`,
-      ),
-    );
+    tiles.push(statTile("Distinct issues", formatCount(records.commonIssues.length)));
   }
   if (row && row.wallClockSeconds > 0) {
-    tiles.push(tile("Run time", formatDuration(row.wallClockSeconds), `Peak memory ${formatSize(row.peakRssBytes)}`));
+    // The sum of every capsule's run time, which the summary gives with the largest peak of any one run.
+    tiles.push(
+      statTile("Run time", formatDuration(row.wallClockSeconds), `Peak memory ${formatSize(row.peakRssBytes)}`),
+    );
   }
   container.append(...tiles);
 }

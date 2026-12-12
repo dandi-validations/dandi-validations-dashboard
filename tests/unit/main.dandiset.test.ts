@@ -48,6 +48,9 @@ describe("one Dandiset", () => {
       "Distinct issues",
       "Run time",
     ]);
+    expect([...el("dandiset-kpis").querySelectorAll(".stat-sub")].map((sub) => sub.textContent)).toEqual([
+      "Peak memory 3.2 GB",
+    ]);
     expect(el("dandiset-severity").querySelectorAll(".tallbar-block").length).toBe(2);
     expect(texts(el("dandiset-severity"), ".legend-item")).toEqual(["Error", "Warning"]);
     expect(el("dandiset-note").hidden).toBe(true);

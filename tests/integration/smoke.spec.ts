@@ -9,7 +9,6 @@ test.describe("The page frame", () => {
     await expect(page.locator("h1")).toHaveText("DANDI Validations");
     await expect(page.locator(".site-logo")).toBeVisible();
     await expect(page.locator(".site-title")).toHaveText("Dashboard");
-    await expect(page.locator(".lead")).toContainText("dandi validate");
     await expect(page.locator('.site-github-link[href$="/dandi-validations-records"]')).toBeVisible();
     const versionLink = page.locator("#version-indicator");
     await expect(versionLink).toHaveText(/^v\d+\.\d+\.\d+$/);
