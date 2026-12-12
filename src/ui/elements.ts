@@ -23,6 +23,9 @@ export function getElements() {
     retryLoadBtn: required<HTMLButtonElement>("retry-load-btn"),
 
     dashboard: required<HTMLDivElement>("dashboard"),
+    recordsStatus: required<HTMLSpanElement>("records-status"),
+    refreshBtn: required<HTMLButtonElement>("refresh-btn"),
+    refreshLabel: required<HTMLSpanElement>("refresh-label"),
     dashboardNote: required<HTMLParagraphElement>("dashboard-note"),
     tagsCard: required<HTMLElement>("tags-card"),
     tagsPicked: required<HTMLElement>("tags-picked"),

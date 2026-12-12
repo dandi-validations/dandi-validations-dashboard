@@ -104,6 +104,16 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#tags-toggle")).toBeHidden();
   });
 
+  test("reads the records again from Refresh, keeping the view", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=grid");
+    await expect(page.locator("#records-status")).toHaveText(/^Records read \d\d:\d\d UTC$/);
+    await page.locator("#refresh-btn").click();
+    await expect(page.locator("#refresh-btn")).toBeEnabled();
+    await expect(page.locator("#refresh-label")).toHaveText("Refresh");
+    await expect(page.locator("#matrix-card")).toBeVisible();
+    await expect(page.locator("#matrix tbody tr")).toHaveCount(7);
+  });
+
   test("shows the records' counts for a Dandiset whose results are not public", async ({ page }) => {
     await page.goto("/?test&mock_data&dandiset=999006");
     await expect(page.locator("#results-status")).toContainText("not public on GitHub");

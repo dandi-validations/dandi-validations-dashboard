@@ -5,7 +5,7 @@
 import { routeFetch, textResponse } from "@brain-bbqs/test-utils/vitest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MOCK_OLDER_TAG, MOCK_TAG, mockFiles } from "../../src/lib/mockData";
-import { recordsFileUrl, resultsUrl } from "../../src/lib/sources";
+import { SUMMARY_URL, recordsFileUrl, resultsUrl } from "../../src/lib/sources";
 import { bootMain, el, stubScrolling } from "./helpers/mainHarness";
 
 const files = mockFiles();
@@ -50,5 +50,17 @@ describe("results GitHub fails to serve", () => {
       expect(el("issues-empty").textContent).toBe("The issues of this capsule tag were not counted."),
     );
     expect(el("matrix-empty").textContent).toBe("No Dandiset's results have been read for this capsule tag.");
+  });
+
+  it("keep what they showed when a refresh cannot read the records, and say so", async () => {
+    files.delete(SUMMARY_URL);
+    el("refresh-btn").click();
+    await vi.waitFor(() => expect(el("records-status").classList.contains("err")).toBe(true));
+    expect(el("records-status").textContent).toContain("Refresh failed.");
+    expect(el("records-status").textContent).toContain("not have been published");
+    expect(el("dashboard").hidden).toBe(false);
+    expect(el("dashboard").classList.contains("is-loading")).toBe(false);
+    expect(el<HTMLButtonElement>("refresh-btn").disabled).toBe(false);
+    expect(el("issues-empty").textContent).toBe("The issues of this capsule tag were not counted.");
   });
 });

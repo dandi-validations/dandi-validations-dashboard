@@ -246,6 +246,23 @@ describe("the overview of a capsule tag", () => {
     search.dispatchEvent(new Event("input"));
   });
 
+  it("keeps the tab and the issue filters across a refresh", async () => {
+    go("?test&mock_data&view=issues");
+    await vi.waitFor(() => expect(el("issues-card").hidden).toBe(false));
+    const search = el<HTMLInputElement>("issue-search");
+    search.value = "allen";
+    search.dispatchEvent(new Event("input"));
+    el("refresh-btn").click();
+    await vi.waitFor(() => expect(el<HTMLButtonElement>("refresh-btn").disabled).toBe(false));
+    expect(el("issues-card").hidden).toBe(false);
+    expect(search.value).toBe("allen");
+    expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_electrodes_location_allen_ccf"]);
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    go("?test&mock_data");
+    await vi.waitFor(() => expect(el("dandisets-card").hidden).toBe(false));
+  });
+
   it("follows a Dandiset's link in place, and Back returns to the overview", async () => {
     const link = el("dandisets-table").querySelector<HTMLAnchorElement>(".dandiset-link")!;
     link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));

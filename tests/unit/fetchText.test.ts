@@ -17,12 +17,13 @@ function streamed(chunks: string[], headers: Record<string, string> = {}): Respo
 }
 
 describe("fetchText", () => {
-  it("reads a file as text", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve(new Response("a\tb\n"))),
-    );
+  it("reads a file as text, from the browser's copy unless asked to revalidate it", async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response("a\tb\n")));
+    vi.stubGlobal("fetch", fetchMock);
     expect(await fetchText("https://example.org/a.tsv")).toBe("a\tb\n");
+    expect(fetchMock.mock.lastCall?.[1]?.cache).toBe("default");
+    await fetchText("https://example.org/a.tsv", { fresh: true });
+    expect(fetchMock.mock.lastCall?.[1]?.cache).toBe("no-cache");
   });
 
   it("reports progress as the body arrives, against the size the server announced", async () => {

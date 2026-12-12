@@ -36,6 +36,22 @@ describe("main.ts boot", () => {
     expect(document.title).toBe("DANDI Validations");
   });
 
+  it("says when it read the records, and reads them again from GitHub on Refresh", async () => {
+    expect(el("records-status").textContent).toMatch(/^Records read \d\d:\d\d UTC$/);
+    const before = fetchMock.callsTo("summary.tsv").length;
+    el("refresh-btn").click();
+    expect(el<HTMLButtonElement>("refresh-btn").disabled).toBe(true);
+    expect(el("refresh-label").textContent).toBe("Refreshing…");
+    await vi.waitFor(() => expect(el<HTMLButtonElement>("refresh-btn").disabled).toBe(false));
+    expect(el("refresh-label").textContent).toBe("Refresh");
+    const summaries = fetchMock.callsTo("summary.tsv");
+    expect(summaries.length).toBe(before + 1);
+    expect(summaries.at(-1)?.init?.cache).toBe("no-cache");
+    expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`).at(-1)?.init?.cache).toBe("no-cache");
+    expect(el("dashboard").classList.contains("is-loading")).toBe(false);
+    expect(el("dandisets-table").querySelectorAll("tbody tr").length).toBe(6);
+  });
+
   it("flips the theme from the header toggle and remembers the choice", () => {
     // The matchMedia stub reports a light OS preference and nothing is stored, so the first
     // click lands on dark.

@@ -10,6 +10,8 @@ export interface FetchProgress {
 export interface FetchTextOptions {
   signal?: AbortSignal;
   onProgress?: (progress: FetchProgress) => void;
+  /** Revalidate with GitHub rather than take the browser's copy, which it keeps for five minutes. */
+  fresh?: boolean;
 }
 
 /** A file that could not be read, saying whether it is simply not there. */
@@ -52,7 +54,7 @@ async function readBody(response: Response, onProgress: FetchTextOptions["onProg
 export const fetchText: FetchText = async (url, options = {}) => {
   let response: Response;
   try {
-    response = await fetch(url, { signal: options.signal });
+    response = await fetch(url, { signal: options.signal, cache: options.fresh ? "no-cache" : "default" });
   } catch (error) {
     if (options.signal?.aborted) throw error;
     throw new SourceError("GitHub could not be reached. Check the connection and try again.");

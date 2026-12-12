@@ -1003,6 +1003,47 @@ label,
     inset 0 -1px 0 var(--color-accent);
 }
 
+/* When the records were read, and the button that reads them again, over everything else. */
+.records-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 14px;
+}
+.records-status {
+  color: var(--color-text-secondary);
+  font-size: 0.82em;
+}
+.records-status.err {
+  color: var(--color-error-text);
+}
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  font-weight: 600;
+}
+.refresh-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.refresh-btn:disabled svg {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* A rule under the tag picker: everything below it is about the tag picked. */
 .tag-selector {
   margin-top: 24px;
@@ -1728,5 +1769,8 @@ details[open] > .issue-summary::before {
   .dashboard,
   .issue-summary::before {
     transition: none;
+  }
+  .refresh-btn:disabled svg {
+    animation: none;
   }
 }

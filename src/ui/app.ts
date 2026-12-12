@@ -4,7 +4,7 @@
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesIssue } from "../lib/filters";
-import { plural } from "../lib/format";
+import { formatClock, plural } from "../lib/format";
 import { orderIssues, validatorsOf, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
@@ -58,6 +58,10 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let dandisetQuery = "";
   /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
   let tagsExpanded = false;
+  /** The tag the issue filters were last set up for: a refresh of the same tag keeps them. */
+  let controlsTag: string | null = null;
+  /** Whether to revalidate every read with GitHub, as every read is once the records were refreshed. */
+  let revalidate = false;
   let route: Route = readRoute(win.location.search);
 
   // ---------------------------------------------------------------------------------------------
@@ -206,8 +210,13 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   function renderTag(tag: string, loaded: TagRecords): void {
     records = loaded;
     shownTag = tag;
-    // A tag just picked folds the list back up on a phone.
-    tagsExpanded = false;
+    if (tag !== controlsTag) {
+      // A tag just picked folds the list back up on a phone, and starts its issues unfiltered.
+      tagsExpanded = false;
+      issueControls.reset();
+      issuesShown = ISSUES_SHOWN;
+      controlsTag = tag;
+    }
     renderTagsBar();
     const row = summary.find((each) => each.tag === tag) ?? null;
     renderTagDetails(els.tagVersions, els.tagRecordsLink, tag);
@@ -215,8 +224,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderKpis(els.kpis, row, loaded);
     const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
     renderLegend(els.severityLegend, severityLegend(severities));
-    issueControls.reset();
-    issuesShown = ISSUES_SHOWN;
     const issues = loaded.commonIssues ?? [];
     const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<
       IssueSeverity,
@@ -261,6 +268,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     const key = `${tag}/${dandisetId}`;
     results.set(key, { kind: "loading", loaded: 0, total: null });
     loadResults(dandisetId, tag, fetchText, {
+      fresh: revalidate,
       onProgress: (progress) => {
         results.set(key, { kind: "loading", loaded: progress.loaded, total: progress.total });
         if (isShowing(tag, dandisetId)) dandisetView.showProgress(context(tag, dandisetId));
@@ -314,7 +322,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   function recordsOf(tag: string): Promise<TagRecords> {
     let loading = tags.get(tag);
     if (!loading) {
-      loading = loadTagRecords(tag, fetchText);
+      loading = loadTagRecords(tag, fetchText, { fresh: revalidate });
       tags.set(tag, loading);
       loading.catch(() => tags.delete(tag));
     }
@@ -392,16 +400,55 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   els.retryTagBtn.addEventListener("click", () => void render());
 
+  function readNow(): void {
+    els.recordsStatus.classList.remove("err");
+    els.recordsStatus.textContent = `Records read ${formatClock(new Date())}`;
+  }
+
   async function start(): Promise<void> {
     showLoading("Reading the summary of every capsule tag from GitHub…");
     try {
-      summary = await loadSummary(fetchText);
+      summary = await loadSummary(fetchText, { fresh: revalidate });
     } catch (error) {
       showLoadError(message(error));
       return;
     }
+    readNow();
     await render();
   }
+
+  /**
+   * Reads the summary and the tag's records from GitHub again, then redraws the view the page is on
+   * from them, keeping its filters; any Dandiset's results are read again as it is shown. What was
+   * read before is dropped only once the new records are in, so a refresh that fails changes nothing.
+   */
+  async function refresh(): Promise<void> {
+    els.refreshBtn.disabled = true;
+    els.refreshLabel.textContent = "Refreshing…";
+    els.dashboard.classList.add("is-loading");
+    revalidate = true;
+    try {
+      const fresh = await loadSummary(fetchText, { fresh: true });
+      const tag = route.tag ?? fresh[0].tag;
+      const loaded = await loadTagRecords(tag, fetchText, { fresh: true });
+      summary = fresh;
+      tags.clear();
+      tags.set(tag, Promise.resolve(loaded));
+      results.clear();
+      shownTag = null;
+      readNow();
+      await render();
+    } catch (error) {
+      els.recordsStatus.classList.add("err");
+      els.recordsStatus.textContent = `Refresh failed. ${message(error)}`;
+    } finally {
+      els.dashboard.classList.remove("is-loading");
+      els.refreshBtn.disabled = false;
+      els.refreshLabel.textContent = "Refresh";
+    }
+  }
+
+  els.refreshBtn.addEventListener("click", () => void refresh());
 
   els.retryLoadBtn.addEventListener("click", () => void start());
 

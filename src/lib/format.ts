@@ -57,6 +57,11 @@ export function formatTime(iso: string | null): string {
   return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
+/** A moment's time of day in UTC, to the minute: 18:21 UTC. */
+export function formatClock(date: Date): string {
+  return `${date.toISOString().slice(11, 16)} UTC`;
+}
+
 /** "1 Dandiset", "2 Dandisets". */
 export function plural(count: number, noun: string, nouns = `${noun}s`): string {
   return `${formatCount(count)} ${count === 1 ? noun : nouns}`;

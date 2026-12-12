@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatClock,
   formatCompact,
   formatCount,
   formatDuration,
@@ -41,6 +42,10 @@ describe("format", () => {
     [7683.9, "2 h 8 min"],
   ])("formatDuration(%d) is %s", (seconds, text) => {
     expect(formatDuration(seconds)).toBe(text);
+  });
+
+  it("gives a time of day in UTC", () => {
+    expect(formatClock(new Date("2026-12-12T18:21:59Z"))).toBe("18:21 UTC");
   });
 
   it("gives a time in UTC to the minute", () => {
