@@ -5,7 +5,7 @@
 import { isCapsuleTag, isDandisetId } from "./sources";
 
 /** The tabs, the first the one a bare URL opens on. */
-export const VIEWS = ["overview", "issues", "grid", "dandisets"] as const;
+export const VIEWS = ["dandisets", "issues", "grid"] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface Route {
@@ -15,10 +15,10 @@ export interface Route {
   issue: string | null;
 }
 
-export const EMPTY_ROUTE: Route = { tag: null, view: "overview", dandiset: null, issue: null };
+export const EMPTY_ROUTE: Route = { tag: null, view: "dandisets", dandiset: null, issue: null };
 
 function readView(value: string | null): View {
-  return (VIEWS as readonly (string | null)[]).includes(value) ? (value as View) : "overview";
+  return (VIEWS as readonly (string | null)[]).includes(value) ? (value as View) : "dandisets";
 }
 
 export function readRoute(search: string): Route {
@@ -46,7 +46,7 @@ export function writeRoute(search: string, route: Route): string {
   const values: Record<string, string | null> = {
     tag: route.tag,
     // A Dandiset's page is the same whichever tab it was opened from.
-    view: route.view === "overview" || route.dandiset !== null ? null : route.view,
+    view: route.view === "dandisets" || route.dandiset !== null ? null : route.view,
     dandiset: route.dandiset,
     issue: route.issue,
   };

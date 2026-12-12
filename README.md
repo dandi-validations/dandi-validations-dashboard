@@ -22,12 +22,12 @@ Built & maintained by the [Center for Open Neuroscience](https://centerforopenne
 
 ## What it shows
 
-One tab per view, as on DANDI Compute's page, all about the capsule tag picked above them:
+Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv) sits at the top of the page, with each tag's capsules by status, the share without errors, results by severity, and the share of files with issues; picking a row picks the tag that every tab below is about.
+The tabs, as on DANDI Compute's page:
 
-- **Overview**: the tag at a glance, and every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv), with each tag's capsules by status, the share without errors, results by severity, and the share of files with issues.
+- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, files with issues, run time and memory.
 - **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
 - **Issue Grid**: the most common issues, as filtered on the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's files with the issue.
-- **Dandisets**: every capsule of the tag, sortable by results, files with issues, run time and memory.
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by file, with each issue's messages and files and links to the file in the DANDI Archive and in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 

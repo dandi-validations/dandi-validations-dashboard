@@ -7,7 +7,7 @@ describe("readRoute", () => {
   it("reads the tag, the tab, the Dandiset and its issue", () => {
     expect(readRoute(`?tag=${TAG}&dandiset=000008&issue=NWBI.check_subject_age`)).toEqual({
       tag: TAG,
-      view: "overview",
+      view: "dandisets",
       dandiset: "000008",
       issue: "NWBI.check_subject_age",
     });
@@ -33,7 +33,7 @@ describe("writeRoute", () => {
   it("round-trips a route, keeping the test flags bare", () => {
     const route = {
       tag: TAG,
-      view: "overview" as const,
+      view: "dandisets" as const,
       dandiset: "000008",
       issue: "pynwb.VectorIndex: incorrect type - expected 'uint8'",
     };
@@ -43,7 +43,9 @@ describe("writeRoute", () => {
   });
 
   it("writes a tab but the default one, and no tab for a Dandiset's page", () => {
+    expect(EMPTY_ROUTE.view).toBe("dandisets");
     expect(writeRoute("", { ...EMPTY_ROUTE, view: "grid" })).toBe("?view=grid");
+    expect(writeRoute("?view=grid", { ...EMPTY_ROUTE, view: "dandisets" })).toBe("");
     expect(writeRoute("?view=grid", EMPTY_ROUTE)).toBe("");
     expect(writeRoute("", { ...EMPTY_ROUTE, view: "issues", dandiset: "000008" })).toBe("?dandiset=000008");
   });
@@ -54,7 +56,7 @@ describe("writeRoute", () => {
   });
 
   it("compares routes", () => {
-    expect(sameRoute(EMPTY_ROUTE, { tag: null, view: "overview", dandiset: null, issue: null })).toBe(true);
+    expect(sameRoute(EMPTY_ROUTE, { tag: null, view: "dandisets", dandiset: null, issue: null })).toBe(true);
     expect(sameRoute(EMPTY_ROUTE, { ...EMPTY_ROUTE, dandiset: "000008" })).toBe(false);
     expect(sameRoute(EMPTY_ROUTE, { ...EMPTY_ROUTE, view: "grid" })).toBe(false);
   });

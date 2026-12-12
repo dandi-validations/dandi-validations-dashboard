@@ -11,7 +11,6 @@ export function getShell() {
 export function getElements() {
   return {
     tabs: {
-      overview: required<HTMLAnchorElement>("tab-overview"),
       issues: required<HTMLAnchorElement>("tab-issues"),
       grid: required<HTMLAnchorElement>("tab-grid"),
       dandisets: required<HTMLAnchorElement>("tab-dandisets"),
@@ -28,7 +27,6 @@ export function getElements() {
     tagsCard: required<HTMLElement>("tags-card"),
     statusLegend: required<HTMLDivElement>("status-legend"),
     tagsTable: required<HTMLTableElement>("tags-table"),
-    tagSelect: required<HTMLSelectElement>("tag-select"),
     tagVersions: required<HTMLUListElement>("tag-versions"),
     tagRecordsLink: required<HTMLAnchorElement>("tag-records-link"),
     tagError: required<HTMLDivElement>("tag-error"),
@@ -36,7 +34,6 @@ export function getElements() {
     retryTagBtn: required<HTMLButtonElement>("retry-tag-btn"),
 
     overviewView: required<HTMLDivElement>("overview-view"),
-    kpis: required<HTMLElement>("kpis"),
     issueFilters: required<HTMLDivElement>("issue-filters"),
     issuesCard: required<HTMLElement>("issues-card"),
     issuesCount: required<HTMLSpanElement>("issues-count"),
@@ -52,6 +49,7 @@ export function getElements() {
     matrix: required<HTMLTableElement>("matrix"),
     matrixEmpty: required<HTMLParagraphElement>("matrix-empty"),
     dandisetsCard: required<HTMLElement>("dandisets-card"),
+    kpis: required<HTMLDivElement>("kpis"),
     dandisetSearch: required<HTMLInputElement>("dandiset-search"),
     severityLegend: required<HTMLDivElement>("severity-legend"),
     dandisetsTable: required<HTMLTableElement>("dandisets-table"),

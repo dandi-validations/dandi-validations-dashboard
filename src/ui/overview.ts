@@ -1,5 +1,5 @@
-// The capsule tags of the records' summary, the picker for the one everything below is about, and
-// that tag at a glance.
+// The capsule tags of the records' summary, which pick the one every tab is about, and that tag at
+// a glance, over its Dandisets.
 import { parseCapsuleTag } from "../lib/capsuleTag";
 import { formatCompact, formatCount, formatDuration, formatPercent, formatSize, formatTime } from "../lib/format";
 import { errorCount } from "../lib/severity";
@@ -102,32 +102,19 @@ export function renderTagsTable(
       timeCell(row.lastCapsule),
     );
     if (row.tag === selected) tr.setAttribute("aria-current", "true");
+    // The whole row picks its tag; a link inside it (the tag's own) handles its own clicks.
+    tr.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) return;
+      if (row.tag !== selected) links.select(row.tag);
+    });
     body.append(tr);
   }
   table.replaceChildren(el("thead", null, head), body);
   labelColumns(table);
 }
 
-/** The tag picker, the versions the tag names, and its branch of the records. */
-export function renderTagBar(
-  select: HTMLSelectElement,
-  versions: HTMLUListElement,
-  recordsLink: HTMLAnchorElement,
-  summary: readonly TagSummary[],
-  tag: string,
-): void {
-  const options = summary.map((row, index) => {
-    const option = el("option", null, index === 0 ? `${row.tag} (newest)` : row.tag);
-    option.value = row.tag;
-    return option;
-  });
-  if (!summary.some((row) => row.tag === tag)) {
-    const option = el("option", null, tag);
-    option.value = tag;
-    options.push(option);
-  }
-  select.replaceChildren(...options);
-  select.value = tag;
+/** The versions the picked tag names, and its branch of the records. */
+export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAnchorElement, tag: string): void {
   clear(versions);
   for (const component of parseCapsuleTag(tag) ?? []) {
     versions.append(el("li", "version-chip", el("span", "version-name", component.name), component.version));

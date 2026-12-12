@@ -17,12 +17,6 @@ forEachViewport(test, "Main page - load error", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-forEachViewport(test, "Main page - overview", async ({ page }) => {
-  await page.goto("/?test&mock_data");
-  await expect(page.locator("#tags-table tbody tr")).toHaveCount(2);
-  await expectNoHorizontalOverflow(page);
-});
-
 forEachViewport(test, "Main page - common issues", async ({ page }) => {
   await page.goto("/?test&mock_data&view=issues");
   await expect(page.locator("#issues-list > li")).toHaveCount(7);
@@ -36,7 +30,7 @@ forEachViewport(test, "Main page - issue grid", async ({ page }) => {
 });
 
 forEachViewport(test, "Main page - Dandisets", async ({ page }) => {
-  await page.goto("/?test&mock_data&view=dandisets");
+  await page.goto("/?test&mock_data");
   await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
   await expectNoHorizontalOverflow(page);
 });

@@ -18,7 +18,7 @@ import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
-import { renderKpis, renderStatusLegend, renderTagBar, renderTagsTable } from "./overview";
+import { renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
 import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
@@ -26,10 +26,9 @@ const ISSUES_SHOWN = 12;
 const MATRIX_ROWS = 15;
 const TITLE = "DANDI Validations";
 const TAB_TITLES: Record<View, string> = {
-  overview: TITLE,
+  dandisets: TITLE,
   issues: `Common Issues · ${TITLE}`,
   grid: `Issue Grid · ${TITLE}`,
-  dandisets: `Dandisets · ${TITLE}`,
 };
 
 export interface App {
@@ -96,7 +95,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   }
 
   win.addEventListener("popstate", () => void render());
-  els.tagSelect.addEventListener("change", () => navigate({ ...route, tag: els.tagSelect.value, issue: null }));
   followInPlace(els.backLink, () => navigate({ ...EMPTY_ROUTE, tag: shownTag, view: "dandisets" }));
 
   // ---------------------------------------------------------------------------------------------
@@ -158,21 +156,11 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     records = loaded;
     shownTag = tag;
     const row = summary.find((each) => each.tag === tag) ?? null;
-    renderTagsTable(
-      els.tagsTable,
-      summary,
-      tag,
-      {
-        href: (each) => href({ ...EMPTY_ROUTE, tag: each }),
-        select: (each) => navigate({ ...EMPTY_ROUTE, tag: each }),
-      },
-      tooltip,
-    );
-    renderTagBar(els.tagSelect, els.tagVersions, els.tagRecordsLink, summary, tag);
+    renderTagDetails(els.tagVersions, els.tagRecordsLink, tag);
     renderStatusLegend(els.statusLegend, summary);
+    renderKpis(els.kpis, row, loaded);
     const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
     renderLegend(els.severityLegend, severityLegend(severities));
-    renderKpis(els.kpis, row, loaded);
     issueControls.reset();
     issuesShown = ISSUES_SHOWN;
     const issues = loaded.commonIssues ?? [];
@@ -279,15 +267,27 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     return loading;
   }
 
+  /** The tags to pick from, each a link to the same view of that tag. */
+  function renderTagSelector(): void {
+    if (shownTag === null) return;
+    const switchTo = (tag: string): Route => ({ ...route, tag, issue: null });
+    renderTagsTable(
+      els.tagsTable,
+      summary,
+      shownTag,
+      { href: (tag) => href(switchTo(tag)), select: (tag) => navigate(switchTo(tag)) },
+      tooltip,
+    );
+  }
+
   /** Shows the sections of the tab the route is on, or the Dandiset it names. */
   function showView(): void {
     const tab = tabOf(route);
     const one = route.dandiset !== null;
     renderTabs();
+    renderTagSelector();
     els.overviewView.hidden = one;
     els.dandisetView.hidden = !one;
-    els.kpis.hidden = tab !== "overview";
-    els.tagsCard.hidden = tab !== "overview";
     els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
     els.issuesCard.hidden = tab !== "issues";
     els.matrixCard.hidden = tab !== "grid";
@@ -324,7 +324,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
         } else {
           els.tagErrorMessage.textContent = text;
           els.tagError.hidden = false;
-          els.tagSelect.value = shownTag ?? "";
         }
         return;
       }

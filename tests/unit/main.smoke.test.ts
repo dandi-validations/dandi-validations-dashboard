@@ -32,7 +32,7 @@ describe("main.ts boot", () => {
     expect(el("load-card").hidden).toBe(true);
     expect(fetchMock.calls[0].url).toBe(SUMMARY_URL);
     expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`).length).toBe(1);
-    expect(el<HTMLSelectElement>("tag-select").value).toBe(MOCK_TAG);
+    expect(el("tags-table").querySelector("[aria-current='true'] .tag-link")?.textContent).toBe(MOCK_TAG);
     expect(document.title).toBe("DANDI Validations");
   });
 

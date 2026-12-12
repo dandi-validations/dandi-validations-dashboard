@@ -6,14 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readCapsules } from "../../src/lib/capsules";
 import { readCommonIssues } from "../../src/lib/issues";
 import { buildMatrix } from "../../src/lib/matrix";
-import { readSummary } from "../../src/lib/summary";
 import { renderCommonIssues } from "../../src/ui/commonIssues";
 import { dandisetRows, sortRows } from "../../src/ui/dandisets";
 import { el, followInPlace } from "../../src/ui/dom";
 import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
 import { severityLegend, statusLegend } from "../../src/ui/palette";
-import { breakableTag, renderKpis, renderTagBar } from "../../src/ui/overview";
+import { breakableTag, renderKpis, renderTagDetails } from "../../src/ui/overview";
 import { createTooltip } from "../../src/ui/tooltip";
 import { REAL_TAG, fixture } from "./helpers/fixtures";
 
@@ -80,13 +79,13 @@ describe("links followed in place", () => {
 });
 
 describe("the tag bar and tiles", () => {
-  it("lists a tag that is not in the summary, and draws no versions for one that spells none", () => {
-    const select = el("select");
+  it("spells out a tag's versions, and none for one that spells none", () => {
     const versions = el("ul");
     const link = el("a");
-    renderTagBar(select, versions, link, readSummary(fixture("summary.tsv")), "legacy");
-    expect([...select.options].map((option) => option.value).at(-1)).toBe("legacy");
-    expect(select.value).toBe("legacy");
+    renderTagDetails(versions, link, REAL_TAG);
+    expect(versions.children.length).toBe(7);
+    expect(link.href).toContain(`/tree/${REAL_TAG}`);
+    renderTagDetails(versions, link, "legacy");
     expect(versions.children.length).toBe(0);
   });
 
