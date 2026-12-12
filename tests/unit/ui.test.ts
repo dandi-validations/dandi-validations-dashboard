@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+// The dashboard's DOM pieces against hand-built elements, for the states the boot tests do not
+// reach: empty and tiny marks, a tag that is not in the summary, and a tag whose issues were
+// counted before the records kept each Dandiset's.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readCapsules } from "../../src/lib/capsules";
+import { readCommonIssues } from "../../src/lib/issues";
+import { buildMatrix } from "../../src/lib/matrix";
+import { renderCommonIssues } from "../../src/ui/commonIssues";
+import { dandisetRows, sortRows } from "../../src/ui/dandisets";
+import { el, followInPlace } from "../../src/ui/dom";
+import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
+import { renderMatrix } from "../../src/ui/matrix";
+import { severityLegend, statusLegend } from "../../src/ui/palette";
+import { breakableTag, renderKpis, renderTagDetails } from "../../src/ui/overview";
+import { createTooltip } from "../../src/ui/tooltip";
+import { REAL_TAG, fixture } from "./helpers/fixtures";
+
+const parts = [
+  { cls: "sev-error", label: "Error", value: 3 },
+  { cls: "sev-warning", label: "Warning", value: 1 },
+  { cls: "sev-hint", label: "Hint", value: 0 },
+];
+
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+
+describe("marks", () => {
+  it("draws a segmented bar's parts but those at zero, and names them all", () => {
+    const bar = segmentedBar(parts, null, "Issues of 000008");
+    expect(bar.querySelectorAll(".segment").length).toBe(2);
+    expect(bar.getAttribute("aria-label")).toBe("Issues of 000008: 3 error (75.0%), 1 warning (25.0%)");
+    const none = segmentedBar([{ ...parts[0], value: 0 }], null, "Nothing");
+    expect(none.classList.contains("empty")).toBe(true);
+    expect(none.getAttribute("aria-label")).toBe("Nothing: none");
+  });
+
+  it("keeps a sliver of a meter visible, and caps it at its whole", () => {
+    expect(meter(1, 1000, "0.1%", "x").querySelector(".meter-fill")?.classList.contains("sliver")).toBe(true);
+    expect(meter(5, 2, "x", "x").querySelector<HTMLElement>(".meter-fill")?.style.width).toBe("100%");
+    expect(meter(1, 0, "x", "x").querySelector<HTMLElement>(".meter-fill")?.style.width).toBe("0%");
+  });
+
+  it("prints a tall bar's amounts, hiding those that do not fit their block", () => {
+    const tooltip = createTooltip(el("div"));
+    const bar = tallBar(parts, tooltip, "Issue results");
+    expect([...bar.querySelectorAll(".tallbar-label")].map((label) => label.textContent)).toEqual(["3", "1"]);
+    const [wide, narrow] = [...bar.querySelectorAll<HTMLElement>(".tallbar-block")];
+    Object.defineProperty(wide, "clientWidth", { value: 200 });
+    Object.defineProperty(narrow, "clientWidth", { value: 4 });
+    fitTallBarLabels(bar);
+    expect(wide.querySelector<HTMLElement>(".tallbar-label")?.hidden).toBe(false);
+    expect(narrow.querySelector<HTMLElement>(".tallbar-label")?.hidden).toBe(true);
+    expect(tallBar([], null, "None").getAttribute("aria-label")).toBe("None: none");
+  });
+
+  it("shows a tall bar's figures in the tooltip, kept inside the window", () => {
+    const tip = el("div");
+    document.body.append(tip);
+    const bar = tallBar(parts, createTooltip(tip as HTMLDivElement), "Issue results");
+    const block = bar.querySelector<HTMLElement>(".tallbar-block")!;
+    block.dispatchEvent(new MouseEvent("pointerenter", { clientX: 10, clientY: window.innerHeight - 1 }));
+    expect(tip.textContent).toContain("Error · 75.0%");
+    window.dispatchEvent(new Event("scroll"));
+    expect(tip.hidden).toBe(true);
+  });
+});
+
+describe("links followed in place", () => {
+  it("open the view on a plain click only", () => {
+    const open = vi.fn();
+    const link = followInPlace(el("a"), open);
+    link.dispatchEvent(new MouseEvent("click", { cancelable: true, button: 1 }));
+    expect(open).not.toHaveBeenCalled();
+    link.dispatchEvent(new MouseEvent("click", { cancelable: true, button: 0 }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the tag bar and tiles", () => {
+  it("spells out a tag's versions, and none for one that spells none", () => {
+    const versions = el("ul");
+    const link = el("a");
+    renderTagDetails(versions, link, REAL_TAG);
+    expect(versions.children.length).toBe(7);
+    expect(link.href).toContain(`/tree/${REAL_TAG}`);
+    renderTagDetails(versions, link, "legacy");
+    expect(versions.children.length).toBe(0);
+  });
+
+  it("counts only the capsules for a tag that is not in the summary", () => {
+    const tiles = el("div");
+    renderKpis(tiles, null, {
+      tag: "legacy",
+      capsules: readCapsules(fixture("capsules.tsv")),
+      commonIssues: null,
+      state: null,
+    });
+    expect(tiles.textContent).toBe("Dandisets3");
+  });
+
+  it("lets a tag wrap before each tool it names", () => {
+    const pieces = breakableTag(REAL_TAG);
+    expect(pieces.filter((piece) => typeof piece === "string").join("")).toBe(REAL_TAG);
+    expect(pieces.filter((piece) => typeof piece !== "string").length).toBe(6);
+  });
+});
+
+describe("issues counted before the records kept each Dandiset's", () => {
+  it("name the Dandisets with the most results, out of those the share implies", () => {
+    const els = { list: el("ol"), empty: el("p"), more: el("button"), count: el("span") };
+    const issues = readCommonIssues(fixture("common_issues.tsv"));
+    const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
+    renderCommonIssues(els, issues, issues.length, null, 2, links);
+    expect(els.list.children.length).toBe(2);
+    expect(els.more.hidden).toBe(false);
+    expect(els.more.textContent).toBe("Show all 5 issues");
+    expect(els.list.querySelector(".meter-figure")?.textContent).toBe("11 of 14");
+    const details = els.list.querySelector("details")!;
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+    expect([...details.querySelectorAll(".dandiset-link")].map((link) => link.textContent)).toEqual(
+      issue0Examples(issues),
+    );
+    renderCommonIssues(els, [], 0, null, 2, links);
+    expect(els.empty.textContent).toBe("No issues were found in the results of this capsule tag.");
+    renderCommonIssues(els, [{ ...issues[0], shareOfDandisets: 0 }], 1, null, 2, links);
+    expect(els.list.querySelector(".meter-figure")?.textContent).toBe("11 of 11");
+  });
+
+  it("leave the grid empty, saying why", () => {
+    const table = el("table");
+    const empty = el("p");
+    const count = el("span");
+    const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
+    renderMatrix(table, empty, count, buildMatrix([], [], []), 0, links, createTooltip(el("div")));
+    expect(empty.hidden).toBe(false);
+    expect(empty.textContent).toBe("No Dandiset's results have been read for this capsule tag.");
+    expect(count.textContent).toBe("");
+  });
+});
+
+function issue0Examples(issues: ReturnType<typeof readCommonIssues>): string[] {
+  return issues[0].exampleDandisets;
+}
+
+describe("sorting the Dandisets", () => {
+  it("puts what a column lacks last, whichever the direction", () => {
+    const rows = dandisetRows(readCapsules(fixture("capsules.tsv")), null);
+    const ascending = sortRows(rows, { key: "files", descending: false }).map((row) => row.capsule.dandisetId);
+    const descending = sortRows(rows, { key: "files", descending: true }).map((row) => row.capsule.dandisetId);
+    expect(ascending.at(-1)).toBe("000016");
+    expect(descending.at(-1)).toBe("000016");
+    expect(sortRows(rows, { key: "distinct", descending: true }).map((row) => row.capsule.dandisetId)).toEqual([
+      "000004",
+      "000008",
+      "000016",
+    ]);
+  });
+});
+
+describe("legends", () => {
+  it("name only the severities and statuses that occur", () => {
+    const none = { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+    expect(
+      severityLegend([
+        { ...none, error: 3, info: 9 },
+        { ...none, warning: 1 },
+      ]).map((item) => item.label),
+    ).toEqual(["Error", "Warning"]);
+    expect(severityLegend([]).length).toBe(0);
+    const statuses = { successful: 14, pending: 0, stalled: 0, failed: 1, unknown: 0 };
+    expect(statusLegend([statuses]).map((item) => item.label)).toEqual(["Successful", "Failed"]);
+  });
+});

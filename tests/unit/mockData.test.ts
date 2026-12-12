@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { MOCK_OLDER_TAG, MOCK_TAG, createMockSource, mockFiles } from "../../src/lib/mockData";
+import { SourceError } from "../../src/lib/fetchText";
+import { loadResults, loadSummary, loadTagRecords } from "../../src/lib/records";
+import { groupByIssue } from "../../src/lib/results";
+import { issueCount } from "../../src/lib/severity";
+
+// The mock records are generated, so what matters is that they agree with each other the way the
+// real ones do: the summary with the capsules, the capsules with the state and the results.
+describe("the mock records", () => {
+  const source = createMockSource();
+
+  it("serve the summary of two made-up tags, newest first", async () => {
+    const summary = await loadSummary(source);
+    expect(summary.map((row) => row.tag)).toEqual([MOCK_TAG, MOCK_OLDER_TAG]);
+    expect(summary[0].status).toEqual({ successful: 5, pending: 0, stalled: 0, failed: 1, unknown: 0 });
+    expect(summary[1].status.stalled).toBe(1);
+  });
+
+  it("agree with themselves, from summary to results", async () => {
+    const [row] = await loadSummary(source);
+    const records = await loadTagRecords(MOCK_TAG, source);
+    const done = records.capsules.filter((capsule) => capsule.status === "successful");
+    expect(row.severities.error).toBe(done.reduce((sum, capsule) => sum + (capsule.severities?.error ?? 0), 0));
+    expect(row.filesWithIssues).toBe(done.reduce((sum, capsule) => sum + (capsule.filesWithIssues ?? 0), 0));
+    expect(records.state?.map((line) => line.dandisetId)).toEqual(done.map((capsule) => capsule.dandisetId));
+    for (const capsule of done) {
+      const results = await loadResults(capsule.dandisetId, MOCK_TAG, source);
+      const line = records.state?.find((each) => each.dandisetId === capsule.dandisetId);
+      if (results === null) {
+        expect(capsule.dandisetId).toBe("999006");
+        continue;
+      }
+      expect(results.issues.length).toBe(issueCount(capsule.severities!));
+      expect(
+        groupByIssue(results.issues)
+          .map((group) => group.issue)
+          .sort(),
+      ).toEqual(line?.issues.map((issue) => issue.issue).sort());
+      expect(results.files).toBe(capsule.filesStreamed);
+    }
+    const common = records.commonIssues ?? [];
+    expect(common[0]).toMatchObject({ issue: "NWBI.check_subject_age", dandisets: 4 });
+    expect(common.some((issue) => issue.ids > 1)).toBe(true);
+  });
+
+  it("answer 404 for anything else, as GitHub does", async () => {
+    await expect(source("https://example.org/")).rejects.toThrow(SourceError);
+    expect(mockFiles().size).toBeGreaterThan(5);
+  });
+});

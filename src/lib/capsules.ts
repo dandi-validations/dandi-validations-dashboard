@@ -1,0 +1,67 @@
+// capsules.tsv: one row per Dandiset validated with a capsule tag, described by capsules.json.
+import { tagOfCapsule } from "./capsuleTag";
+import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
+import type { SeverityCounts } from "./severity";
+import { readStatus, type CapsuleStatus } from "./status";
+import { runUrl } from "./sources";
+
+export interface Capsule {
+  dandisetId: string;
+  tag: string | null;
+  status: CapsuleStatus;
+  dandisetVersion: string;
+  assets: number | null;
+  createdAt: string | null;
+  /** The GitHub Actions run attempt that ran it, when the records name one. */
+  runUrl: string | null;
+  exitCode: number | null;
+  wallClockSeconds: number | null;
+  peakRssBytes: number | null;
+  totalResults: number | null;
+  /** Null for a capsule without results, such as a failed one. */
+  severities: SeverityCounts | null;
+  filesStreamed: number | null;
+  filesMissingContent: number | null;
+  filesWithIssues: number | null;
+}
+
+const COLUMNS = ["dandiset_id", "capsule", "status", "created_at"];
+
+function severities(row: Readonly<Record<string, string>>): SeverityCounts | null {
+  const values = [row.critical, row.error, row.warning, row.hint, row.info].map(numberCell);
+  if (values.every((value) => value === null)) return null;
+  const [critical, error, warning, hint, info] = values.map((value) => value ?? 0);
+  return { critical, error, warning, hint, info };
+}
+
+export function readCapsules(text: string): Capsule[] {
+  const rows = parseTsv(text);
+  requireColumns(rows, COLUMNS, "capsules.tsv");
+  return rows
+    .filter((row) => textCell(row.dandiset_id) !== null)
+    .map((row) => ({
+      dandisetId: row.dandiset_id.trim(),
+      tag: tagOfCapsule(row.capsule),
+      status: readStatus(row.status),
+      dandisetVersion: textCell(row.dandiset_version) ?? "draft",
+      assets: numberCell(row.assets),
+      createdAt: textCell(row.created_at),
+      runUrl: runUrl(textCell(row.claimed_by)),
+      exitCode: numberCell(row.run_exit_code),
+      wallClockSeconds: numberCell(row.wall_clock_seconds),
+      peakRssBytes: numberCell(row.peak_rss_bytes),
+      totalResults: numberCell(row.total_results),
+      severities: severities(row),
+      filesStreamed: numberCell(row.files_streamed),
+      filesMissingContent: numberCell(row.files_missing_content),
+      filesWithIssues: numberCell(row.files_with_issues),
+    }))
+    .sort((a, b) => a.dandisetId.localeCompare(b.dandisetId));
+}
+
+/** Whether a successful capsule found no result of severity CRITICAL or ERROR. */
+export function isWithoutErrors(capsule: Capsule): boolean {
+  return capsule.status === "successful" && capsule.severities !== null
+    ? capsule.severities.critical + capsule.severities.error === 0
+    : false;
+}

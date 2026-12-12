@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import {
+  SUMMARY_URL,
+  archiveFolderUrl,
+  archiveUrl,
+  capsuleUrl,
+  isCapsuleTag,
+  isDandisetId,
+  neurosiftUrl,
+  recordsBranchUrl,
+  recordsFileUrl,
+  resultsUrl,
+  runUrl,
+} from "../../src/lib/sources";
+
+const TAG = "d0.82.0s0.14.0n0.7.2p4.2.0h6.2.0b3.0.2v0.12.0";
+
+describe("sources", () => {
+  it("reads the summary and a tag's records from the records' branches", () => {
+    expect(SUMMARY_URL).toBe(
+      "https://raw.githubusercontent.com/dandi-validations/dandi-validations-records/summary/summary.tsv",
+    );
+    expect(recordsFileUrl(TAG, "common_issues.tsv")).toBe(
+      `https://raw.githubusercontent.com/dandi-validations/dandi-validations-records/${TAG}/common_issues.tsv`,
+    );
+    expect(recordsBranchUrl(TAG)).toBe(`https://github.com/dandi-validations/dandi-validations-records/tree/${TAG}`);
+  });
+
+  it("reads a capsule's results from its branch of its Dandiset's repository", () => {
+    expect(resultsUrl("000008", TAG)).toBe(
+      `https://raw.githubusercontent.com/dandi-validations/000008/${TAG}/derivatives/validation.jsonl`,
+    );
+    expect(capsuleUrl("000008", TAG)).toBe(`https://github.com/dandi-validations/000008/tree/${TAG}`);
+  });
+
+  it.each([
+    () => recordsFileUrl("../main", "capsules.tsv"),
+    () => recordsFileUrl("a/b", "capsules.tsv"),
+    () => resultsUrl("8", TAG),
+    () => archiveUrl("00000x"),
+  ])("refuses to build a URL from anything but a tag and a Dandiset (%#)", (build) => {
+    expect(build).toThrow();
+  });
+
+  it("validates tags and Dandisets", () => {
+    expect(isCapsuleTag(TAG)).toBe(true);
+    expect(isCapsuleTag("a..b")).toBe(false);
+    expect(isDandisetId("000008")).toBe(true);
+    expect(isDandisetId("0008")).toBe(false);
+  });
+
+  it("links to the archive, a file's folder in it and Neurosift", () => {
+    expect(archiveUrl("000008")).toBe("https://dandiarchive.org/dandiset/000008/draft");
+    expect(archiveFolderUrl("000008", "draft", "sub-1/sub-1_ses-1.nwb")).toBe(
+      "https://dandiarchive.org/dandiset/000008/draft/files?location=sub-1",
+    );
+    expect(archiveFolderUrl("000008", "0.210812.1448", "dataset_description.json")).toBe(
+      "https://dandiarchive.org/dandiset/000008/0.210812.1448/files",
+    );
+    const blob = "https://dandiarchive.s3.amazonaws.com/blobs/a46/ec1/a46ec10a-5f77-40c9-bc97-6421786e93b2";
+    expect(neurosiftUrl(blob, "000008")).toBe(
+      `https://neurosift.app/nwb?url=${encodeURIComponent(blob)}&dandisetId=000008&dandisetVersion=draft`,
+    );
+    expect(neurosiftUrl("https://example.org/blobs/a46", "000008")).toBe(null);
+    expect(neurosiftUrl(blob, "8")).toBe(null);
+  });
+
+  it("keeps only a GitHub Actions run of the organization as a run's link", () => {
+    const run = "https://github.com/dandi-validations/000008/actions/runs/48691315911/attempts/1";
+    expect(runUrl(run)).toBe(run);
+    expect(runUrl("smaug.local")).toBe(null);
+    expect(runUrl("javascript:alert(1)")).toBe(null);
+    expect(runUrl(null)).toBe(null);
+  });
+});

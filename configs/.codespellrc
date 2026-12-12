@@ -1,0 +1,5 @@
+[codespell]
+# LICENSES/ holds license texts verbatim, misspellings included (CC BY 3.0's "synching").
+skip = package-lock.json,*.svg,*.png,*.jpg,*.jpeg,*.gif,*.ico,dist,node_modules,./LICENSES,LICENSES/*
+# vitest's afterAll hook reads as "after all" to codespell.
+ignore-words-list = afterall

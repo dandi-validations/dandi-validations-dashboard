@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DANDI Validations</title>
+    <meta
+      name="description"
+      content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
+    />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/dandi-validations-logo.svg" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1 class="site-brand-heading">
+        <a
+          href="https://github.com/dandi-validations"
+          class="site-brand"
+          target="_blank"
+          rel="noopener"
+          title="DANDI Validations on GitHub"
+        >
+          <img src="/src/assets/dandi-validations-logo.svg" alt="" class="site-logo" />
+          DANDI Validations
+        </a>
+      </h1>
+      <nav class="site-view-toggle" aria-label="Page view">
+        <a id="tab-dandisets" class="site-view-toggle-link" href="?">Dandisets</a>
+        <a id="tab-grid" class="site-view-toggle-link" href="?view=grid">Issue Grid</a>
+        <a id="tab-issues" class="site-view-toggle-link" href="?view=issues">Common Issues</a>
+      </nav>
+      <div class="site-header-spacer"></div>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle-btn"
+        aria-label="Toggle light/dark mode"
+        title="Toggle light/dark mode"
+      >
+        <svg class="theme-toggle-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg class="theme-toggle-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" />
+          <path
+            d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"
+          />
+        </svg>
+      </button>
+      <a
+        href="https://github.com/dandi-validations/dandi-validations-records"
+        class="site-github-link site-data-link"
+        target="_blank"
+        rel="noopener"
+        aria-label="Source records on GitHub"
+        title="Source records on GitHub"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+          />
+          <circle class="site-data-badge" cx="14.6" cy="14.6" r="5.4" />
+          <g class="site-data-db">
+            <ellipse cx="14.6" cy="12.6" rx="2.9" ry="1.05" />
+            <path d="M11.7 12.6v4c0 .58 1.3 1.05 2.9 1.05s2.9-.47 2.9-1.05v-4" />
+            <path d="M11.7 14.6c0 .58 1.3 1.05 2.9 1.05s2.9-.47 2.9-1.05" />
+          </g>
+        </svg>
+      </a>
+      <a
+        href="https://github.com/dandi-validations/dandi-validations-dashboard"
+        class="site-github-link"
+        target="_blank"
+        rel="noopener"
+        aria-label="Source code on GitHub"
+        title="Source code on GitHub"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+          />
+        </svg>
+      </a>
+    </header>
+
+    <main class="page-content">
+      <!-- Shown while the records load, and if they cannot be. -->
+      <section class="load-card" id="load-card" aria-live="polite">
+        <h2 id="load-title">Loading the records</h2>
+        <div class="progress" aria-hidden="true">
+          <div id="load-progress" class="progress-fill indeterminate"></div>
+        </div>
+        <p id="load-status" class="hint">Reading the summary of every capsule tag from GitHub…</p>
+        <p id="load-error" class="load-error" role="alert" hidden></p>
+        <button type="button" id="retry-load-btn" class="primary" hidden>Try again</button>
+      </section>
+
+      <div id="dashboard" class="dashboard" hidden>
+        <!-- Every capsule tag, from the records' summary.tsv: the one picked is what every tab is about. -->
+        <section class="view-section tag-selector collapsed" id="tags-card" aria-labelledby="tags-title">
+          <h2 id="tags-title" class="section-title">All capsule tags</h2>
+          <!-- On a phone the table folds away to the tag picked, behind this button. -->
+          <div class="tags-bar">
+            <span class="tags-bar-label">Capsule tag</span>
+            <code id="tags-picked" class="tags-picked"></code>
+            <button type="button" id="tags-toggle" class="tags-toggle" aria-expanded="false" aria-controls="tags-panel">
+              Show all capsule tags
+            </button>
+          </div>
+          <div id="tags-panel" class="tags-panel">
+            <div id="status-legend" class="legend" aria-label="Capsule status"></div>
+            <div class="table-scroll">
+              <table id="tags-table" class="data-table tags-table"></table>
+            </div>
+            <div class="tag-details">
+              <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
+              <a
+                id="tag-records-link"
+                class="settings-btn data-link"
+                target="_blank"
+                rel="noopener"
+                aria-label="This tag's records on GitHub"
+                title="This tag's records on GitHub"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <p id="dashboard-note" class="dashboard-note" role="status" hidden></p>
+        <div id="tag-error" class="tag-error" role="alert" hidden>
+          <p id="tag-error-message"></p>
+          <button type="button" id="retry-tag-btn">Try again</button>
+        </div>
+
+        <div id="overview-view" class="view">
+          <!-- The issue filters scope both the Common Issues and the Issue Grid tabs. -->
+          <div id="issue-filters" class="ControllerContainer issue-filters" role="group" aria-label="Filter the issues">
+            <input
+              type="search"
+              id="issue-search"
+              class="search-input"
+              placeholder="Search issues"
+              aria-label="Search issues"
+              autocomplete="off"
+            />
+            <div id="issue-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
+            <select id="issue-validator-filter" aria-label="Validator"></select>
+          </div>
+
+          <section class="view-section" id="issues-card" aria-labelledby="issues-title">
+            <h2 id="issues-title" class="section-title">
+              Common issues <span id="issues-count" class="section-count"></span>
+            </h2>
+            <p class="section-intro">
+              Each issue is a validator's ID, grouped as the records count them, with how many Dandisets have it. Open
+              one to see which, and follow a Dandiset to its results.
+            </p>
+            <ol id="issues-list" class="issue-list"></ol>
+            <p id="issues-empty" class="empty" hidden></p>
+            <button type="button" id="issues-more-btn" class="more-btn" hidden></button>
+          </section>
+
+          <section class="view-section" id="matrix-card" aria-labelledby="matrix-title">
+            <h2 id="matrix-title" class="section-title">
+              Issues across Dandisets <span id="matrix-count" class="section-count"></span>
+            </h2>
+            <p class="section-intro">
+              The most common issues that pass the filters above, against every Dandiset whose results were read, shaded
+              by the share of the Dandiset's files that have the issue.
+            </p>
+            <div class="ControllerContainer" role="group" aria-label="Order the grid">
+              <div class="SubControllerContainer">
+                <span class="radio-label">Sort Dandisets:</span>
+                <div class="radio-toggle" role="group" aria-label="Sort the Dandisets">
+                  <button type="button" id="matrix-sort-id-btn" aria-pressed="true">By ID</button>
+                  <button type="button" id="matrix-sort-issues-btn" aria-pressed="false">Most issues</button>
+                  <button type="button" id="matrix-sort-results-btn" aria-pressed="false">Most results</button>
+                </div>
+              </div>
+            </div>
+            <div id="matrix-legend" class="legend" aria-label="Share of the Dandiset's files"></div>
+            <div class="matrix-scroll">
+              <table id="matrix" class="matrix"></table>
+            </div>
+            <p id="matrix-empty" class="empty" hidden></p>
+          </section>
+
+          <section class="view-section" id="dandisets-card" aria-labelledby="dandisets-title">
+            <h2 id="dandisets-title" class="section-title">Dandisets</h2>
+            <div id="kpis" class="totals" aria-label="This capsule tag at a glance"></div>
+            <div class="ControllerContainer" role="group" aria-label="Find a Dandiset">
+              <input
+                type="search"
+                id="dandiset-search"
+                class="search-input"
+                placeholder="Find a Dandiset"
+                aria-label="Find a Dandiset"
+                autocomplete="off"
+              />
+            </div>
+            <div id="severity-legend" class="legend" aria-label="Results by severity"></div>
+            <div class="table-scroll">
+              <table id="dandisets-table" class="data-table dandisets-table"></table>
+            </div>
+            <p id="dandisets-empty" class="empty" hidden></p>
+          </section>
+        </div>
+
+        <div id="dandiset-view" class="view" hidden>
+          <a id="back-link" class="back-link" href="?">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+            All Dandisets
+          </a>
+
+          <section class="view-section dandiset-head" aria-labelledby="dandiset-title">
+            <h2 id="dandiset-title" class="section-title"></h2>
+            <div id="dandiset-status" class="dandiset-status"></div>
+            <ul id="dandiset-links" class="link-row"></ul>
+            <div id="dandiset-kpis" class="totals"></div>
+            <div id="dandiset-severity" class="tall-bar-figure"></div>
+            <p id="dandiset-note" class="note" hidden></p>
+          </section>
+
+          <section class="view-section" id="dandiset-issues-card" aria-labelledby="dandiset-issues-title">
+            <h2 id="dandiset-issues-title" class="section-title">Issues</h2>
+            <div id="results-status" class="results-status" aria-live="polite"></div>
+            <div class="ControllerContainer" role="group" aria-label="Filter the results">
+              <div class="SubControllerContainer">
+                <span class="radio-label">Group:</span>
+                <div class="radio-toggle" role="group" aria-label="Group the results">
+                  <button type="button" id="group-issues-btn" aria-pressed="true">By issue</button>
+                  <button type="button" id="group-files-btn" aria-pressed="false">By file</button>
+                </div>
+              </div>
+              <input
+                type="search"
+                id="result-search"
+                class="search-input"
+                placeholder="Search issues, messages and files"
+                aria-label="Search issues, messages and files"
+                autocomplete="off"
+              />
+              <div id="result-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
+              <select id="result-validator-filter" aria-label="Validator"></select>
+            </div>
+            <p id="pinned-issue" class="pinned-issue" hidden>
+              <span class="pinned-issue-label">Only</span>
+              <code id="pinned-issue-name"></code>
+              <a id="unpin-issue-link" href="?">Show every issue</a>
+            </p>
+            <ol id="dandiset-issues" class="issue-list"></ol>
+            <p id="dandiset-empty" class="empty" hidden></p>
+            <button type="button" id="dandiset-more-btn" class="more-btn" hidden></button>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+    <footer class="site-footer">
+      <div class="site-footer-links">
+        <!-- Text is filled in from __APP_VERSION__ by src/main.ts. -->
+        <a
+          id="version-indicator"
+          class="site-version"
+          href="https://github.com/dandi-validations/dandi-validations-dashboard"
+          target="_blank"
+          rel="noopener"
+          title="View source on GitHub"
+        ></a>
+        <button id="whats-new-button" class="whats-new-link" type="button">What's New</button>
+        <a
+          href="https://github.com/dandi-validations/dandi-validations-dashboard/issues/new?template=bug_report.yml"
+          target="_blank"
+          rel="noopener"
+          >Report a bug</a
+        >
+        <a
+          href="https://github.com/dandi-validations/dandi-validations-dashboard/issues/new?template=feature_request.yml"
+          target="_blank"
+          rel="noopener"
+          >Request a feature</a
+        >
+      </div>
+      <a
+        href="https://centerforopenneuroscience.org"
+        class="con-brand"
+        target="_blank"
+        rel="noopener"
+        aria-label="Center for Open Neuroscience"
+        title="Center for Open Neuroscience"
+      >
+        <img src="/src/assets/con-logo.png" alt="Center for Open Neuroscience" class="con-logo" />
+      </a>
+    </footer>
+
+    <dialog id="whats-new-modal" class="whats-new-modal" aria-labelledby="whats-new-modal-title">
+      <div class="whats-new-modal-header">
+        <h2 id="whats-new-modal-title">What's New</h2>
+        <button id="whats-new-close" class="whats-new-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="whats-new-content" class="whats-new-content"></div>
+      <button id="whats-new-show-more" class="whats-new-show-more" type="button" hidden>Show more</button>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

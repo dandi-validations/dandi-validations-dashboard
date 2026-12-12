@@ -1,0 +1,387 @@
+// The dashboard: reads the summary of every capsule tag, then the records of the tag the page is
+// about, and draws either the tag's overview or one of its Dandisets, as the query string says.
+// Following a link changes the query string in place, so every view can be linked to and the
+// browser's Back button walks back through them.
+import { SourceError, type FetchText } from "../lib/fetchText";
+import { matchesIssue } from "../lib/filters";
+import { plural } from "../lib/format";
+import { validatorsOf } from "../lib/issues";
+import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
+import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
+import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
+import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
+import type { TagSummary } from "../lib/summary";
+import { renderCommonIssues, type DandisetLinks } from "./commonIssues";
+import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
+import { dandisetRows, renderDandisetsTable, type Sort } from "./dandisets";
+import type { AppElements } from "./elements";
+import { followInPlace } from "./dom";
+import { createFilterControls } from "./filterControls";
+import { renderLegend } from "./marks";
+import { renderMatrix, renderMatrixLegend } from "./matrix";
+import { breakableTag, renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
+import { severityLegend } from "./palette";
+import { createTooltip } from "./tooltip";
+
+const ISSUES_SHOWN = 12;
+const MATRIX_ROWS = 15;
+const TITLE = "DANDI Validations";
+const TAB_TITLES: Record<View, string> = {
+  dandisets: TITLE,
+  issues: `Common Issues · ${TITLE}`,
+  grid: `Issue Grid · ${TITLE}`,
+};
+
+export interface App {
+  start(): Promise<void>;
+}
+
+function message(error: unknown): string {
+  if (error instanceof SourceError) {
+    return error.notFound ? "GitHub has no such file: it may not have been published yet." : error.message;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function createApp(els: AppElements, fetchText: FetchText, win: Window = window): App {
+  const tooltip = createTooltip(els.tooltip);
+  let summary: TagSummary[] = [];
+  const tags = new Map<string, Promise<TagRecords>>();
+  const results = new Map<string, ResultsState>();
+  let records: TagRecords | null = null;
+  let shownTag: string | null = null;
+  let issuesShown = ISSUES_SHOWN;
+  let sort: Sort = { key: "dandiset", descending: false };
+  let matrixOrder: MatrixOrder = "id";
+  let dandisetQuery = "";
+  /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
+  let tagsExpanded = false;
+  let route: Route = readRoute(win.location.search);
+
+  // ---------------------------------------------------------------------------------------------
+  // Navigation
+  // ---------------------------------------------------------------------------------------------
+
+  function href(next: Route): string {
+    return `${win.location.pathname}${writeRoute(win.location.search, next)}`;
+  }
+
+  function navigate(next: Route): void {
+    win.history.pushState(null, "", href(next));
+    void render();
+    win.scrollTo({ top: 0 });
+  }
+
+  const dandisetRoute = (dandiset: string, issue?: string): Route => ({
+    tag: shownTag,
+    view: "dandisets",
+    dandiset,
+    issue: issue ?? null,
+  });
+  const dandisetLinks: DandisetLinks = {
+    href: (dandiset, issue) => href(dandisetRoute(dandiset, issue)),
+    open: (dandiset, issue) => navigate(dandisetRoute(dandiset, issue)),
+  };
+
+  /** A tab of the tag the page shows, as a bare URL leaves it: the newest. */
+  const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view });
+  for (const view of VIEWS) followInPlace(els.tabs[view], () => navigate(tabRoute(view)));
+
+  function renderTabs(): void {
+    const active = tabOf(route);
+    for (const view of VIEWS) {
+      const tab = els.tabs[view];
+      tab.href = href(tabRoute(view));
+      tab.classList.toggle("active", view === active);
+      if (view === active) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    }
+  }
+
+  win.addEventListener("popstate", () => void render());
+  followInPlace(els.backLink, () => navigate({ ...EMPTY_ROUTE, tag: shownTag, view: "dandisets" }));
+
+  // ---------------------------------------------------------------------------------------------
+  // The overview of a tag
+  // ---------------------------------------------------------------------------------------------
+
+  const issueControls = createFilterControls(
+    { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
+    () => {
+      issuesShown = ISSUES_SHOWN;
+      renderIssues();
+    },
+  );
+  els.issuesMoreBtn.addEventListener("click", () => {
+    issuesShown = Infinity;
+    renderIssues();
+  });
+  els.dandisetSearch.addEventListener("input", () => {
+    dandisetQuery = els.dandisetSearch.value;
+    renderDandisets();
+  });
+  renderMatrixLegend(els.matrixLegend);
+  for (const [order, button] of Object.entries(els.matrixSort) as [MatrixOrder, HTMLButtonElement][]) {
+    button.addEventListener("click", () => {
+      matrixOrder = order;
+      for (const [other, otherButton] of Object.entries(els.matrixSort)) {
+        otherButton.setAttribute("aria-pressed", String(other === order));
+      }
+      renderIssues();
+    });
+  }
+
+  function renderIssues(): void {
+    if (!records) return;
+    const all = records.commonIssues ?? [];
+    const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
+    renderCommonIssues(
+      { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
+      issues,
+      all.length,
+      records.state,
+      issuesShown,
+      dandisetLinks,
+    );
+    if (records.commonIssues === null) els.issuesEmpty.textContent = "The issues of this capsule tag were not counted.";
+    const matrix = orderMatrix(
+      buildMatrix(issues.slice(0, MATRIX_ROWS), records.state ?? [], records.capsules),
+      matrixOrder,
+    );
+    renderMatrix(els.matrix, els.matrixEmpty, els.matrixCount, matrix, issues.length, dandisetLinks, tooltip);
+  }
+
+  function renderDandisets(): void {
+    if (!records) return;
+    renderDandisetsTable(
+      els.dandisetsTable,
+      els.dandisetsEmpty,
+      dandisetRows(records.capsules, records.state),
+      dandisetQuery,
+      sort,
+      (next) => {
+        sort = next;
+        renderDandisets();
+      },
+      dandisetLinks,
+      tooltip,
+    );
+  }
+
+  function renderTagsBar(): void {
+    els.tagsCard.classList.toggle("collapsed", !tagsExpanded);
+    els.tagsToggle.setAttribute("aria-expanded", String(tagsExpanded));
+    els.tagsToggle.textContent = tagsExpanded
+      ? "Hide the capsule tags"
+      : `Show all ${plural(summary.length, "capsule tag")}`;
+    els.tagsPicked.replaceChildren(...(shownTag === null ? [] : breakableTag(shownTag)));
+  }
+  els.tagsToggle.addEventListener("click", () => {
+    tagsExpanded = !tagsExpanded;
+    renderTagsBar();
+  });
+
+  function renderTag(tag: string, loaded: TagRecords): void {
+    records = loaded;
+    shownTag = tag;
+    // A tag just picked folds the list back up on a phone.
+    tagsExpanded = false;
+    renderTagsBar();
+    const row = summary.find((each) => each.tag === tag) ?? null;
+    renderTagDetails(els.tagVersions, els.tagRecordsLink, tag);
+    renderStatusLegend(els.statusLegend, summary);
+    renderKpis(els.kpis, row, loaded);
+    const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
+    renderLegend(els.severityLegend, severityLegend(severities));
+    issueControls.reset();
+    issuesShown = ISSUES_SHOWN;
+    const issues = loaded.commonIssues ?? [];
+    const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<
+      IssueSeverity,
+      number
+    >;
+    for (const issue of issues) counts[issue.severity]++;
+    issueControls.setCounts(counts);
+    issueControls.setValidators(validatorsOf(issues));
+    renderIssues();
+    renderDandisets();
+    els.dashboardNote.hidden = row !== null;
+    els.dashboardNote.textContent = row === null ? `Capsule tag ${tag} is not in the summary of the records.` : "";
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // One Dandiset
+  // ---------------------------------------------------------------------------------------------
+
+  const dandisetView = createDandisetView(els, tooltip, {
+    issueHref: (issue) => href({ ...route, issue }),
+    pin: (issue) => navigate({ ...route, issue }),
+    retryResults: () => {
+      if (route.dandiset && shownTag) {
+        results.delete(`${shownTag}/${route.dandiset}`);
+        showDandiset();
+      }
+    },
+  });
+
+  function context(tag: string, dandisetId: string): DandisetContext {
+    const capsule = records?.capsules.find((each) => each.dandisetId === dandisetId) ?? null;
+    const line = records?.state?.find((each) => each.dandisetId === dandisetId) ?? null;
+    const state = results.get(`${tag}/${dandisetId}`) ?? { kind: "none" };
+    return { tag, dandisetId, capsule, line, results: state, pinnedIssue: route.issue };
+  }
+
+  function isShowing(tag: string, dandisetId: string): boolean {
+    return shownTag === tag && route.dandiset === dandisetId;
+  }
+
+  function readResultsOf(tag: string, dandisetId: string): void {
+    const key = `${tag}/${dandisetId}`;
+    results.set(key, { kind: "loading", loaded: 0, total: null });
+    loadResults(dandisetId, tag, fetchText, {
+      onProgress: (progress) => {
+        results.set(key, { kind: "loading", loaded: progress.loaded, total: progress.total });
+        if (isShowing(tag, dandisetId)) dandisetView.showProgress(context(tag, dandisetId));
+      },
+    }).then(
+      (read) => {
+        results.set(key, read === null ? { kind: "unpublished" } : { kind: "loaded", results: read });
+        if (isShowing(tag, dandisetId)) dandisetView.show(context(tag, dandisetId));
+      },
+      (error: unknown) => {
+        results.set(key, { kind: "error", message: `The full results could not be read. ${message(error)}` });
+        if (isShowing(tag, dandisetId)) dandisetView.show(context(tag, dandisetId));
+      },
+    );
+  }
+
+  function showDandiset(): void {
+    const tag = shownTag;
+    const dandisetId = route.dandiset;
+    if (!tag || !dandisetId) return;
+    const capsule = records?.capsules.find((each) => each.dandisetId === dandisetId);
+    if (capsule?.status === "successful" && !results.has(`${tag}/${dandisetId}`)) readResultsOf(tag, dandisetId);
+    dandisetView.show(context(tag, dandisetId));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Loading and drawing
+  // ---------------------------------------------------------------------------------------------
+
+  function showLoadError(text: string): void {
+    els.dashboard.hidden = true;
+    els.loadCard.hidden = false;
+    els.loadTitle.textContent = "The records could not be loaded";
+    els.loadProgress.parentElement?.setAttribute("hidden", "");
+    els.loadStatus.hidden = true;
+    els.loadError.textContent = text;
+    els.loadError.hidden = false;
+    els.retryLoadBtn.hidden = false;
+  }
+
+  function showLoading(text: string): void {
+    els.loadCard.hidden = false;
+    els.loadTitle.textContent = "Loading the records";
+    els.loadProgress.parentElement?.removeAttribute("hidden");
+    els.loadStatus.hidden = false;
+    els.loadStatus.textContent = text;
+    els.loadError.hidden = true;
+    els.retryLoadBtn.hidden = true;
+  }
+
+  function recordsOf(tag: string): Promise<TagRecords> {
+    let loading = tags.get(tag);
+    if (!loading) {
+      loading = loadTagRecords(tag, fetchText);
+      tags.set(tag, loading);
+      loading.catch(() => tags.delete(tag));
+    }
+    return loading;
+  }
+
+  /** The tags to pick from, each a link to the same view of that tag. */
+  function renderTagSelector(): void {
+    if (shownTag === null) return;
+    const switchTo = (tag: string): Route => ({ ...route, tag, issue: null });
+    renderTagsTable(
+      els.tagsTable,
+      summary,
+      shownTag,
+      { href: (tag) => href(switchTo(tag)), select: (tag) => navigate(switchTo(tag)) },
+      tooltip,
+    );
+  }
+
+  /** Shows the sections of the tab the route is on, or the Dandiset it names. */
+  function showView(): void {
+    const tab = tabOf(route);
+    const one = route.dandiset !== null;
+    renderTabs();
+    renderTagSelector();
+    els.overviewView.hidden = one;
+    els.dandisetView.hidden = !one;
+    els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
+    els.issuesCard.hidden = tab !== "issues";
+    els.matrixCard.hidden = tab !== "grid";
+    els.dandisetsCard.hidden = tab !== "dandisets";
+    tooltip.hide();
+    if (one) {
+      showDandiset();
+      win.document.title = `Dandiset ${route.dandiset} · ${TITLE}`;
+    } else {
+      win.document.title = TAB_TITLES[tab];
+    }
+  }
+
+  let rendering = 0;
+  async function render(): Promise<void> {
+    // A fragment change (What's New's #changelog) is a popstate too, and may come before the summary.
+    if (summary.length === 0) return;
+    route = readRoute(win.location.search);
+    const tag = route.tag ?? summary[0].tag;
+    const ticket = ++rendering;
+    els.tagError.hidden = true;
+    if (tag !== shownTag) {
+      if (records === null) showLoading(`Reading the records of ${tag}…`);
+      else els.dashboard.classList.add("is-loading");
+      let loaded: TagRecords;
+      try {
+        loaded = await recordsOf(tag);
+      } catch (error) {
+        if (ticket !== rendering) return;
+        els.dashboard.classList.remove("is-loading");
+        const text = `The records of capsule tag ${tag} could not be loaded. ${message(error)}`;
+        if (records === null) {
+          showLoadError(text);
+        } else {
+          els.tagErrorMessage.textContent = text;
+          els.tagError.hidden = false;
+        }
+        return;
+      }
+      if (ticket !== rendering) return;
+      els.dashboard.classList.remove("is-loading");
+      renderTag(tag, loaded);
+    }
+    els.loadCard.hidden = true;
+    els.dashboard.hidden = false;
+    showView();
+  }
+
+  els.retryTagBtn.addEventListener("click", () => void render());
+
+  async function start(): Promise<void> {
+    showLoading("Reading the summary of every capsule tag from GitHub…");
+    try {
+      summary = await loadSummary(fetchText);
+    } catch (error) {
+      showLoadError(message(error));
+      return;
+    }
+    await render();
+  }
+
+  els.retryLoadBtn.addEventListener("click", () => void start());
+
+  return { start };
+}

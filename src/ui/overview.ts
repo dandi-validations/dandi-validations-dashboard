@@ -1,0 +1,157 @@
+// The capsule tags of the records' summary, which pick the one every tab is about, and that tag at
+// a glance, over its Dandisets.
+import { parseCapsuleTag } from "../lib/capsuleTag";
+import { formatCompact, formatCount, formatDuration, formatPercent, formatSize, formatTime } from "../lib/format";
+import { errorCount } from "../lib/severity";
+import { recordsBranchUrl } from "../lib/sources";
+import { describeStatusCounts } from "../lib/status";
+import type { TagSummary } from "../lib/summary";
+import type { TagRecords } from "../lib/records";
+import { clear, el, followInPlace, labelColumns } from "./dom";
+import { meter, renderLegend, segmentedBar, statTile } from "./marks";
+import { statusLegend, statusParts } from "./palette";
+import type { Tooltip } from "./tooltip";
+
+export interface TagLinks {
+  href(tag: string): string;
+  select(tag: string): void;
+}
+
+function th(text: string, cls?: string): HTMLTableCellElement {
+  const cell = el("th", cls, text);
+  cell.scope = "col";
+  return cell;
+}
+
+function count(value: number): HTMLTableCellElement {
+  return el("td", value === 0 ? "num none" : "num", formatCompact(value));
+}
+
+function shareCell(value: number, whole: number, of: string): HTMLTableCellElement {
+  return el(
+    "td",
+    "share-cell",
+    meter(value, whole, formatPercent(value, whole), `${formatCount(value)} of ${formatCount(whole)} ${of}`),
+    el("span", "cell-sub", `${formatCount(value)} of ${formatCount(whole)}`),
+  );
+}
+
+/** A tag's text, free to wrap before each tool it names rather than inside a version. */
+export function breakableTag(tag: string): (string | HTMLElement)[] {
+  const pieces = tag.split(/(?=[a-z]\d)/);
+  return pieces.flatMap((piece, index) => (index === 0 ? [piece] : [el("wbr"), piece]));
+}
+
+/** When the newest capsule was formed: the day, and the time under it. */
+function timeCell(iso: string | null): HTMLTableCellElement {
+  const [day, time] = formatTime(iso).split(" ");
+  return el("td", "time-cell", day, time ? el("span", "cell-sub", `${time} UTC`) : null);
+}
+
+/** The statuses the summary's capsules are in, and only those. */
+export function renderStatusLegend(container: HTMLElement, summary: readonly TagSummary[]): void {
+  renderLegend(container, statusLegend(summary.map((row) => row.status)));
+}
+
+/** The summary: one row per capsule tag, the one shown marked, each a link to itself. */
+export function renderTagsTable(
+  table: HTMLTableElement,
+  summary: readonly TagSummary[],
+  selected: string,
+  links: TagLinks,
+  tooltip: Tooltip,
+): void {
+  const head = el(
+    "tr",
+    null,
+    th("Capsule tag"),
+    th("Dandisets", "num"),
+    th("Status"),
+    th("Without errors"),
+    th("Critical", "num"),
+    th("Error", "num"),
+    th("Warning", "num"),
+    th("Hint", "num"),
+    th("Info", "num"),
+    th("Files with issues"),
+    th("Newest"),
+  );
+  const body = el("tbody");
+  for (const row of summary) {
+    const link = el("a", "tag-link", ...breakableTag(row.tag));
+    link.href = links.href(row.tag);
+    followInPlace(link, () => links.select(row.tag));
+    const tr = el(
+      "tr",
+      row.tag === selected ? "selected" : null,
+      el("td", "tag-cell", link),
+      el("td", "num", formatCount(row.dandisets)),
+      el(
+        "td",
+        "status-cell",
+        segmentedBar(statusParts(row.status), tooltip, `Capsules of ${row.tag}`),
+        el("span", "cell-sub", describeStatusCounts(row.status)),
+      ),
+      shareCell(row.withoutErrors, row.status.successful, "successful capsules without errors"),
+      count(row.severities.critical),
+      count(row.severities.error),
+      count(row.severities.warning),
+      count(row.severities.hint),
+      count(row.severities.info),
+      shareCell(row.filesWithIssues, row.filesStreamed, "streamed files with issues"),
+      timeCell(row.lastCapsule),
+    );
+    if (row.tag === selected) tr.setAttribute("aria-current", "true");
+    // The whole row picks its tag; a link inside it (the tag's own) handles its own clicks.
+    tr.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) return;
+      if (row.tag !== selected) links.select(row.tag);
+    });
+    body.append(tr);
+  }
+  table.replaceChildren(el("thead", null, head), body);
+  labelColumns(table);
+}
+
+/** The versions the picked tag names, and its branch of the records. */
+export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAnchorElement, tag: string): void {
+  clear(versions);
+  for (const component of parseCapsuleTag(tag) ?? []) {
+    versions.append(
+      el(
+        "li",
+        "version-chip",
+        el("span", "version-name", component.name),
+        el("span", "version-value", component.version),
+      ),
+    );
+  }
+  recordsLink.href = recordsBranchUrl(tag);
+}
+
+/** The tag at a glance, from its row of the summary and its own records. */
+export function renderKpis(container: HTMLElement, row: TagSummary | null, records: TagRecords): void {
+  clear(container);
+  const tiles: HTMLElement[] = [];
+  if (row) {
+    tiles.push(
+      statTile("Dandisets", formatCount(row.dandisets)),
+      statTile("Without errors", formatPercent(row.withoutErrors, row.status.successful)),
+      statTile("Files with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
+      statTile("Errors", formatCompact(errorCount(row.severities))),
+      statTile("Warnings", formatCompact(row.severities.warning)),
+    );
+  } else {
+    tiles.push(statTile("Dandisets", formatCount(records.capsules.length)));
+  }
+  if (records.commonIssues !== null && records.state !== null) {
+    tiles.push(statTile("Distinct issues", formatCount(records.commonIssues.length)));
+  }
+  if (row && row.wallClockSeconds > 0) {
+    // The sum of every capsule's run time, which the summary gives with the largest peak of any one run.
+    tiles.push(
+      statTile("Run time", formatDuration(row.wallClockSeconds), `Peak memory ${formatSize(row.peakRssBytes)}`),
+    );
+  }
+  container.append(...tiles);
+}

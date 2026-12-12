@@ -1,3 +1,70 @@
-# DANDI Validations (Dashboard)
+<p align="center">
+  <img src="src/assets/dandi-validations-logo.svg" width="160" alt="DANDI Validations logo"/>
+  <h1 align="center">DANDI Validations (Dashboard)</h1>
+  <p align="center">
+    <a href="https://codecov.io/github/dandi-validations/dandi-validations-dashboard?branch=main"><img src="https://codecov.io/github/dandi-validations/dandi-validations-dashboard/coverage.svg?branch=main" alt="codecov"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT"></a>
+    <a href="https://github.com/prettier/prettier"><img alt="code style: prettier" src="https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat"></a>
+  </p>
+  <p align="center">
+    <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml/badge.svg" alt="Chromatic (Storybook)"></a>
+    <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml/badge.svg" alt="Chromatic (Playwright)"></a>
+  </p>
+</p>
 
-The dashboard which summarizes the results of all DANDI Validations.
+The dashboard which summarizes the results of all [DANDI Validations](https://github.com/dandi-validations): how the Dandisets of the [DANDI Archive](https://dandiarchive.org) fare under `dandi validate`, capsule tag by capsule tag.
+
+**[Open the dashboard](https://dandi-validations.github.io/dandi-validations-dashboard/)**
+
+---
+
+Built & maintained by the [Center for Open Neuroscience](https://centerforopenneuroscience.org).
+
+## What it shows
+
+Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv) sits at the top of the page, with each tag's capsules by status, the share without errors, results by severity, and the share of files with issues; picking a row picks the tag that every tab below is about.
+The tabs, as on DANDI Compute's page:
+
+- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, files with issues, run time and memory.
+- **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's files with the issue.
+- **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
+- **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by file, with each issue's messages and files and links to the file in the DANDI Archive and in Neurosift.
+  Where a capsule's results are not public, it shows the counts the records keep instead.
+
+Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.
+
+## Where the data comes from
+
+Nothing is built in: the page reads the public records from GitHub in the browser each time it loads, so it is as current as the records themselves, which the [**Collect records**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/collect_records.yml) workflow refreshes every 6 hours.
+
+| What                                      | Where                                                                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| One row per capsule tag                   | `summary.tsv` on the `summary` branch of [dandi-validations-records](https://github.com/dandi-validations/dandi-validations-records)            |
+| A tag's capsules, issues and their counts | `capsules.tsv`, `common_issues.tsv` and `capsule_issues.jsonl` on that tag's branch of the records                                              |
+| A capsule's results                       | `derivatives/validation.jsonl` on the tag's branch of the Dandiset's own repository, e.g. [000008](https://github.com/dandi-validations/000008) |
+
+Issues are grouped the way the records' [`code/common_issues.py`](https://github.com/dandi-validations/dandi-validations-records/blob/main/code/common_issues.py) groups them (see `issueName` in `src/lib/results.ts`), so an issue in one Dandiset's results is the same issue as in the common issues.
+
+## Development
+
+A single-page, backend-free app built with Vite and TypeScript, styled after DANDI's [usage page](https://github.com/dandi/usage-page) on the tooling of the [BBQS web app template](https://github.com/brain-bbqs/bbqs-web-app-template) and its [`@brain-bbqs/*` packages](https://github.com/brain-bbqs/bbqs-web-components); `AGENTS.md` holds its conventions.
+
+```bash
+npm ci
+npm run dev              # the app, with hot reload
+npm run storybook        # the component stories
+npm test                 # unit tests (add `:coverage`, or `:watch`)
+npm run test:integration # Playwright, against a fresh build
+npm run lint && npm run typecheck
+```
+
+Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a browser already on the machine instead of `npx playwright install`.
+`?test&mock_data` runs the page on made-up records with no request to GitHub; [`docs/README.md`](docs/README.md) lists every such injection.
+
+Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pull request gets a preview under `pr-preview/`.
+
+## License
+
+The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
+Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
+[`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.

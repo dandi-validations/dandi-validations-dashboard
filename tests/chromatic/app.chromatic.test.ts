@@ -1,0 +1,48 @@
+import { test, expect } from "@chromatic-com/playwright";
+import { expectNoHorizontalOverflow, forEachViewport } from "@brain-bbqs/test-utils/playwright";
+
+// forEachViewport registers each state once per viewport, sized and named in the title, since
+// Chromatic keys a capture by the test's title alone. Every state runs on a `?test` injection, so
+// no capture depends on what GitHub serves that day.
+
+forEachViewport(test, "Main page - loading", async ({ page }) => {
+  await page.goto("/?test&freeze_loading");
+  await expect(page.locator("#load-card")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - load error", async ({ page }) => {
+  await page.goto("/?test&load_error");
+  await expect(page.locator("#load-error")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - common issues", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=issues");
+  await expect(page.locator("#issues-list > li")).toHaveCount(7);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - issue grid", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=grid");
+  await expect(page.locator("#matrix tbody tr")).toHaveCount(7);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - Dandisets", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Dandiset - results by issue", async ({ page }) => {
+  await page.goto("/?test&mock_data&dandiset=999001&issue=pynwb.VectorIndex/description: argument missing");
+  await expect(page.locator("#results-status.loaded")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Dandiset - results not public", async ({ page }) => {
+  await page.goto("/?test&mock_data&dandiset=999006");
+  await expect(page.locator("#results-status.unpublished")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
