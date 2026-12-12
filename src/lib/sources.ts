@@ -89,11 +89,3 @@ export function neurosiftDandisetUrl(dandisetId: string, version = "draft"): str
   const params = new URLSearchParams({ dandisetVersion: version });
   return `https://neurosift.app/dandiset/${dandisetId}?${params.toString()}`;
 }
-
-/** The GitHub Actions run that formed a capsule, when the records name one. */
-export function runUrl(claimedBy: string | null): string | null {
-  if (claimedBy === null) return null;
-  return /^https:\/\/github\.com\/dandi-validations\/[^/\s]+\/actions\/runs\/\d+(\/attempts\/\d+)?$/.test(claimedBy)
-    ? claimedBy
-    : null;
-}

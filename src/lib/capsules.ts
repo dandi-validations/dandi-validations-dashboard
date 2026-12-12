@@ -3,7 +3,6 @@ import { tagOfCapsule } from "./capsuleTag";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
 import type { SeverityCounts } from "./severity";
 import { readStatus, type CapsuleStatus } from "./status";
-import { runUrl } from "./sources";
 
 export interface Capsule {
   dandisetId: string;
@@ -12,8 +11,6 @@ export interface Capsule {
   dandisetVersion: string;
   assets: number | null;
   createdAt: string | null;
-  /** The GitHub Actions run attempt that ran it, when the records name one. */
-  runUrl: string | null;
   exitCode: number | null;
   wallClockSeconds: number | null;
   peakRssBytes: number | null;
@@ -46,7 +43,6 @@ export function readCapsules(text: string): Capsule[] {
       dandisetVersion: textCell(row.dandiset_version) ?? "draft",
       assets: numberCell(row.assets),
       createdAt: textCell(row.created_at),
-      runUrl: runUrl(textCell(row.claimed_by)),
       exitCode: numberCell(row.run_exit_code),
       wallClockSeconds: numberCell(row.wall_clock_seconds),
       peakRssBytes: numberCell(row.peak_rss_bytes),

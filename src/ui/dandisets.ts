@@ -6,7 +6,7 @@ import { formatCount, formatDuration, formatPercent, formatSize, plural } from "
 import type { DandisetIssues } from "../lib/issues";
 import { errorCount, issueCount } from "../lib/severity";
 import { STATUSES } from "../lib/status";
-import { clear, el, externalLink, labelColumns } from "./dom";
+import { clear, el, labelColumns } from "./dom";
 import { dandisetLink, type DandisetLinks } from "./commonIssues";
 import { meter, segmentedBar } from "./marks";
 import { severityParts, statusTag } from "./palette";
@@ -135,7 +135,6 @@ function filesCell(capsule: Capsule): HTMLTableCellElement {
 
 function rowOf(row: DandisetRow, links: DandisetLinks, tooltip: Tooltip): HTMLTableRowElement {
   const capsule = row.capsule;
-  const run = capsule.runUrl ? externalLink(capsule.runUrl, "Run", "run-link") : null;
   return el(
     "tr",
     null,
@@ -145,12 +144,7 @@ function rowOf(row: DandisetRow, links: DandisetLinks, tooltip: Tooltip): HTMLTa
     resultsCell(capsule, tooltip),
     filesCell(capsule),
     el("td", "num", row.distinct === null ? "–" : formatCount(row.distinct)),
-    el(
-      "td",
-      "num",
-      capsule.wallClockSeconds === null ? "–" : formatDuration(capsule.wallClockSeconds),
-      run ? el("span", "cell-sub", run) : null,
-    ),
+    el("td", "num", capsule.wallClockSeconds === null ? "–" : formatDuration(capsule.wallClockSeconds)),
     el("td", "num", capsule.peakRssBytes === null ? "–" : formatSize(capsule.peakRssBytes)),
   );
 }

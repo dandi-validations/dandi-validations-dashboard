@@ -48,7 +48,6 @@ describe("readCapsules", () => {
       severities: { critical: 0, error: 2, warning: 1328, hint: 0, info: 1328 },
       filesStreamed: 1328,
       filesWithIssues: 1328,
-      runUrl: "https://github.com/dandi-validations/000008/actions/runs/48691315911/attempts/1",
     });
     expect(isWithoutErrors(capsule!)).toBe(false);
   });

@@ -11,7 +11,6 @@ import {
   recordsFileUrl,
   resultsPageUrl,
   resultsUrl,
-  runUrl,
 } from "../../src/lib/sources";
 
 const TAG = "d0.82.0s0.14.0n0.7.2p4.2.0h6.2.0b3.0.2v0.12.0";
@@ -68,13 +67,5 @@ describe("sources", () => {
     expect(neurosiftDandisetUrl("000008", "0.210812.1448")).toBe(
       "https://neurosift.app/dandiset/000008?dandisetVersion=0.210812.1448",
     );
-  });
-
-  it("keeps only a GitHub Actions run of the organization as a run's link", () => {
-    const run = "https://github.com/dandi-validations/000008/actions/runs/48691315911/attempts/1";
-    expect(runUrl(run)).toBe(run);
-    expect(runUrl("smaug.local")).toBe(null);
-    expect(runUrl("javascript:alert(1)")).toBe(null);
-    expect(runUrl(null)).toBe(null);
   });
 });
