@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-D2foLnxS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CwwmUwkH.css">
+    <script type="module" crossorigin src="./assets/index-BN2_KbOC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C252Pqbs.css">
   </head>
   <body>
     <header class="site-header">
@@ -32,10 +32,9 @@
         </a>
       </h1>
       <nav class="site-view-toggle" aria-label="Page view">
-        <a id="tab-overview" class="site-view-toggle-link" href="?">Overview</a>
+        <a id="tab-dandisets" class="site-view-toggle-link" href="?">Dandisets</a>
         <a id="tab-issues" class="site-view-toggle-link" href="?view=issues">Common Issues</a>
         <a id="tab-grid" class="site-view-toggle-link" href="?view=grid">Issue Grid</a>
-        <a id="tab-dandisets" class="site-view-toggle-link" href="?view=dandisets">Dandisets</a>
       </nav>
       <div class="site-header-spacer"></div>
       <button
@@ -104,28 +103,31 @@
       </section>
 
       <div id="dashboard" class="dashboard" hidden>
-        <!-- The capsule tag everything below is about. -->
-        <div class="ControllerContainer tag-bar" role="group" aria-label="Capsule tag">
-          <div class="SubControllerContainer">
-            <label for="tag-select">Capsule tag:</label>
-            <select id="tag-select"></select>
+        <!-- Every capsule tag, from the records' summary.tsv: the one picked is what every tab is about. -->
+        <section class="view-section tag-selector" id="tags-card" aria-labelledby="tags-title">
+          <h2 id="tags-title" class="section-title">All capsule tags</h2>
+          <div id="status-legend" class="legend" aria-label="Capsule status"></div>
+          <div class="table-scroll">
+            <table id="tags-table" class="data-table tags-table"></table>
           </div>
-          <a
-            id="tag-records-link"
-            class="settings-btn data-link"
-            target="_blank"
-            rel="noopener"
-            aria-label="This tag's records on GitHub"
-            title="This tag's records on GitHub"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <ellipse cx="12" cy="5" rx="9" ry="3" />
-              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-            </svg>
-          </a>
-        </div>
-        <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
+          <div class="tag-details">
+            <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
+            <a
+              id="tag-records-link"
+              class="settings-btn data-link"
+              target="_blank"
+              rel="noopener"
+              aria-label="This tag's records on GitHub"
+              title="This tag's records on GitHub"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              </svg>
+            </a>
+          </div>
+        </section>
 
         <p id="dashboard-note" class="dashboard-note" role="status" hidden></p>
         <div id="tag-error" class="tag-error" role="alert" hidden>
@@ -134,17 +136,6 @@
         </div>
 
         <div id="overview-view" class="view">
-          <section id="kpis" class="totals" aria-label="This capsule tag at a glance"></section>
-
-          <!-- Every capsule tag, from the records' summary.tsv. -->
-          <section class="view-section" id="tags-card" aria-labelledby="tags-title">
-            <h2 id="tags-title" class="section-title">All capsule tags</h2>
-            <div id="status-legend" class="legend" aria-label="Capsule status"></div>
-            <div class="table-scroll">
-              <table id="tags-table" class="data-table tags-table"></table>
-            </div>
-          </section>
-
           <!-- The issue filters scope both the Common Issues and the Issue Grid tabs. -->
           <div id="issue-filters" class="ControllerContainer issue-filters" role="group" aria-label="Filter the issues">
             <input
@@ -189,6 +180,7 @@
 
           <section class="view-section" id="dandisets-card" aria-labelledby="dandisets-title">
             <h2 id="dandisets-title" class="section-title">Dandisets</h2>
+            <div id="kpis" class="totals" aria-label="This capsule tag at a glance"></div>
             <div class="ControllerContainer" role="group" aria-label="Find a Dandiset">
               <input
                 type="search"
@@ -259,11 +251,6 @@
 
     <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
-    <!-- How issues are counted qualifies every figure on the page, so it is said once, here. -->
-    <p class="page-footnote">
-      An issue is a validator's ID, less the object and the data that pynwb names in it.<br />
-      Results of severity INFO record what a validation did, such as streaming a file, so they are not issues.
-    </p>
     <footer class="site-footer">
       <div class="site-footer-links">
         <!-- Text is filled in from __APP_VERSION__ by src/main.ts. -->
