@@ -139,6 +139,16 @@ describe("the overview of a capsule tag", () => {
     expect(el("matrix-count").textContent).toBe("Top 7 of 7 by 5 Dandisets");
   });
 
+  it("sorts the grid's Dandisets by ID, by issues or by results", () => {
+    expect(el("matrix-sort-id-btn").getAttribute("aria-pressed")).toBe("true");
+    el("matrix-sort-results-btn").click();
+    expect(texts(el("matrix"), ".col-head")).toEqual(["999001", "999002", "999003", "999006", "999004"]);
+    expect(el("matrix-sort-results-btn").getAttribute("aria-pressed")).toBe("true");
+    expect(el("matrix-sort-id-btn").getAttribute("aria-pressed")).toBe("false");
+    el("matrix-sort-id-btn").click();
+    expect(texts(el("matrix"), ".col-head")).toEqual(["999001", "999002", "999003", "999004", "999006"]);
+  });
+
   it("shows a mark's figures in the tooltip on hover and focus", () => {
     const cell = el("matrix").querySelector<HTMLAnchorElement>("a.cell")!;
     cell.dispatchEvent(new MouseEvent("pointerenter", { clientX: 10, clientY: 10 }));

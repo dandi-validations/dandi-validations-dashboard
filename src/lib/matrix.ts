@@ -21,6 +21,9 @@ export interface Matrix {
   rows: MatrixRow[];
 }
 
+/** How the grid orders its Dandisets: by ID, or by how many of its issues, or of their results, each has. */
+export type MatrixOrder = "id" | "issues" | "results";
+
 /** The upper bounds of the shade bins, as shares of a Dandiset's files. */
 export const SHARE_BINS = [0.1, 0.25, 0.5, 0.9, 1] as const;
 export const SHARE_BIN_LABELS = ["Under 10%", "10–25%", "25–50%", "50–90%", "Over 90%"] as const;
@@ -58,4 +61,27 @@ export function buildMatrix(
     return { issue, cells };
   });
   return { dandisets, rows };
+}
+
+/** The grid with its Dandisets in this order: ascending by ID, or most issues or results first, then by ID. */
+export function orderMatrix(matrix: Matrix, order: MatrixOrder): Matrix {
+  const weight = (column: number): number =>
+    order === "id"
+      ? 0
+      : matrix.rows.reduce((total, row) => {
+          const cell = row.cells[column];
+          return cell === null ? total : total + (order === "issues" ? 1 : cell.results);
+        }, 0);
+  const weights = matrix.dandisets.map((_, column) => weight(column));
+  const columns = matrix.dandisets
+    .map((_, column) => column)
+    .sort(
+      (a, b) =>
+        weights[b] - weights[a] || matrix.dandisets[a].localeCompare(matrix.dandisets[b], "en", { numeric: true }),
+    );
+  const ordered = {
+    dandisets: columns.map((column) => matrix.dandisets[column]),
+    rows: matrix.rows.map((row) => ({ ...row, cells: columns.map((column) => row.cells[column]) })),
+  };
+  return ordered;
 }

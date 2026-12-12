@@ -612,27 +612,42 @@ label,
   stroke-linejoin: round;
 }
 
+/* Each version as a small stat tile, so the tag's versions read like the totals row below them. */
 .version-chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
+  row-gap: 12px;
   margin: 0 auto 6px;
   padding: 0;
   list-style: none;
-  font-size: 0.8em;
-  color: var(--color-text-secondary);
 }
 .version-chip {
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.95em;
-  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 clamp(8px, 1.2vw, 16px);
+  text-align: center;
 }
 .version-name {
-  font-family: var(--font-main);
+  align-self: stretch;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  margin-right: 0.35em;
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.version-value {
+  padding-top: 5px;
+  color: var(--color-text);
+  font-size: 1.15rem;
+  font-weight: 300;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* A segmented control: the pressed choice is the accent pill. */

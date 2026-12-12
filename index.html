@@ -164,6 +164,16 @@
               The most common issues that pass the filters above, against every Dandiset whose results were read, shaded
               by the share of the Dandiset's files that have the issue.
             </p>
+            <div class="ControllerContainer" role="group" aria-label="Order the grid">
+              <div class="SubControllerContainer">
+                <span class="radio-label">Sort Dandisets:</span>
+                <div class="radio-toggle" role="group" aria-label="Sort the Dandisets">
+                  <button type="button" id="matrix-sort-id-btn" aria-pressed="true">By ID</button>
+                  <button type="button" id="matrix-sort-issues-btn" aria-pressed="false">Most issues</button>
+                  <button type="button" id="matrix-sort-results-btn" aria-pressed="false">Most results</button>
+                </div>
+              </div>
+            </div>
             <div id="matrix-legend" class="legend" aria-label="Share of the Dandiset's files"></div>
             <div class="matrix-scroll">
               <table id="matrix" class="matrix"></table>

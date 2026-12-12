@@ -5,7 +5,7 @@
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesIssue } from "../lib/filters";
 import { validatorsOf } from "../lib/issues";
-import { buildMatrix } from "../lib/matrix";
+import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
@@ -51,6 +51,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let shownTag: string | null = null;
   let issuesShown = ISSUES_SHOWN;
   let sort: Sort = { key: "issues", descending: true };
+  let matrixOrder: MatrixOrder = "id";
   let dandisetQuery = "";
   let route: Route = readRoute(win.location.search);
 
@@ -117,6 +118,15 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderDandisets();
   });
   renderMatrixLegend(els.matrixLegend);
+  for (const [order, button] of Object.entries(els.matrixSort) as [MatrixOrder, HTMLButtonElement][]) {
+    button.addEventListener("click", () => {
+      matrixOrder = order;
+      for (const [other, otherButton] of Object.entries(els.matrixSort)) {
+        otherButton.setAttribute("aria-pressed", String(other === order));
+      }
+      renderIssues();
+    });
+  }
 
   function renderIssues(): void {
     if (!records) return;
@@ -131,7 +141,10 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       dandisetLinks,
     );
     if (records.commonIssues === null) els.issuesEmpty.textContent = "The issues of this capsule tag were not counted.";
-    const matrix = buildMatrix(issues.slice(0, MATRIX_ROWS), records.state ?? [], records.capsules);
+    const matrix = orderMatrix(
+      buildMatrix(issues.slice(0, MATRIX_ROWS), records.state ?? [], records.capsules),
+      matrixOrder,
+    );
     renderMatrix(els.matrix, els.matrixEmpty, els.matrixCount, matrix, issues.length, dandisetLinks, tooltip);
   }
 

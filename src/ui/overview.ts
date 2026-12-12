@@ -117,7 +117,14 @@ export function renderTagsTable(
 export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAnchorElement, tag: string): void {
   clear(versions);
   for (const component of parseCapsuleTag(tag) ?? []) {
-    versions.append(el("li", "version-chip", el("span", "version-name", component.name), component.version));
+    versions.append(
+      el(
+        "li",
+        "version-chip",
+        el("span", "version-name", component.name),
+        el("span", "version-value", component.version),
+      ),
+    );
   }
   recordsLink.href = recordsBranchUrl(tag);
 }

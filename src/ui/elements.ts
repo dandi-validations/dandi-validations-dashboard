@@ -46,6 +46,11 @@ export function getElements() {
     matrixCard: required<HTMLElement>("matrix-card"),
     matrixCount: required<HTMLSpanElement>("matrix-count"),
     matrixLegend: required<HTMLDivElement>("matrix-legend"),
+    matrixSort: {
+      id: required<HTMLButtonElement>("matrix-sort-id-btn"),
+      issues: required<HTMLButtonElement>("matrix-sort-issues-btn"),
+      results: required<HTMLButtonElement>("matrix-sort-results-btn"),
+    },
     matrix: required<HTMLTableElement>("matrix"),
     matrixEmpty: required<HTMLParagraphElement>("matrix-empty"),
     dandisetsCard: required<HTMLElement>("dandisets-card"),
