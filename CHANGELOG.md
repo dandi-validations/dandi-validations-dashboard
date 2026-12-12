@@ -4,4 +4,4 @@
 
 #### 🚀 Enhancement
 
-- Created the dashboard: every capsule tag's summary, its most common issues across Dandisets, and each Dandiset's issues by issue or by file ([#1](https://github.com/dandi-validations/dandi-validations-dashboard/pull/1))
+- Created the dashboard, styled after DANDI's usage page: every capsule tag's summary, its most common issues, and each Dandiset's issues by issue or by file ([#1](https://github.com/dandi-validations/dandi-validations-dashboard/pull/1))

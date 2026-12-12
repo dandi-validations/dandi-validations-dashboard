@@ -2,25 +2,30 @@ import { test, expect } from "@playwright/test";
 import { seedTheme } from "@brain-bbqs/test-utils/playwright";
 import { THEME_KEY } from "../../src/lib/settings";
 
-test.describe("DANDI Validations shell", () => {
-  test("renders branding, version, and the dashboard of the mock records", async ({ page }) => {
-    // Wide enough that the footer bar stays in its fixed, viewport-anchored spot instead of the
-    // narrow-screen fallback (the max-width: 1400px query in @brain-bbqs/ui's shell.css).
-    await page.setViewportSize({ width: 1440, height: 900 });
+test.describe("The page frame", () => {
+  test("renders the DANDI Validations branding, version, and the dashboard of the mock records", async ({ page }) => {
     await page.goto("/?test&mock_data");
     await expect(page).toHaveTitle("DANDI Validations");
     await expect(page.locator("h1")).toHaveText("DANDI Validations");
-    await expect(page.locator(".site-subtitle")).toContainText("dandi validate");
-    await expect(page.locator(".header-logo")).toBeVisible();
+    await expect(page.locator(".site-logo")).toBeVisible();
+    await expect(page.locator(".site-title")).toHaveText("Dashboard");
+    await expect(page.locator(".lead")).toContainText("dandi validate");
+    await expect(page.locator('.site-github-link[href$="/dandi-validations-records"]')).toBeVisible();
     const versionLink = page.locator("#version-indicator");
     await expect(versionLink).toHaveText(/^v\d+\.\d+\.\d+$/);
     await expect(versionLink).toHaveAttribute(
       "href",
       "https://github.com/dandi-validations/dandi-validations-dashboard",
     );
-    await expect(page.locator('a.footer-brand-link[href="https://centerforopenneuroscience.org"]')).toBeVisible();
+    await expect(page.locator('a.con-brand[href="https://centerforopenneuroscience.org"]')).toBeVisible();
     await expect(page.locator("#dashboard")).toBeVisible();
     await expect(page.locator("#load-card")).toBeHidden();
+  });
+
+  test("keeps the header in view as the page scrolls", async ({ page }) => {
+    await page.goto("/?test&mock_data");
+    await page.mouse.wheel(0, 2000);
+    await expect(page.locator(".site-header")).toBeInViewport();
   });
 
   test("shows the loading card while the records load", async ({ page }) => {
@@ -69,10 +74,11 @@ test.describe("DANDI Validations shell", () => {
     await expect(modal).toBeVisible();
   });
 
-  test("flows the footer under the page once the viewport is too narrow to frame it", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test("stacks the footer under the page on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/?test&freeze_loading");
-    await expect(page.locator(".page-footer-bar")).toHaveCSS("position", "static");
-    await expect(page.locator(".footer-brand-link")).toBeVisible();
+    await expect(page.locator(".site-footer")).toHaveCSS("flex-direction", "column");
+    await expect(page.locator(".con-brand")).toBeVisible();
+    await expect(page.locator(".site-title")).toBeHidden();
   });
 });

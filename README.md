@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/app-logo.svg" width="120" alt="DANDI Validations logo"/>
+  <img src="src/assets/dandi-validations-logo.svg" width="160" alt="DANDI Validations logo"/>
   <h1 align="center">DANDI Validations (Dashboard)</h1>
   <p align="center">
     <a href="https://codecov.io/github/dandi-validations/dandi-validations-dashboard?branch=main"><img src="https://codecov.io/github/dandi-validations/dandi-validations-dashboard/coverage.svg?branch=main" alt="codecov"></a>
@@ -45,7 +45,7 @@ Issues are grouped the way the records' [`code/common_issues.py`](https://github
 
 ## Development
 
-A single-page, backend-free app built with Vite and TypeScript on the shared shell of the [BBQS web app template](https://github.com/brain-bbqs/bbqs-web-app-template) and its [`@brain-bbqs/*` packages](https://github.com/brain-bbqs/bbqs-web-components); `AGENTS.md` holds its conventions.
+A single-page, backend-free app built with Vite and TypeScript, styled after DANDI's [usage page](https://github.com/dandi/usage-page) on the tooling of the [BBQS web app template](https://github.com/brain-bbqs/bbqs-web-app-template) and its [`@brain-bbqs/*` packages](https://github.com/brain-bbqs/bbqs-web-components); `AGENTS.md` holds its conventions.
 
 ```bash
 npm ci
@@ -60,3 +60,9 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a browser already on the machine instead
 `?test&mock_data` runs the page on made-up records with no request to GitHub; [`docs/README.md`](docs/README.md) lists every such injection.
 
 Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pull request gets a preview under `pr-preview/`.
+
+## License
+
+The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
+Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
+[`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.

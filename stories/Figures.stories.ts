@@ -25,10 +25,12 @@ const state = readCapsuleIssues(read(recordsFileUrl(MOCK_TAG, "capsule_issues.js
 const links = { href: (id: string) => `?dandiset=${id}`, open: () => {} };
 const tooltip = createTooltip(el("div"));
 
+/** A figure as the page draws it: a section under its centered title, on the page itself. */
 function card(title: string, ...children: HTMLElement[]): HTMLElement {
-  const section = el("section", "card", el("h2", null, title), ...children);
-  section.style.maxWidth = "1120px";
+  const section = el("section", "view-section", el("h2", "section-title", title), ...children);
+  section.style.maxWidth = "1200px";
   section.style.margin = "1.5rem auto";
+  section.style.padding = "0 20px";
   return section;
 }
 

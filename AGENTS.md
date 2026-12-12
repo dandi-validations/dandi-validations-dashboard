@@ -12,7 +12,9 @@ An app adds what it does: pure logic under `src/lib/` (one concern per module, e
 Keep the shell recognizably the same as its siblings, [clip-extractor](https://github.com/brain-bbqs/clip-extractor), [encoding-helper](https://github.com/brain-bbqs/encoding-helper) and [bbqs-uploader](https://github.com/brain-bbqs/bbqs-uploader), which this template was abstracted from.
 When in doubt about how something should look or behave, look there first: a control one of them already has is the one to copy, not to redesign.
 
-This dashboard is a DANDI Validations tool built on that shell rather than a BBQS companion app, so it carries no BBQS watermark or header mark; everything else in the shell is kept as the template has it.
+This dashboard is a DANDI Validations tool built on the template's tooling, tests and conventions rather than a BBQS companion app, and its look follows DANDI's [usage page](https://github.com/dandi/usage-page) instead of the BBQS shell.
+`src/style.css` is its own (the usage page's palette and Source Sans 3 face, the header bar, control bars, totals and tables), importing only the What's New modal's styles from `@brain-bbqs/ui`, and the header carries the DANDI Validations logo, copied from `branding/` in [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations).
+Its shell behaviour (theme toggle, version stamp, What's New) still comes from `@brain-bbqs/ui`, so the rules above about the shell hold for what it does, not for how it looks: when in doubt about a look, follow the usage page, not the BBQS siblings.
 It reads the public records of [DANDI Validations](https://github.com/dandi-validations) from `raw.githubusercontent.com` at runtime, so it has no build-time data and no backend: `src/lib/sources.ts` names every URL it reads or links to.
 
 ## Check the shared components first
@@ -90,9 +92,9 @@ Name the rule, and give just enough of the failure to show why the rule exists.
   Keep runtime dependencies minimal and each one justified.
 - Controls are drawn as inline SVG stroked with `currentColor` rather than emoji: Windows renders emoji in color presentation, while a stroked path stays monochrome and follows the theme.
   Decorative emoji in body text, marked `aria-hidden`, are fine.
-- Light and dark theme values come from `@brain-bbqs/ui`'s `tokens.css`, and its layout knobs are listed in that package's README.
-  To add a color or change a value, redeclare it on `:root` after the imports in `src/style.css`, in a light block and two identical dark blocks updated together; never copy a shared rule in to change it.
+- Light and dark theme values are the tokens at the top of `src/style.css`, after the usage page's palette, in a light block and two identical dark blocks updated together.
   Every color is a token; no component carries a hex value of its own.
+  The data colors among them are validated sets (the severities a categorical palette, the grid's shades an ordinal ramp): re-validate a set against both surfaces before changing one of its colors.
 - Keep inline comments sparse.
   Explain non-obvious "why", never "what".
 - In Markdown, give each sentence its own line rather than wrapping prose to a fixed width.

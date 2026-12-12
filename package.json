@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@brain-bbqs/ui": "^0.3.0",
-    "@brain-bbqs/utils": "^0.2.0"
+    "@brain-bbqs/utils": "^0.2.0",
+    "@fontsource/source-sans-3": "^5.3.2"
   }
 }
