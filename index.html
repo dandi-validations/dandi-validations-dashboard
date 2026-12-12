@@ -157,10 +157,17 @@
             <h2 id="issues-title" class="section-title">
               Common issues <span id="issues-count" class="section-count"></span>
             </h2>
-            <p class="section-intro">
-              Each issue is a validator's ID, grouped as the records count them, with how many Dandisets have it. Open
-              one to see which, and follow a Dandiset to its results.
-            </p>
+            <div class="ControllerContainer" role="group" aria-label="Order the issues">
+              <div class="SubControllerContainer">
+                <span class="radio-label">Sort issues:</span>
+                <div class="radio-toggle" role="group" aria-label="Sort the issues">
+                  <button type="button" id="issue-sort-dandisets-btn" aria-pressed="true">Most Dandisets</button>
+                  <button type="button" id="issue-sort-results-btn" aria-pressed="false">Most results</button>
+                  <button type="button" id="issue-sort-files-btn" aria-pressed="false">Most files</button>
+                  <button type="button" id="issue-sort-severity-btn" aria-pressed="false">Most severe</button>
+                </div>
+              </div>
+            </div>
             <ol id="issues-list" class="issue-list"></ol>
             <p id="issues-empty" class="empty" hidden></p>
             <button type="button" id="issues-more-btn" class="more-btn" hidden></button>

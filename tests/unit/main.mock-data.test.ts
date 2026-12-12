@@ -109,6 +109,23 @@ describe("the overview of a capsule tag", () => {
     expect(el("issues-more-btn").hidden).toBe(true);
   });
 
+  it.each([
+    [
+      "issue-sort-results-btn",
+      ["NWBI.check_electrodes_location_allen_ccf", "pynwb.VectorIndex/description: argument missing"],
+    ],
+    ["issue-sort-files-btn", ["NWBI.check_subject_age", "pynwb.VectorIndex/description: argument missing"]],
+    ["issue-sort-severity-btn", ["NWBI.check_read_nwb", "NWBI.check_subject_age"]],
+    ["issue-sort-dandisets-btn", ["NWBI.check_subject_age", "NWBI.check_units_resolution_is_set"]],
+  ])("sorts the common issues from %s, leaving the grid's rows as they were", (button, first) => {
+    const grid = texts(el("matrix"), ".row-name");
+    el(button).click();
+    expect(el(button).getAttribute("aria-pressed")).toBe("true");
+    expect(el("issue-sort-results-btn").parentElement?.querySelectorAll("[aria-pressed='true']").length).toBe(1);
+    expect(texts(el("issues-list"), ".issue-name").slice(0, 2)).toEqual(first);
+    expect(texts(el("matrix"), ".row-name")).toEqual(grid);
+  });
+
   it("opens an issue onto the Dandisets that have it", () => {
     const details = el("issues-list").querySelectorAll("details")[3];
     details.open = true;

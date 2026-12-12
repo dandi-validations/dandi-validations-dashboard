@@ -5,7 +5,7 @@
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesIssue } from "../lib/filters";
 import { plural } from "../lib/format";
-import { validatorsOf } from "../lib/issues";
+import { orderIssues, validatorsOf, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
@@ -53,6 +53,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let issuesShown = ISSUES_SHOWN;
   let sort: Sort = { key: "dandiset", descending: false };
   let matrixOrder: MatrixOrder = "id";
+  let issueOrder: IssueOrder = "dandisets";
   let dandisetQuery = "";
   /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
   let tagsExpanded = false;
@@ -131,13 +132,23 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     });
   }
 
+  for (const [order, button] of Object.entries(els.issueSort) as [IssueOrder, HTMLButtonElement][]) {
+    button.addEventListener("click", () => {
+      issueOrder = order;
+      for (const [other, otherButton] of Object.entries(els.issueSort)) {
+        otherButton.setAttribute("aria-pressed", String(other === order));
+      }
+      renderIssues();
+    });
+  }
+
   function renderIssues(): void {
     if (!records) return;
     const all = records.commonIssues ?? [];
     const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
     renderCommonIssues(
       { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
-      issues,
+      orderIssues(issues, issueOrder),
       all.length,
       records.state,
       issuesShown,

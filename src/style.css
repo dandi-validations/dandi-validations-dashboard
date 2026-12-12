@@ -793,15 +793,6 @@ label,
   margin-top: 14px;
 }
 
-.section-intro {
-  max-width: 48rem;
-  margin: 0 auto 16px;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 0.95em;
-  font-weight: 300;
-}
-
 .empty {
   margin: 14px 0 0;
   text-align: center;

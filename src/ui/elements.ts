@@ -39,6 +39,12 @@ export function getElements() {
     overviewView: required<HTMLDivElement>("overview-view"),
     issueFilters: required<HTMLDivElement>("issue-filters"),
     issuesCard: required<HTMLElement>("issues-card"),
+    issueSort: {
+      dandisets: required<HTMLButtonElement>("issue-sort-dandisets-btn"),
+      results: required<HTMLButtonElement>("issue-sort-results-btn"),
+      files: required<HTMLButtonElement>("issue-sort-files-btn"),
+      severity: required<HTMLButtonElement>("issue-sort-severity-btn"),
+    },
     issuesCount: required<HTMLSpanElement>("issues-count"),
     issueSearch: required<HTMLInputElement>("issue-search"),
     issueSeverityFilter: required<HTMLDivElement>("issue-severity-filter"),

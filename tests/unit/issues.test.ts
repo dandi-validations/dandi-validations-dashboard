@@ -3,6 +3,7 @@ import {
   compareIssues,
   issueKey,
   occurrencesOf,
+  orderIssues,
   readCapsuleIssues,
   readCommonIssues,
   validatorsOf,
@@ -123,5 +124,43 @@ describe("issues across the state", () => {
 
   it("lists the validators, sorted, without blanks", () => {
     expect(validatorsOf([...issues, { ...issues[0], validator: "" }])).toEqual(["nwbinspector", "pynwb"]);
+  });
+});
+
+describe("orderIssues", () => {
+  const issue = (
+    name: string,
+    severity: "ERROR" | "WARNING" | "HINT",
+    dandisets: number,
+    results: number,
+    files: number,
+  ) => ({
+    ...readCommonIssues(fixture("common_issues.tsv"))[0],
+    issue: name,
+    severity,
+    dandisets,
+    results,
+    files,
+  });
+  const issues = [
+    issue("a", "WARNING", 3, 10, 9),
+    issue("b", "ERROR", 1, 50, 5),
+    issue("c", "HINT", 3, 20, 30),
+    issue("d", "ERROR", 3, 20, 2),
+  ];
+  const names = (order: Parameters<typeof orderIssues>[1]) => orderIssues(issues, order).map((each) => each.issue);
+
+  it.each([
+    ["dandisets", ["c", "d", "a", "b"]],
+    ["results", ["b", "c", "d", "a"]],
+    ["files", ["c", "a", "b", "d"]],
+    ["severity", ["d", "b", "a", "c"]],
+  ] as const)("orders by %s, ties to the most Dandisets, then the most results, then the name", (order, expected) => {
+    expect(names(order)).toEqual(expected);
+  });
+
+  it("leaves the list it was given as it was", () => {
+    orderIssues(issues, "results");
+    expect(issues.map((each) => each.issue)).toEqual(["a", "b", "c", "d"]);
   });
 });

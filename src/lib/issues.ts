@@ -156,6 +156,24 @@ export function occurrencesOf(issue: IssueIdentity, state: readonly DandisetIssu
   return found.sort((a, b) => b.results - a.results || a.dandisetId.localeCompare(b.dandisetId));
 }
 
+/** The orders the common issues can be listed in. */
+export type IssueOrder = "dandisets" | "results" | "files" | "severity";
+
+const ORDERS: Record<IssueOrder, (a: CommonIssue, b: CommonIssue) => number> = {
+  dandisets: (a, b) => b.dandisets - a.dandisets,
+  results: (a, b) => b.results - a.results,
+  files: (a, b) => b.files - a.files,
+  severity: (a, b) => severityRank(a.severity) - severityRank(b.severity),
+};
+
+/** The issues in an order, ties going to those in the most Dandisets, then with the most results. */
+export function orderIssues(issues: readonly CommonIssue[], order: IssueOrder): CommonIssue[] {
+  return [...issues].sort(
+    (a, b) =>
+      ORDERS[order](a, b) || b.dandisets - a.dandisets || b.results - a.results || a.issue.localeCompare(b.issue),
+  );
+}
+
 /** The validators the issues come from, for the filter. */
 export function validatorsOf(issues: readonly IssueIdentity[]): string[] {
   return [...new Set(issues.map((issue) => issue.validator).filter(Boolean))].sort();
