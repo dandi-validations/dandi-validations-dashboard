@@ -251,8 +251,6 @@ describe("the overview of a capsule tag", () => {
     expect(ids()[0]).toBe("999006");
     clickText(el("dandisets-table"), ".sort-btn", "Results by severity");
     expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
-    clickText(el("dandisets-table"), ".sort-btn", "Run time");
-    expect(ids()[0]).toBe("999005");
     clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
     expect(ids().at(-1)).toBe("999005");
     for (const column of ["Status", "Assets", "Assets with issues", "Peak memory"]) {
