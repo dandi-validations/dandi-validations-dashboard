@@ -273,18 +273,11 @@
         </div>
 
         <!-- Every job of the Validate workflow of every Dandiset repository, as DANDI Compute's Status page
-             shows its queue: from the records' jobs.json, read again every minute while the tab is open. -->
+             shows its queue: from the records' jobs.json, read again every 5 minutes while the tab is open. -->
         <div id="status-view" class="view" hidden>
           <div class="records-bar">
             <span id="jobs-live" class="live-badge" hidden></span>
             <span id="jobs-status" class="records-status" role="status"></span>
-            <button type="button" id="jobs-refresh-btn" class="refresh-btn" title="Read the jobs from GitHub again">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7" />
-                <polyline points="3 3 3 9 9 9" />
-              </svg>
-              <span id="jobs-refresh-label">Refresh</span>
-            </button>
           </div>
 
           <section id="jobs-loading" class="load-card" aria-live="polite" hidden>
@@ -307,10 +300,11 @@
               </p>
               <div class="ControllerContainer" role="group" aria-label="Pick the jobs">
                 <div class="SubControllerContainer">
-                  <span class="radio-label">Queued in the last:</span>
+                  <span class="radio-label">Queued:</span>
                   <div class="radio-toggle" role="group" aria-label="How far back">
-                    <button type="button" id="jobs-day-btn" aria-pressed="false">24 hours</button>
-                    <button type="button" id="jobs-week-btn" aria-pressed="true">7 days</button>
+                    <button type="button" id="jobs-day-btn" aria-pressed="false">Last 24 hours</button>
+                    <button type="button" id="jobs-week-btn" aria-pressed="true">Last 7 days</button>
+                    <button type="button" id="jobs-all-btn" aria-pressed="false">All time</button>
                   </div>
                 </div>
                 <input
@@ -328,9 +322,6 @@
 
             <section class="view-section" aria-labelledby="runtimes-title">
               <h2 id="runtimes-title" class="section-title">Run times</h2>
-              <p class="section-intro">
-                How long each job that ended ran on its runner, not counting its wait for one.
-              </p>
               <div id="runtimes" class="runtimes"></div>
               <p id="runtimes-empty" class="empty" hidden></p>
             </section>
@@ -339,9 +330,6 @@
               <h2 id="jobs-grid-title" class="section-title">
                 Jobs <span id="jobs-count" class="section-count"></span>
               </h2>
-              <p class="section-intro">
-                One square per job, what runs first: hover for its times, click to open its run.
-              </p>
               <div class="ControllerContainer" role="group" aria-label="Filter the jobs">
                 <div id="jobs-state-filter" class="toggle-group" role="group" aria-label="States"></div>
               </div>

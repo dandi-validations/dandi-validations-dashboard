@@ -21,14 +21,12 @@ function elements(): JobsElements {
   const els: JobsElements = {
     live: el("span"),
     status: el("span"),
-    refreshBtn: el("button"),
-    refreshLabel: el("span"),
     loading: el("section"),
     error: el("div"),
     errorMessage: el("p"),
     retryBtn: el("button"),
     content: el("div"),
-    range: { day: el("button"), week: el("button") },
+    range: { day: el("button"), week: el("button"), all: el("button") },
     search: el("input"),
     kpis: el("div"),
     note: el("p"),
@@ -98,13 +96,11 @@ describe("the Status tab", () => {
     view.show();
     expect(els.loading.hidden).toBe(false);
     expect(els.content.hidden).toBe(true);
-    expect(els.refreshLabel.textContent).toBe("Refreshing…");
     await flush();
 
     expect(fetch).toHaveBeenCalledWith(JOBS_URL, { fresh: true });
     expect(els.loading.hidden).toBe(true);
     expect(els.content.hidden).toBe(false);
-    expect(els.refreshLabel.textContent).toBe("Refresh");
     expect(els.live.textContent).toBe("Live");
     expect(els.live.className).toBe("live-badge live");
     expect(els.status.textContent).toBe("6 repositories checked 2 min ago");
@@ -112,8 +108,8 @@ describe("the Status tab", () => {
     expect(tiles(els)).toEqual([
       "Running | 2",
       "Queued | 2",
-      "Succeeded | 21 | 80.8% of ended",
-      "Failed | 4 | 15.4% of ended",
+      "Succeeded | 21",
+      "Failed | 4",
       "Cancelled | 1",
       "Median run time | 6 min 50 s | 90th percentile 2 h 9 min",
     ]);
@@ -124,9 +120,27 @@ describe("the Status tab", () => {
       "Failed",
       "Cancelled",
     ]);
-    expect(runtimeRows[1].querySelector(".runtime-stats")?.textContent).toBe(
-      "4 jobs · median 33 min · 90th percentile 4 h 1 min · longest 5 h 30 min",
-    );
+    // Each row's figures, in the panel beside it, the median and the 90th percentile keyed by their lines.
+    const figures = (row: Element): string[][] =>
+      [...row.querySelectorAll(".runtime-stats dt")].map((term) => [
+        term.textContent ?? "",
+        term.nextElementSibling?.textContent ?? "",
+      ]);
+    expect(figures(runtimeRows[1])).toEqual([
+      ["Jobs", "4"],
+      ["Median", "33 min"],
+      ["90th pct.", "4 h 1 min"],
+      ["Longest", "5 h 30 min"],
+    ]);
+    expect([...runtimeRows[1].querySelectorAll(".runtime-stats .runtime-key")].map((key) => key.className)).toEqual([
+      "runtime-key median",
+      "runtime-key p90",
+    ]);
+    const markers = [...runtimeRows[1].querySelectorAll<HTMLElement>(".runtime-marker")];
+    expect(markers.map((marker) => marker.className)).toEqual(["runtime-marker median", "runtime-marker p90"]);
+    // 33 min falls in the 30 min to 1 h bin, the tenth of fifteen; 4 h 1 min just inside 4 to 5 h, the fourteenth.
+    expect(Number.parseFloat(markers[0].style.left)).toBeCloseTo((100 * (9 + Math.log(33 / 30) / Math.log(2))) / 15, 1);
+    expect(Number.parseFloat(markers[1].style.left)).toBeGreaterThan((100 * 13) / 15);
     expect([...runtimeRows[0].querySelectorAll(".runtime-count")].map((count) => count.textContent)).toEqual(
       SUCCEEDED_COUNTS,
     );
@@ -136,9 +150,6 @@ describe("the Status tab", () => {
     // Every row has an axis of its own, naming each bin's end but the open-ended last's.
     expect(els.runtimes.querySelectorAll(".runtime-axis")).toHaveLength(3);
     expect(runtimeRows[0].querySelectorAll(".runtime-axis span")).toHaveLength(14);
-    expect(els.runtimes.querySelector(".runtime-axis-title")?.textContent).toBe(
-      "Run time on its runner, by where each bin ends",
-    );
     expect(els.runtimesEmpty.hidden).toBe(true);
 
     expect(els.count.textContent).toBe("30 jobs");
@@ -166,7 +177,7 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("keeps the age of the jobs by the second, and reads them again every minute", async () => {
+  it("keeps the age of the jobs by the second, and reads them again every 5 minutes", async () => {
     const els = elements();
     const later = JSON.parse(MOCK_JOBS) as { checked_at: string };
     later.checked_at = "2000-01-02T04:05:30Z";
@@ -180,7 +191,8 @@ describe("the Status tab", () => {
 
     await vi.advanceTimersByTimeAsync(POLL_MS);
     expect(fetch.mock.calls.length).toBe(2);
-    expect(els.status.textContent).toBe("6 repositories checked 41 s ago");
+    // Read 5 minutes and 5 seconds after the jobs that were listed at 4:05:30.
+    expect(els.status.textContent).toBe("6 repositories checked 4 min ago");
     view.hide();
   });
 
@@ -190,17 +202,16 @@ describe("the Status tab", () => {
     const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     await flush();
-    els.refreshBtn.click();
-    await flush();
+    await vi.advanceTimersByTimeAsync(POLL_MS);
     expect(fetch.mock.calls.length).toBe(2);
     expect(els.content.hidden).toBe(false);
     expect(cells(els)).toHaveLength(30);
-    expect(els.status.textContent).toBe("6 repositories checked 2 min ago · refresh failed");
+    expect(els.status.textContent).toBe("6 repositories checked 7 min ago · refresh failed");
     expect(els.status.classList.contains("err")).toBe(true);
     expect(els.status.title).toMatch(/\. GitHub could not be reached\.$/);
 
     // Past the time the Watch jobs workflow should have listed the jobs again.
-    vi.setSystemTime(NOW + 25 * 60_000);
+    vi.setSystemTime(NOW + 3 * 3600_000);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(els.live.textContent).toBe("Stale");
     expect(els.live.className).toBe("live-badge stale");
@@ -260,6 +271,9 @@ describe("the Status tab", () => {
     expect(els.range.day.getAttribute("aria-pressed")).toBe("true");
     expect(els.range.week.getAttribute("aria-pressed")).toBe("false");
     expect(els.count.textContent).toBe("26 jobs");
+    els.range.all.click();
+    expect(els.range.all.getAttribute("aria-pressed")).toBe("true");
+    expect(els.count.textContent).toBe("30 jobs");
     els.range.week.click();
     expect(els.count.textContent).toBe("30 jobs");
 
@@ -277,7 +291,7 @@ describe("the Status tab", () => {
     expect(succeeded.getAttribute("aria-pressed")).toBe("false");
     expect(els.count.textContent).toBe("9 jobs");
     // The totals and the run times are of every job, whichever the grid shows.
-    expect(tiles(els)[2]).toBe("Succeeded | 21 | 80.8% of ended");
+    expect(tiles(els)[2]).toBe("Succeeded | 21");
     for (const chip of els.stateFilter.querySelectorAll<HTMLButtonElement>(".chip")) {
       if (chip !== succeeded) chip.click();
     }
@@ -310,6 +324,11 @@ describe("the Status tab", () => {
     expect(els.note.textContent).toBe(
       "The runs of 2 repositories could not be listed at the last check, so they show what was found before: 999003, 999004.",
     );
+    // A job queued before the week shows over all time.
+    els.range.all.click();
+    expect(cells(els)).toHaveLength(2);
+    expect(els.runtimesEmpty.hidden).toBe(true);
+    els.range.week.click();
     els.stateFilter.querySelector<HTMLButtonElement>(".chip:nth-child(2)")?.click();
     expect(els.empty.textContent).toBe("No job matches.");
 
@@ -362,12 +381,13 @@ describe("the Status tab", () => {
     const fetch = vi.fn<FetchText>(() => new Promise<string>((done) => (resolve = done)));
     const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
-    els.refreshBtn.click();
     els.retryBtn.click();
+    document.dispatchEvent(new Event("visibilitychange"));
     expect(fetch).toHaveBeenCalledTimes(1);
     resolve(MOCK_JOBS);
     await flush();
-    expect(els.refreshBtn.disabled).toBe(false);
+    els.retryBtn.click();
+    expect(fetch).toHaveBeenCalledTimes(2);
     view.hide();
   });
 
@@ -399,7 +419,8 @@ describe("the Status tab", () => {
     view.show();
     await flush();
     vi.setSystemTime(NOW + 60_000);
-    cells(els)[0].dispatchEvent(new Event("focus"));
+    const [first, second] = cells(els);
+    first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001, run 5");
     expect([...tip.querySelectorAll(".tooltip-row")].map((row) => row.textContent)).toEqual([
       "Running",
@@ -408,6 +429,26 @@ describe("the Status tab", () => {
       "24 min 56 srunning so far",
     ]);
     expect(tip.querySelector(".tooltip-note")?.textContent).toBe("Opens the run on GitHub");
+    first.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(tip.hidden).toBe(true);
+
+    // One tooltip for every square: it follows the pointer from square to square, and hides off them.
+    const pointer = (type: string, target: Element, related: Element | null): void => {
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, relatedTarget: related, clientX: 10, clientY: 10 }));
+    };
+    pointer("pointerover", first, null);
+    expect(tip.hidden).toBe(false);
+    pointer("pointermove", first, null);
+    pointer("pointerout", first, second);
+    pointer("pointerover", second, first);
+    expect(tip.hidden).toBe(false);
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999002, run 5");
+    pointer("pointerout", second, els.grid);
+    expect(tip.hidden).toBe(true);
+    pointer("pointerover", els.grid, second);
+    pointer("pointermove", els.grid, null);
+    els.grid.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(tip.hidden).toBe(true);
     view.hide();
   });
 });

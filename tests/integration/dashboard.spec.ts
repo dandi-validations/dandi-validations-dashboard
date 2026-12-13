@@ -143,6 +143,8 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#jobs-kpis .stat-value")).toHaveText(["2", "2", "21", "4", "1", "6 min 50 s"]);
     await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Succeeded", "Failed", "Cancelled"]);
     await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
+    await expect(page.locator("#runtimes .runtime-marker.median")).toHaveCount(3);
+    await expect(page.locator("#status-view button", { hasText: "Refresh" })).toHaveCount(0);
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(30);
     await expect(page.locator("#jobs-grid .job-cell").first()).toHaveClass("job-cell job-running");
 
@@ -155,6 +157,9 @@ test.describe("the dashboard", () => {
 
     await page.locator("#jobs-day-btn").click();
     await expect(page.locator("#jobs-count")).toHaveText("26 jobs");
+    await page.locator("#jobs-all-btn").click();
+    await expect(page.locator("#jobs-count")).toHaveText("30 jobs");
+    await page.locator("#jobs-day-btn").click();
     await page.locator("#jobs-search").fill("999005");
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
     await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Failed"]);

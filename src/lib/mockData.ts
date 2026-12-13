@@ -522,7 +522,6 @@ function jobsJson(): string {
   jobs.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.dandiset_id.localeCompare(a.dandiset_id));
   return JSON.stringify({
     checked_at: iso(MOCK_NOW - 126_000),
-    window_days: 7,
     organization: "dandi-validations",
     workflow: "validate.yml",
     repositories: 6,

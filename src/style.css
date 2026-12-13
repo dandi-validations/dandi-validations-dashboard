@@ -1148,32 +1148,67 @@ label,
 
 /* The distribution of run times: a row of columns per state a job ended in, over the same bins, so
    their shapes compare. Each row is drawn to its own scale, every column labelled with its count,
-   over an axis of its own that names where each bin ends. */
+   over an axis of its own that names where each bin ends, beside a panel of its figures. The median
+   and the 90th percentile are lines across the columns, keyed by the same lines in the panel. */
 .runtimes {
-  max-width: 56rem;
+  max-width: 60rem;
   margin: 0 auto;
 }
-.runtime-row + .runtime-row {
-  margin-top: 14px;
+.runtime-row {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 18px;
 }
-.runtime-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 2px 14px;
-  margin-bottom: 2px;
-  font-size: 0.88em;
+.runtime-row + .runtime-row {
+  margin-top: 16px;
 }
 .runtime-name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
   font-weight: 600;
 }
 .runtime-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+}
+.runtime-stats dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-text-secondary);
+}
+.runtime-stats dd {
+  margin: 0;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.runtime-key {
+  width: 14px;
+  border-top: 2px dashed var(--color-text);
+}
+.runtime-key.p90 {
+  border-top-style: dotted;
+  border-top-color: var(--color-text-secondary);
+}
+.runtime-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--color-text);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+.runtime-marker.p90 {
+  border-left-style: dotted;
+  border-left-color: var(--color-text-secondary);
 }
 .runtime-plot,
 .runtime-axis {
@@ -1182,6 +1217,7 @@ label,
   gap: 2px;
 }
 .runtime-plot {
+  position: relative;
   height: 92px;
   border-bottom: 1px solid var(--color-text-secondary);
 }
@@ -1235,12 +1271,6 @@ label,
   width: 1px;
   height: 4px;
   background: var(--color-text-secondary);
-}
-.runtime-axis-title {
-  margin: 8px 0 0;
-  color: var(--color-text-secondary);
-  font-size: 0.8rem;
-  text-align: center;
 }
 
 /* A rule under the tag picker: everything below it is about the tag picked. */
@@ -2007,6 +2037,15 @@ details[open] > .issue-summary::before {
   }
   .search-input {
     width: 100%;
+  }
+  /* A row's figures over its columns, two to a line. */
+  .runtime-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .runtime-stats {
+    grid-template-columns: repeat(2, auto 1fr);
+    margin-top: 4px;
   }
   /* Every other bin edge's label, where there is no room for them all; every tick stays. */
   .runtime-axis span:nth-child(even) {

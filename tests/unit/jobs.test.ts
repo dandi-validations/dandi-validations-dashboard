@@ -83,14 +83,12 @@ describe("parseJobs", () => {
     const snapshot = parseJobs(
       JSON.stringify({
         checked_at: "2026-12-13T19:58:00Z",
-        window_days: 7,
         repositories: 713,
         unchecked: ["000123", 5],
         jobs: [RAW_JOB],
       }),
     );
     expect(snapshot.checkedAt).toEqual(at("2026-12-13T19:58:00Z"));
-    expect(snapshot.windowDays).toBe(7);
     expect(snapshot.repositories).toBe(713);
     expect(snapshot.unchecked).toEqual(["000123"]);
     expect(snapshot.jobs).toEqual([
@@ -125,7 +123,6 @@ describe("parseJobs", () => {
         ],
       }),
     );
-    expect(snapshot.windowDays).toBe(7);
     expect(snapshot.repositories).toBe(0);
     expect(snapshot.unchecked).toEqual([]);
     expect(snapshot.jobs).toHaveLength(1);
@@ -273,8 +270,8 @@ describe("the distribution of run times", () => {
 });
 
 describe("isStale", () => {
-  it("is stale once the jobs were checked more than 20 minutes ago", () => {
-    const snapshot = { checkedAt: at("2026-12-13T19:40:00Z"), windowDays: 7, repositories: 1, unchecked: [], jobs: [] };
+  it("is stale once the jobs were checked more than 2 hours ago", () => {
+    const snapshot = { checkedAt: at("2026-12-13T18:00:00Z"), repositories: 1, unchecked: [], jobs: [] };
     expect(isStale(snapshot, NOW)).toBe(false);
     expect(isStale(snapshot, at("2026-12-13T20:00:01Z"))).toBe(true);
   });

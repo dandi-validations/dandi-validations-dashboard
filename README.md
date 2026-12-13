@@ -31,22 +31,22 @@ The tabs, as on DANDI Compute's page:
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
-- **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository over the last 7 days, each on its own GitHub Actions runner, as a grid of squares, running, queued, succeeded, failed or cancelled, with the distribution of their run times.
-  It reads the jobs again every minute while it is open; each square gives its job's times on hover and opens its run on GitHub.
+- **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, as a grid of squares, running, queued, succeeded, failed or cancelled, with the distribution of their run times.
+  It reads the jobs again every 5 minutes while it is open; each square gives its job's times on hover and opens its run on GitHub.
 
 Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.
 
 ## Where the data comes from
 
 Nothing is built in: the page reads the public records from GitHub in the browser each time it loads, so it is as current as the records themselves, which the [**Collect records**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/collect_records.yml) workflow refreshes every 6 hours.
-The jobs are too many repositories for a browser to ask GitHub about without a token, so the [**Watch jobs**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml) workflow lists them every 5 minutes into one file, which GitHub serves at most 5 minutes old.
+The jobs are too many repositories for a browser to ask GitHub about without a token, so the [**Watch jobs**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml) workflow lists every one there has been into one file every hour.
 
 | What                                      | Where                                                                                                                                                                       |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | One row per capsule tag                   | `summary.tsv` on the `summary` branch of [dandi-validations-records](https://github.com/dandi-validations/dandi-validations-records)                                        |
 | A tag's capsules, issues and their counts | `capsules.tsv`, `common_issues.tsv` and `capsule_issues.jsonl` on that tag's branch of the records                                                                          |
 | A capsule's results                       | `derivatives/validation.jsonl` on the tag's branch of the Dandiset's own repository, e.g. [000008](https://github.com/dandi-validations/000008)                             |
-| Every job of the last 7 days              | `jobs.json` on the `jobs` branch of the records, described in their [`docs/jobs.md`](https://github.com/dandi-validations/dandi-validations-records/blob/main/docs/jobs.md) |
+| Every job there has been                  | `jobs.json` on the `jobs` branch of the records, described in their [`docs/jobs.md`](https://github.com/dandi-validations/dandi-validations-records/blob/main/docs/jobs.md) |
 
 Issues are grouped the way the records' [`code/common_issues.py`](https://github.com/dandi-validations/dandi-validations-records/blob/main/code/common_issues.py) groups them (see `issueName` in `src/lib/results.ts`), so an issue in one Dandiset's results is the same issue as in the common issues.
 

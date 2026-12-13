@@ -104,8 +104,6 @@ export function getElements() {
     jobs: {
       live: required<HTMLSpanElement>("jobs-live"),
       status: required<HTMLSpanElement>("jobs-status"),
-      refreshBtn: required<HTMLButtonElement>("jobs-refresh-btn"),
-      refreshLabel: required<HTMLSpanElement>("jobs-refresh-label"),
       loading: required<HTMLElement>("jobs-loading"),
       error: required<HTMLDivElement>("jobs-error"),
       errorMessage: required<HTMLParagraphElement>("jobs-error-message"),
@@ -114,6 +112,7 @@ export function getElements() {
       range: {
         day: required<HTMLButtonElement>("jobs-day-btn"),
         week: required<HTMLButtonElement>("jobs-week-btn"),
+        all: required<HTMLButtonElement>("jobs-all-btn"),
       },
       search: required<HTMLInputElement>("jobs-search"),
       kpis: required<HTMLDivElement>("jobs-kpis"),

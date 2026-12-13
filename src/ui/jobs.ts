@@ -1,6 +1,6 @@
 // The Status tab: every job of the Validate workflow of every Dandiset repository, as DANDI Compute's
 // Status page shows its queue, each a square of a grid. The jobs are read from the records'
-// jobs.json, which their Watch jobs workflow replaces every few minutes, and read again every minute
+// jobs.json, which their Watch jobs workflow replaces every hour, and read again every 5 minutes
 // while the tab is open.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
@@ -10,6 +10,7 @@ import {
   JOB_STATE_LABELS,
   RUNTIME_BINS,
   countStates,
+  runtimePosition,
   elapsed,
   inWindow,
   isStale,
@@ -32,20 +33,18 @@ import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
 import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 
-/** How often the open tab reads the jobs again. GitHub's own copy is at most five minutes old. */
-export const POLL_MS = 60_000;
+/** How often the open tab reads the jobs again, which GitHub keeps a copy of for five minutes. */
+export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 /** The tallest bar of a distribution, in pixels: every other bar of its row is drawn to its scale. */
 const BAR_HEIGHT = 72;
 
-export type JobsRange = "day" | "week";
-const RANGE_HOURS: Record<JobsRange, number> = { day: 24, week: 24 * 7 };
+export type JobsRange = "day" | "week" | "all";
+const RANGE_HOURS: Record<JobsRange, number> = { day: 24, week: 24 * 7, all: Infinity };
 
 export interface JobsElements {
   live: HTMLSpanElement;
   status: HTMLSpanElement;
-  refreshBtn: HTMLButtonElement;
-  refreshLabel: HTMLSpanElement;
   loading: HTMLElement;
   error: HTMLDivElement;
   errorMessage: HTMLParagraphElement;
@@ -111,8 +110,8 @@ function describeFailure(error: unknown): string {
 }
 
 /** A tile of the totals, keyed by its state's color. */
-function stateTile(state: JobState, value: number, sub?: string): HTMLElement {
-  const tile = statTile(JOB_STATE_LABELS[state], formatCount(value), sub);
+function stateTile(state: JobState, value: number): HTMLElement {
+  const tile = statTile(JOB_STATE_LABELS[state], formatCount(value));
   tile.querySelector(".stat-label")?.prepend(swatch(jobStateClass(state)));
   tile.title = JOB_STATE_DESCRIPTIONS[state];
   return tile;
@@ -153,8 +152,8 @@ export function createJobsView(
     els.live.className = `live-badge ${stale ? "stale" : "live"}`;
     els.live.textContent = stale ? "Stale" : "Live";
     els.live.title = stale
-      ? "The jobs were last listed more than 20 minutes ago: the Watch jobs workflow may have fallen behind."
-      : "The Watch jobs workflow lists the jobs every 5 minutes, and this page reads them every minute.";
+      ? "The jobs were last listed more than 2 hours ago: the Watch jobs workflow may have fallen behind."
+      : "The Watch jobs workflow lists the jobs every hour, and this page reads them every 5 minutes.";
     const age = formatAge((at.getTime() - snapshot.checkedAt.getTime()) / 1000);
     const repositories = plural(snapshot.repositories, "repository", "repositories");
     els.status.textContent = `${repositories} checked ${age}${failure === null ? "" : " · refresh failed"}`;
@@ -172,17 +171,14 @@ export function createJobsView(
 
   function renderKpis(jobs: readonly Job[], counts: JobStateCounts): void {
     clear(els.kpis);
-    const ended = counts.succeeded + counts.failed + counts.cancelled;
-    const share = (value: number): string | undefined =>
-      ended > 0 ? `${formatPercent(value, ended)} of ended` : undefined;
     const times = endedRunTimes(jobs);
     const median = quantile(times, 0.5);
     const p90 = quantile(times, 0.9);
     els.kpis.append(
       stateTile("running", counts.running),
       stateTile("queued", counts.queued),
-      stateTile("succeeded", counts.succeeded, share(counts.succeeded)),
-      stateTile("failed", counts.failed, share(counts.failed)),
+      stateTile("succeeded", counts.succeeded),
+      stateTile("failed", counts.failed),
       stateTile("cancelled", counts.cancelled),
       statTile(
         "Median run time",
@@ -232,14 +228,34 @@ export function createJobsView(
       }
       plot.append(column);
     });
-    const stats = `${plural(distribution.jobs, "job")} · median ${formatDuration(distribution.median)} · 90th percentile ${formatDuration(distribution.p90)} · longest ${formatDuration(distribution.longest)}`;
-    return el(
+    // The median and the 90th percentile drawn where they fall, each keyed by its line in the panel.
+    for (const [mark, value] of [
+      ["median", distribution.median],
+      ["p90", distribution.p90],
+    ] as const) {
+      const line = el("span", `runtime-marker ${mark}`);
+      line.style.left = `${(100 * runtimePosition(value)).toFixed(2)}%`;
+      line.setAttribute("aria-hidden", "true");
+      plot.append(line);
+    }
+    const stat = (term: string, value: string, mark?: string): HTMLElement[] => [
+      el("dt", null, mark ? el("span", `runtime-key ${mark}`) : null, term),
+      el("dd", null, value),
+    ];
+    const panel = el(
       "div",
-      "runtime-row",
-      el("div", "runtime-head", el("span", "runtime-name", swatch(cls), label), el("span", "runtime-stats", stats)),
-      plot,
-      runtimeAxis(),
+      "runtime-panel",
+      el("div", "runtime-name", swatch(cls), label),
+      el(
+        "dl",
+        "runtime-stats",
+        ...stat("Jobs", formatCount(distribution.jobs)),
+        ...stat("Median", formatDuration(distribution.median), "median"),
+        ...stat("90th pct.", formatDuration(distribution.p90), "p90"),
+        ...stat("Longest", formatDuration(distribution.longest)),
+      ),
     );
+    return el("div", "runtime-row", panel, el("div", "runtime-chart", plot, runtimeAxis()));
   }
 
   function renderRuntimes(jobs: readonly Job[]): void {
@@ -248,10 +264,7 @@ export function createJobsView(
     els.runtimesEmpty.hidden = distributions.length > 0;
     els.runtimesEmpty.textContent = "No job has ended in this time.";
     if (distributions.length === 0) return;
-    els.runtimes.append(
-      ...distributions.map(runtimeRow),
-      el("p", "runtime-axis-title", "Run time on its runner, by where each bin ends"),
-    );
+    els.runtimes.append(...distributions.map(runtimeRow));
   }
 
   // -------------------------------------------------------------------------------------------
@@ -276,6 +289,17 @@ export function createJobsView(
     els.stateFilter.append(button);
   }
 
+  /** The job of each square, for the one tooltip the grid's squares share. */
+  let cellJobs = new WeakMap<Element, Job>();
+  tooltip.delegate(
+    els.grid,
+    (target) => target.closest<HTMLElement>(".job-cell"),
+    (cell): TooltipContent => {
+      const job = cellJobs.get(cell) as Job;
+      return { title: jobName(job), rows: describeJob(job, now()), note: "Opens the run on GitHub" };
+    },
+  );
+
   /** A job as a square in its state's color and mark, opening its run on GitHub. */
   function cellOf(job: Job): HTMLAnchorElement {
     const cell = externalLink(
@@ -288,11 +312,7 @@ export function createJobsView(
       .join(", ");
     cell.setAttribute("aria-label", `${jobName(job)}: ${said}`);
     cell.setAttribute("role", "listitem");
-    tooltip.bind(cell, (): TooltipContent => ({
-      title: jobName(job),
-      rows: describeJob(job, now()),
-      note: "Opens the run on GitHub",
-    }));
+    cellJobs.set(cell, job);
     return cell;
   }
 
@@ -303,6 +323,7 @@ export function createJobsView(
     }
     const shown = orderJobs(jobs.filter((job) => shownStates.has(job.state)));
     els.count.textContent = plural(shown.length, "job");
+    cellJobs = new WeakMap();
     els.grid.replaceChildren(...shown.map(cellOf));
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = jobs.length === 0 ? "No job was queued in this time." : "No job matches.";
@@ -342,8 +363,6 @@ export function createJobsView(
   async function read(): Promise<void> {
     if (reading) return;
     reading = true;
-    els.refreshBtn.disabled = true;
-    els.refreshLabel.textContent = "Refreshing…";
     if (snapshot === null) showState("loading");
     try {
       // GitHub's servers keep a copy for five minutes; the browser's own is asked to revalidate.
@@ -360,8 +379,6 @@ export function createJobsView(
       renderBar(now());
     } finally {
       reading = false;
-      els.refreshBtn.disabled = false;
-      els.refreshLabel.textContent = "Refresh";
     }
   }
 
@@ -386,7 +403,6 @@ export function createJobsView(
     query = els.search.value;
     draw();
   });
-  els.refreshBtn.addEventListener("click", () => void read());
   els.retryBtn.addEventListener("click", () => void read());
   // A tab brought back to the front reads the jobs at once, rather than at its next minute.
   win.document.addEventListener("visibilitychange", () => {

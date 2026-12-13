@@ -17,6 +17,15 @@ export interface TooltipContent {
 
 export interface Tooltip {
   bind(target: HTMLElement, content: () => TooltipContent): void;
+  /**
+   * Binds every element of a container that `find` picks out of what the pointer or focus is on, with one
+   * set of listeners on the container rather than one on each: for a container of thousands of marks.
+   */
+  delegate(
+    container: HTMLElement,
+    find: (target: Element) => HTMLElement | null,
+    content: (mark: HTMLElement) => TooltipContent,
+  ): void;
   hide(): void;
 }
 
@@ -69,9 +78,38 @@ export function createTooltip(tooltip: HTMLDivElement): Tooltip {
     target.addEventListener("blur", hide);
   }
 
+  function delegate(
+    container: HTMLElement,
+    find: (target: Element) => HTMLElement | null,
+    content: (mark: HTMLElement) => TooltipContent,
+  ): void {
+    const markOf = (event: Event): HTMLElement | null => (event.target instanceof Element ? find(event.target) : null);
+    container.addEventListener("pointerover", (event) => {
+      const mark = markOf(event);
+      if (!mark) return;
+      fill(content(mark));
+      place(event.clientX, event.clientY);
+    });
+    container.addEventListener("pointermove", (event) => {
+      if (markOf(event)) place(event.clientX, event.clientY);
+    });
+    container.addEventListener("pointerout", (event) => {
+      const next = event.relatedTarget instanceof Element ? find(event.relatedTarget) : null;
+      if (next === null) hide();
+    });
+    container.addEventListener("focusin", (event) => {
+      const mark = markOf(event);
+      if (!mark) return;
+      fill(content(mark));
+      const rect = mark.getBoundingClientRect();
+      place(rect.left + rect.width / 2, rect.bottom);
+    });
+    container.addEventListener("focusout", hide);
+  }
+
   window.addEventListener("scroll", hide, { passive: true });
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hide();
   });
-  return { bind, hide };
+  return { bind, delegate, hide };
 }

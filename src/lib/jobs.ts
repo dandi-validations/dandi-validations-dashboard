@@ -1,6 +1,7 @@
 // The jobs of the Validate workflow of every Dandiset repository, as the records' `jobs.json` lists
 // them: each repository runs its own job on its own GitHub Actions runner, and the records' Watch
-// jobs workflow gathers them all into that one file every few minutes (see docs/jobs.md there).
+// jobs workflow gathers every one there has been into that one file every hour (see docs/jobs.md
+// there).
 
 /** A job's state, in the order a job goes through them and the page lists them. */
 export const JOB_STATES = ["running", "queued", "succeeded", "failed", "cancelled"] as const;
@@ -48,8 +49,6 @@ export interface Job {
 export interface JobsSnapshot {
   /** When the Watch jobs workflow listed the repositories. */
   checkedAt: Date;
-  /** How far back the jobs go, by when they were queued. */
-  windowDays: number;
   /** How many Dandiset repositories there are. */
   repositories: number;
   /** The repositories whose runs could not be listed at the last check. */
@@ -128,7 +127,6 @@ export function parseJobs(source: string): JobsSnapshot {
   if (checkedAt === null) throw new JobsError("The list of jobs does not say when it was made.");
   return {
     checkedAt,
-    windowDays: count(data.window_days) ?? 7,
     repositories: count(data.repositories) ?? 0,
     unchecked: Array.isArray(data.unchecked) ? data.unchecked.filter((each) => typeof each === "string") : [],
     jobs: data.jobs.flatMap((each) => readJob(each) ?? []),
@@ -236,6 +234,22 @@ export function binOf(runtime: number): number {
   return RUNTIME_BINS.findIndex((bin) => runtime < bin.upTo);
 }
 
+/** A job's time limit: the open-ended last bin is drawn as ending there. */
+const JOB_LIMIT = 6 * HOUR;
+
+/**
+ * Where a run time falls along the bins, from 0 at the start of the first to 1 at the end of the
+ * last: the bin it is in, and how far into that bin on a logarithmic scale (the first bin, from
+ * nothing, on a linear one).
+ */
+export function runtimePosition(runtime: number): number {
+  const index = binOf(runtime);
+  const lower = index === 0 ? 0 : RUNTIME_BINS[index - 1].upTo;
+  const upper = Math.min(RUNTIME_BINS[index].upTo, JOB_LIMIT);
+  const within = index === 0 ? runtime / upper : Math.log(runtime / lower) / Math.log(upper / lower);
+  return (index + Math.min(1, Math.max(0, within))) / RUNTIME_BINS.length;
+}
+
 /** The value below which a share `q` of some sorted values falls, interpolated between them. */
 export function quantile(sorted: readonly number[], q: number): number | null {
   if (sorted.length === 0) return null;
@@ -283,8 +297,8 @@ export function endedRunTimes(jobs: readonly Job[]): number[] {
     .sort((a, b) => a - b);
 }
 
-/** A list of jobs older than this is no longer live: the Watch jobs workflow runs every 5 minutes. */
-export const STALE_AFTER_SECONDS = 20 * MINUTE;
+/** A list of jobs older than this is no longer live: the Watch jobs workflow runs every hour. */
+export const STALE_AFTER_SECONDS = 2 * HOUR;
 
 export function isStale(snapshot: JobsSnapshot, now: Date): boolean {
   return seconds(snapshot.checkedAt, now) > STALE_AFTER_SECONDS;
