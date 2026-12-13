@@ -9,6 +9,7 @@
   <p align="center">
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml/badge.svg" alt="Chromatic (Storybook)"></a>
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml/badge.svg" alt="Chromatic (Playwright)"></a>
+    <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml/badge.svg" alt="Daily link checker"></a>
   </p>
 </p>
 
@@ -67,9 +68,3 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a browser already on the machine instead
 `?test&mock_data` runs the page on made-up records with no request to GitHub; [`docs/README.md`](docs/README.md) lists every such injection.
 
 Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pull request gets a preview under `pr-preview/`.
-
-## License
-
-The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
-Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
-[`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.

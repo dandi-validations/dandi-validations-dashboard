@@ -29,3 +29,11 @@ path = "src/assets/neurosift-icon.png"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Neurosift contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# The Contributor Covenant, version 1.4, as CodyCBakerPhD/historia adopted it. Its README released its
+# text under CC BY 4.0.
+[[annotations]]
+path = ".github/CODE_OF_CONDUCT.md"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Contributor Covenant contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
