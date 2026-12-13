@@ -19,7 +19,7 @@ import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
-import { breakableTag, renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
+import { renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
 import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
@@ -56,7 +56,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let issueOrder: IssueOrder = "dandisets";
   let issuesAscending = false;
   let dandisetQuery = "";
-  /** Whether a phone shows every tag, or only the one picked (a wider screen always shows them all). */
+  /** Whether every tag of the summary is shown, or only the versions of the one picked. */
   let tagsExpanded = false;
   /** The tag the issue filters were last set up for: a refresh of the same tag keeps them. */
   let controlsTag: string | null = null;
@@ -197,21 +197,26 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   function renderTagsBar(): void {
     els.tagsCard.classList.toggle("collapsed", !tagsExpanded);
     els.tagsToggle.setAttribute("aria-expanded", String(tagsExpanded));
-    els.tagsToggle.textContent = tagsExpanded
+    els.tagsToggleLabel.textContent = tagsExpanded
       ? "Hide the capsule tags"
       : `Show all ${plural(summary.length, "capsule tag")}`;
-    els.tagsPicked.replaceChildren(...(shownTag === null ? [] : breakableTag(shownTag)));
   }
-  els.tagsToggle.addEventListener("click", () => {
+  function toggleTags(): void {
     tagsExpanded = !tagsExpanded;
     renderTagsBar();
+  }
+  els.tagsToggle.addEventListener("click", toggleTags);
+  // The whole box unfolds the tags as its button does; the link to the tag's records is its own.
+  els.tagPicker.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a, button")) return;
+    toggleTags();
   });
 
   function renderTag(tag: string, loaded: TagRecords): void {
     records = loaded;
     shownTag = tag;
     if (tag !== controlsTag) {
-      // A tag just picked folds the list back up on a phone, and starts its issues unfiltered.
+      // A tag just picked folds the list back up, and starts its issues unfiltered.
       tagsExpanded = false;
       issueControls.reset();
       issuesShown = ISSUES_SHOWN;

@@ -76,6 +76,7 @@ test.describe("the dashboard", () => {
 
   test("switches capsule tag from a row of the tags, keeping the tab", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
+    await page.locator("#tags-toggle").click();
     await page.locator("#tags-table tbody tr").nth(1).locator("td").nth(1).click();
     await expect(page).toHaveURL(/[?&]tag=d0\.0\.1/);
     await expect(page).toHaveURL(/[?&]view=grid/);
@@ -84,25 +85,30 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(2);
   });
 
-  test("folds the capsule tags to the one picked on a phone, and shows them all on a wider screen", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/?test&mock_data");
-    await expect(page.locator("#tags-picked")).toHaveText(/^d0\.0\.2/);
-    await expect(page.locator("#tags-table")).toBeHidden();
-    await expect(page.locator("#dandisets-card")).toBeVisible();
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ]) {
+    test(`folds the capsule tags behind the picked tag's versions, which unfold them (${width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/?test&mock_data");
+      await expect(page.locator("#tag-versions > li")).toHaveCount(7);
+      await expect(page.locator("#tag-records-link")).toHaveText(/^d0\.0\.2/);
+      await expect(page.locator("#tags-table")).toBeHidden();
+      await expect(page.locator("#dandisets-card")).toBeVisible();
 
-    await page.locator("#tags-toggle").click();
-    await expect(page.locator("#tags-table")).toBeVisible();
-    await page.locator("#tags-table tbody tr").nth(1).locator("td").nth(1).click();
-    await expect(page.locator("#tags-picked")).toHaveText(/^d0\.0\.1/);
-    await expect(page.locator("#tags-table")).toBeHidden();
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(page.locator("#tags-table")).toBeVisible();
-    await expect(page.locator("#tags-toggle")).toBeHidden();
-  });
+      await page.locator("#tag-versions > li").first().click();
+      await expect(page.locator("#tags-table")).toBeVisible();
+      await page.locator("#tags-toggle").click();
+      await expect(page.locator("#tags-table")).toBeHidden();
+      await page.locator("#tags-toggle").click();
+      await page.locator("#tags-table tbody tr").nth(1).locator("td").nth(1).click();
+      await expect(page.locator("#tag-records-link")).toHaveText(/^d0\.0\.1/);
+      await expect(page.locator("#tags-table")).toBeHidden();
+    });
+  }
 
   test("reads the records again from Refresh, keeping the view", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");

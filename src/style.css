@@ -586,39 +586,13 @@ label,
   margin-top: 22px;
 }
 
-.settings-btn {
-  display: flex;
-  align-items: center;
-  padding: 4px 7px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text-secondary);
-  transition:
-    color 0.15s,
-    border-color 0.15s;
-}
-.settings-btn:hover {
-  color: var(--color-accent-strong);
-  border-color: var(--color-accent);
-  text-decoration: none;
-}
-.settings-btn svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Each version as a small stat tile, so the tag's versions read like the totals row below them. */
 .version-chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   row-gap: 12px;
-  margin: 0 auto 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1046,7 +1020,7 @@ label,
 
 /* A rule under the tag picker: everything below it is about the tag picked. */
 .tag-selector {
-  margin-top: 24px;
+  margin-top: 14px;
   padding-bottom: 28px;
   border-bottom: 2px solid var(--color-border);
 }
@@ -1054,20 +1028,79 @@ label,
   cursor: pointer;
 }
 
-/* The fold a phone shows in place of the table: the tag picked, and a button for the rest. */
-.tags-bar {
-  display: none;
+/* The tag picked, by its versions, as a select box: a click anywhere in it unfolds every tag. */
+.tag-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 16px clamp(8px, 2vw, 20px) 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
-.tag-details {
+.tag-picker:hover,
+.tag-selector:not(.collapsed) .tag-picker {
+  border-color: var(--color-accent);
+}
+.tag-selector:not(.collapsed) .tag-picker {
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+.tag-picker-foot {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px 14px;
-  margin-top: 12px;
+  gap: 6px 16px;
+  max-width: 100%;
 }
-.tag-details .version-chips {
-  margin: 0;
+.tag-records-link {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  text-align: center;
+}
+.tag-records-link:hover {
+  color: var(--color-accent-strong);
+}
+/* A tag that spells out no versions is the picker's only text, at full size. */
+.version-chips[hidden] + .tag-picker-foot .tag-records-link {
+  color: var(--color-text);
+  font-size: 0.95em;
+}
+.tags-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 10px;
+  font-size: 0.78em;
+}
+.tags-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.tags-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.tags-panel {
+  margin-top: 26px;
+}
+.tag-selector.collapsed .tags-panel {
+  display: none;
 }
 
 .tags-table th,
@@ -1694,39 +1727,6 @@ details[open] > .issue-summary::before {
     font-size: 0.78em;
     letter-spacing: 0.02em;
     text-align: center;
-  }
-}
-
-/* On a phone the tags fold away to the one picked, which every tab below is about. */
-@media (max-width: 760px) {
-  .tags-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: baseline;
-    gap: 6px 10px;
-    margin-bottom: 12px;
-    text-align: center;
-  }
-  .tags-bar-label {
-    color: var(--color-text-secondary);
-    font-size: 0.75em;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-  }
-  .tags-picked {
-    font-size: 0.82em;
-  }
-  .tag-selector.collapsed .section-title,
-  .tag-selector.collapsed .tags-panel {
-    display: none;
-  }
-  .tag-selector.collapsed {
-    padding-bottom: 6px;
-  }
-  .tag-selector.collapsed .tags-bar {
-    margin-bottom: 10px;
   }
 }
 

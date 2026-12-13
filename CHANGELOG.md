@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+#### 🚀 Enhancement
+
+- Made the capsule tag's tool versions the picker at the top of the page, with the tag itself a small link to its records ([#4](https://github.com/dandi-validations/dandi-validations-dashboard/pull/4))
+
 ## 0.1.0
 
 #### 🚀 Enhancement

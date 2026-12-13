@@ -80,14 +80,19 @@ describe("links followed in place", () => {
 });
 
 describe("the tag bar and tiles", () => {
-  it("spells out a tag's versions, and none for one that spells none", () => {
+  it("spells out a tag's versions over the tag, and only the tag for one that spells none", () => {
     const versions = el("ul");
     const link = el("a");
     renderTagDetails(versions, link, REAL_TAG);
     expect(versions.children.length).toBe(7);
+    expect(versions.hidden).toBe(false);
     expect(link.href).toContain(`/tree/${REAL_TAG}`);
+    expect(link.textContent).toBe(REAL_TAG);
+    expect(link.querySelector("svg.link-icon")).not.toBe(null);
     renderTagDetails(versions, link, "legacy");
     expect(versions.children.length).toBe(0);
+    expect(versions.hidden).toBe(true);
+    expect(link.textContent).toBe("legacy");
   });
 
   it("counts only the capsules for a tag that is not in the summary", () => {

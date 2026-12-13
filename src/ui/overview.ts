@@ -18,6 +18,7 @@ import { describeStatusCounts } from "../lib/status";
 import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
 import { clear, el, followInPlace, labelColumns } from "./dom";
+import { siteIcon } from "./linkIcons";
 import { meter, renderLegend, segmentedBar, statTile } from "./marks";
 import { statusLegend, statusParts } from "./palette";
 import type { Tooltip } from "./tooltip";
@@ -131,10 +132,12 @@ export function renderTagsTable(
   labelColumns(table);
 }
 
-/** The versions the picked tag names, and its branch of the records. */
+/** The versions the picked tag names, over the tag itself as a link to its branch of the records. */
 export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAnchorElement, tag: string): void {
   clear(versions);
-  for (const component of parseCapsuleTag(tag) ?? []) {
+  const components = parseCapsuleTag(tag) ?? [];
+  versions.hidden = components.length === 0;
+  for (const component of components) {
     versions.append(
       el(
         "li",
@@ -145,6 +148,7 @@ export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAn
     );
   }
   recordsLink.href = recordsBranchUrl(tag);
+  recordsLink.replaceChildren(siteIcon("github"), ...breakableTag(tag));
 }
 
 /** The tag at a glance, from its row of the summary and its own records. */
