@@ -335,18 +335,18 @@
               <p id="runtimes-empty" class="empty" hidden></p>
             </section>
 
-            <section class="view-section" aria-labelledby="jobs-table-title">
-              <h2 id="jobs-table-title" class="section-title">
+            <section class="view-section" aria-labelledby="jobs-grid-title">
+              <h2 id="jobs-grid-title" class="section-title">
                 Jobs <span id="jobs-count" class="section-count"></span>
               </h2>
+              <p class="section-intro">
+                One square per job, what runs first: hover for its times, click to open its run.
+              </p>
               <div class="ControllerContainer" role="group" aria-label="Filter the jobs">
                 <div id="jobs-state-filter" class="toggle-group" role="group" aria-label="States"></div>
               </div>
-              <div class="table-scroll">
-                <table id="jobs-table" class="data-table jobs-table"></table>
-              </div>
+              <div id="jobs-grid" class="jobs-grid" role="list" aria-label="The jobs"></div>
               <p id="jobs-empty" class="empty" hidden></p>
-              <button type="button" id="jobs-more-btn" class="more-btn" hidden></button>
             </section>
           </div>
         </div>

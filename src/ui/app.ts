@@ -95,7 +95,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     open: (dandiset, issue) => navigate(dandisetRoute(dandiset, issue)),
   };
 
-  const jobsView = createJobsView(els.jobs, fetchText, dandisetLinks, tooltip, win, clock);
+  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock);
 
   /** A tab of the tag the page shows, as a bare URL leaves it: the newest. */
   const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view });

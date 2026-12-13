@@ -223,20 +223,23 @@ describe("picking and ordering jobs", () => {
 describe("the distribution of run times", () => {
   it.each([
     [0, 0],
-    [59.9, 0],
-    [60, 1],
-    [299, 2],
-    [3600, 7],
-    [5 * 3600 - 1, 10],
-    [5 * 3600, 11],
-    [355 * 60, 11],
+    [14.9, 0],
+    [15, 1],
+    [59.9, 2],
+    [60, 3],
+    [179, 4],
+    [299, 5],
+    [3600, 10],
+    [5 * 3600 - 1, 13],
+    [5 * 3600, 14],
+    [355 * 60, 14],
   ])("a run time of %d s falls in bin %d", (seconds, bin) => {
     expect(binOf(seconds)).toBe(bin);
   });
 
   it("labels each bin, and every edge but the open-ended last", () => {
-    expect(RUNTIME_BINS).toHaveLength(12);
-    expect(RUNTIME_BINS.filter((bin) => bin.edge === "")).toEqual([RUNTIME_BINS[11]]);
+    expect(RUNTIME_BINS).toHaveLength(15);
+    expect(RUNTIME_BINS.filter((bin) => bin.edge === "")).toEqual([RUNTIME_BINS[14]]);
   });
 
   it("takes quantiles between the values", () => {
@@ -261,10 +264,10 @@ describe("the distribution of run times", () => {
     const distributions = runtimeDistributions(jobs);
     expect(distributions.map((each) => each.state)).toEqual(["succeeded", "failed"]);
     const [succeeded, failed] = distributions;
-    expect(succeeded.counts).toEqual([0, 1, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+    expect(succeeded.counts).toEqual([0, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
     expect(succeeded).toMatchObject({ jobs: 4, median: 180, longest: 2700 });
     expect(succeeded.p90).toBeCloseTo(1944);
-    expect(failed.counts[11]).toBe(1);
+    expect(failed.counts[14]).toBe(1);
     expect(endedRunTimes(jobs)).toEqual([90, 180, 180, 2700, 19_800]);
   });
 });

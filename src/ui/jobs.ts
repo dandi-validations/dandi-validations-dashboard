@@ -1,7 +1,7 @@
 // The Status tab: every job of the Validate workflow of every Dandiset repository, as DANDI Compute's
-// Status page shows its queue. The jobs are read from the records' jobs.json, which their Watch
-// jobs workflow replaces every few minutes, and read again every minute while the tab is open; what
-// runs or waits now counts up by the second in between.
+// Status page shows its queue, each a square of a grid. The jobs are read from the records'
+// jobs.json, which their Watch jobs workflow replaces every few minutes, and read again every minute
+// while the tab is open.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
 import {
@@ -28,17 +28,15 @@ import {
   type RuntimeDistribution,
 } from "../lib/jobs";
 import { JOBS_URL, runUrl } from "../lib/sources";
-import { dandisetLink, type DandisetLinks } from "./commonIssues";
-import { clear, el, externalLink, labelColumns } from "./dom";
+import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
-import type { Tooltip } from "./tooltip";
+import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 
 /** How often the open tab reads the jobs again. GitHub's own copy is at most five minutes old. */
 export const POLL_MS = 60_000;
 const TICK_MS = 1_000;
-const ROWS_SHOWN = 50;
 /** The tallest bar of a distribution, in pixels: every other bar of its row is drawn to its scale. */
-const BAR_HEIGHT = 64;
+const BAR_HEIGHT = 72;
 
 export type JobsRange = "day" | "week";
 const RANGE_HOURS: Record<JobsRange, number> = { day: 24, week: 24 * 7 };
@@ -61,9 +59,8 @@ export interface JobsElements {
   runtimesEmpty: HTMLParagraphElement;
   count: HTMLSpanElement;
   stateFilter: HTMLDivElement;
-  table: HTMLTableElement;
+  grid: HTMLDivElement;
   empty: HTMLParagraphElement;
-  moreBtn: HTMLButtonElement;
 }
 
 export interface JobsView {
@@ -77,13 +74,33 @@ export function jobStateClass(state: JobState): string {
   return `job-${state}`;
 }
 
-/** A job's state as a colored key and its name, with what GitHub said of the run on hover. */
-export function jobStateTag(job: Job): HTMLSpanElement {
-  const tag = el("span", `status-tag ${jobStateClass(job.state)}`, swatch(jobStateClass(job.state)));
-  tag.append(JOB_STATE_LABELS[job.state]);
-  const github = job.conclusion === null ? job.status : `${job.status}, ${job.conclusion}`;
-  tag.title = `${JOB_STATE_DESCRIPTIONS[job.state]} GitHub: ${github.replace(/_/g, " ")}.`;
-  return tag;
+/** A job's run as a person names it: "Dandiset 000008, run 12", with its attempt past the first. */
+export function jobName(job: Job): string {
+  const run = job.runNumber === null ? "" : `, run ${job.runNumber}`;
+  return `Dandiset ${job.dandisetId}${run}${job.attempt > 1 ? `, attempt ${job.attempt}` : ""}`;
+}
+
+/** What a job did, as far as it has: its state, where it failed, its wait for a runner and its run. */
+export function describeJob(job: Job, now: Date): TooltipRow[] {
+  const rows: TooltipRow[] = [
+    {
+      key: jobStateClass(job.state),
+      value: JOB_STATE_LABELS[job.state],
+      label: job.failedStep === null ? "" : `at ${job.failedStep}`,
+    },
+    { value: formatAge((now.getTime() - job.createdAt.getTime()) / 1000), label: "queued" },
+  ];
+  const wait = job.state === "queued" ? elapsed(job, now) : waitTime(job);
+  if (wait !== null) {
+    rows.push({
+      value: formatDuration(wait),
+      label: job.state === "queued" ? "waiting for a runner" : "waited for a runner",
+    });
+  }
+  const ran = job.state === "running" ? elapsed(job, now) : runTime(job);
+  if (ran !== null)
+    rows.push({ value: formatDuration(ran), label: job.state === "running" ? "running so far" : "ran" });
+  return rows;
 }
 
 function describeFailure(error: unknown): string {
@@ -104,7 +121,6 @@ function stateTile(state: JobState, value: number, sub?: string): HTMLElement {
 export function createJobsView(
   els: JobsElements,
   fetchText: FetchText,
-  links: DandisetLinks,
   tooltip: Tooltip,
   win: Window = window,
   clock: Clock = {},
@@ -116,12 +132,9 @@ export function createJobsView(
   let visible = false;
   let range: JobsRange = "week";
   let query = "";
-  let rowsShown = ROWS_SHOWN;
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
-  /** What counts up by the second: each cell, and how to say its value now. */
-  let ticking: { node: HTMLElement; text: (now: Date) => string }[] = [];
 
   const now = (): Date => clock.now?.() ?? new Date();
 
@@ -150,9 +163,7 @@ export function createJobsView(
   }
 
   function tick(): void {
-    const at = now();
-    renderBar(at);
-    for (const cell of ticking) cell.node.textContent = cell.text(at);
+    renderBar(now());
   }
 
   // -------------------------------------------------------------------------------------------
@@ -181,11 +192,19 @@ export function createJobsView(
     );
   }
 
+  /** The bins' edges under a row of columns, each label where its bin ends. */
+  function runtimeAxis(): HTMLElement {
+    // The last bin is open-ended, so the edges are one fewer than the bins.
+    const edges = RUNTIME_BINS.filter((bin) => bin.edge !== "").map((bin) => el("span", null, bin.edge));
+    const axis = el("div", "runtime-axis", ...edges);
+    axis.setAttribute("aria-hidden", "true");
+    return axis;
+  }
+
   function runtimeRow(distribution: RuntimeDistribution): HTMLElement {
     const label = JOB_STATE_LABELS[distribution.state];
     const cls = jobStateClass(distribution.state);
     const peak = Math.max(...distribution.counts);
-    const peakBin = distribution.counts.indexOf(peak);
     const plot = el("div", "runtime-plot");
     plot.setAttribute("role", "img");
     const described = RUNTIME_BINS.flatMap((bin, index) =>
@@ -195,11 +214,10 @@ export function createJobsView(
     RUNTIME_BINS.forEach((bin, index) => {
       const value = distribution.counts[index];
       const column = el("div", "runtime-column");
-      if (index === peakBin) column.append(el("span", "runtime-peak", formatCount(value)));
       if (value > 0) {
         const bar = el("span", `runtime-bar ${cls}`);
         bar.style.height = `${Math.max(2, Math.round((BAR_HEIGHT * value) / peak))}px`;
-        column.append(bar);
+        column.append(el("span", "runtime-count", formatCount(value)), bar);
         column.tabIndex = 0;
         tooltip.bind(column, () => ({
           title: `${label} in ${bin.label.toLowerCase()}`,
@@ -220,6 +238,7 @@ export function createJobsView(
       "runtime-row",
       el("div", "runtime-head", el("span", "runtime-name", swatch(cls), label), el("span", "runtime-stats", stats)),
       plot,
+      runtimeAxis(),
     );
   }
 
@@ -229,16 +248,14 @@ export function createJobsView(
     els.runtimesEmpty.hidden = distributions.length > 0;
     els.runtimesEmpty.textContent = "No job has ended in this time.";
     if (distributions.length === 0) return;
-    els.runtimes.append(...distributions.map(runtimeRow));
-    // The last bin is open-ended, so the edges are one fewer than the bins.
-    const edges = RUNTIME_BINS.filter((bin) => bin.edge !== "").map((bin) => el("span", null, bin.edge));
-    const axis = el("div", "runtime-axis", ...edges);
-    axis.setAttribute("aria-hidden", "true");
-    els.runtimes.append(axis);
+    els.runtimes.append(
+      ...distributions.map(runtimeRow),
+      el("p", "runtime-axis-title", "Run time on its runner, by where each bin ends"),
+    );
   }
 
   // -------------------------------------------------------------------------------------------
-  // The table of jobs
+  // The grid of jobs
   // -------------------------------------------------------------------------------------------
 
   const stateToggles = new Map<JobState, { button: HTMLButtonElement; count: HTMLSpanElement }>();
@@ -253,87 +270,42 @@ export function createJobsView(
       if (shownStates.has(state)) shownStates.delete(state);
       else shownStates.add(state);
       button.setAttribute("aria-pressed", String(shownStates.has(state)));
-      rowsShown = ROWS_SHOWN;
       draw();
     });
     stateToggles.set(state, { button, count });
     els.stateFilter.append(button);
   }
 
-  /** A cell that counts up by the second, as long as the job runs or waits. */
-  function liveCell(cls: string, text: (now: Date) => string, sub?: string): HTMLTableCellElement {
-    const value = el("span", "live-value", text(now()));
-    ticking.push({ node: value, text });
-    return el("td", cls, value, sub ? el("span", "cell-sub", sub) : null);
-  }
-
-  function queuedCell(job: Job): HTMLTableCellElement {
-    const cell = liveCell("num", (at) => formatAge((at.getTime() - job.createdAt.getTime()) / 1000));
-    cell.title = formatMoment(job.createdAt, clock);
+  /** A job as a square in its state's color and mark, opening its run on GitHub. */
+  function cellOf(job: Job): HTMLAnchorElement {
+    const cell = externalLink(
+      runUrl(job.dandisetId, job.runId, job.attempt),
+      "",
+      `job-cell ${jobStateClass(job.state)}`,
+    );
+    const said = describeJob(job, now())
+      .map((row) => `${row.value} ${row.label}`.trim())
+      .join(", ");
+    cell.setAttribute("aria-label", `${jobName(job)}: ${said}`);
+    cell.setAttribute("role", "listitem");
+    tooltip.bind(cell, (): TooltipContent => ({
+      title: jobName(job),
+      rows: describeJob(job, now()),
+      note: "Opens the run on GitHub",
+    }));
     return cell;
   }
 
-  function waitCell(job: Job): HTMLTableCellElement {
-    if (job.state === "queued") return liveCell("num", (at) => formatDuration(elapsed(job, at) ?? 0), "waiting");
-    const wait = waitTime(job);
-    return el("td", wait === null ? "num none" : "num", wait === null ? "–" : formatDuration(wait));
-  }
-
-  function runTimeCell(job: Job): HTMLTableCellElement {
-    if (job.state === "running") return liveCell("num", (at) => formatDuration(elapsed(job, at) ?? 0), "so far");
-    const time = runTime(job);
-    return el("td", time === null ? "num none" : "num", time === null ? "–" : formatDuration(time));
-  }
-
-  function statusCell(job: Job): HTMLTableCellElement {
-    return el(
-      "td",
-      "state-cell",
-      jobStateTag(job),
-      job.failedStep === null ? null : el("span", "cell-sub", `at ${job.failedStep}`),
-    );
-  }
-
-  function runCell(job: Job): HTMLTableCellElement {
-    const name = job.runNumber === null ? "Run" : `Run ${job.runNumber}`;
-    const link = externalLink(runUrl(job.dandisetId, job.runId, job.attempt), `${name} ↗`, "run-link");
-    link.title = "This run on GitHub Actions, with its logs";
-    return el("td", null, link, job.attempt > 1 ? el("span", "cell-sub", `attempt ${job.attempt}`) : null);
-  }
-
-  function rowOf(job: Job): HTMLTableRowElement {
-    return el(
-      "tr",
-      null,
-      el("td", "dandiset-cell", dandisetLink(links, job.dandisetId)),
-      statusCell(job),
-      queuedCell(job),
-      waitCell(job),
-      runTimeCell(job),
-      runCell(job),
-    );
-  }
-
-  const COLUMNS = ["Dandiset", "Status", "Queued", "Wait", "Run time", "Run"];
-
-  function renderTable(jobs: readonly Job[], counts: JobStateCounts): void {
+  function renderGrid(jobs: readonly Job[], counts: JobStateCounts): void {
     for (const [state, toggle] of stateToggles) {
       toggle.count.textContent = formatCount(counts[state]);
       toggle.button.classList.toggle("none", counts[state] === 0);
     }
     const shown = orderJobs(jobs.filter((job) => shownStates.has(job.state)));
     els.count.textContent = plural(shown.length, "job");
-    clear(els.table);
-    ticking = [];
+    els.grid.replaceChildren(...shown.map(cellOf));
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = jobs.length === 0 ? "No job was queued in this time." : "No job matches.";
-    els.moreBtn.hidden = shown.length <= rowsShown;
-    els.moreBtn.textContent = `Show all ${plural(shown.length, "job")}`;
-    if (shown.length === 0) return;
-    const head = el("tr", null, ...COLUMNS.map((label) => el("th", null, label)));
-    for (const th of head.children) (th as HTMLTableCellElement).scope = "col";
-    els.table.append(el("thead", null, head), el("tbody", null, ...shown.slice(0, rowsShown).map(rowOf)));
-    labelColumns(els.table);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -356,7 +328,7 @@ export function createJobsView(
     const counts = countStates(jobs);
     renderKpis(jobs, counts);
     renderRuntimes(jobs);
-    renderTable(jobs, counts);
+    renderGrid(jobs, counts);
     renderNote();
     renderBar(at);
   }
@@ -407,17 +379,11 @@ export function createJobsView(
       for (const [other, otherButton] of Object.entries(els.range)) {
         otherButton.setAttribute("aria-pressed", String(other === name));
       }
-      rowsShown = ROWS_SHOWN;
       draw();
     });
   }
   els.search.addEventListener("input", () => {
     query = els.search.value;
-    rowsShown = ROWS_SHOWN;
-    draw();
-  });
-  els.moreBtn.addEventListener("click", () => {
-    rowsShown = Infinity;
     draw();
   });
   els.refreshBtn.addEventListener("click", () => void read());

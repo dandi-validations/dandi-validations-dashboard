@@ -30,7 +30,7 @@ describe("the Status tab", () => {
     expect(el("tab-dandisets").getAttribute("aria-current")).toBe(null);
     expect(document.title).toBe("Status · DANDI Validations");
     // The mock jobs were queued in 2000, so on today's clock only those yet to end are within the week.
-    expect(el("jobs-table").querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(4);
     expect(el("jobs-live").textContent).toBe("Stale");
   });
 
@@ -47,7 +47,7 @@ describe("the Status tab", () => {
     expect(document.title).toBe("DANDI Validations");
   });
 
-  it("comes back to the jobs, reading them again, and opens a Dandiset from them", async () => {
+  it("comes back to the jobs, reading them again, each linking to its run", async () => {
     const reads = fetchMock.callsTo("jobs.json").length;
     el("tab-status").click();
     expect(new URLSearchParams(window.location.search).get("view")).toBe("status");
@@ -55,11 +55,9 @@ describe("the Status tab", () => {
     expect(el("records-bar").hidden).toBe(true);
     await vi.waitFor(() => expect(fetchMock.callsTo("jobs.json").length).toBe(reads + 1));
 
-    el("jobs-table").querySelector<HTMLAnchorElement>("tbody tr .dandiset-link")?.click();
-    expect(new URLSearchParams(window.location.search).get("dandiset")).toBe("999001");
-    expect(el("status-view").hidden).toBe(true);
-    expect(el("dandiset-view").hidden).toBe(false);
-    expect(el("tab-dandisets").getAttribute("aria-current")).toBe("page");
+    const cell = el("jobs-grid").querySelector<HTMLAnchorElement>(".job-cell");
+    expect(cell?.href).toBe("https://github.com/dandi-validations/999001/actions/runs/9000026");
+    expect(cell?.target).toBe("_blank");
     // The summary is read once, however often the page goes to and from the Status tab.
     expect(fetchMock.callsTo("summary.tsv")).toHaveLength(1);
   });

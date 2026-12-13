@@ -212,15 +212,18 @@ const HOUR = 3600;
 
 /**
  * Run times binned on a roughly logarithmic scale, as they span seconds (a Dandiset that has not
- * changed) to the job's six-hour limit.
+ * changed) to the job's six-hour limit, finest around the few minutes most jobs take.
  */
 export const RUNTIME_BINS: readonly RuntimeBin[] = [
-  { upTo: MINUTE, label: "Under 1 min", edge: "1 min" },
+  { upTo: 15, label: "Under 15 s", edge: "15 s" },
+  { upTo: 30, label: "15 to 30 s", edge: "30 s" },
+  { upTo: MINUTE, label: "30 s to 1 min", edge: "1 min" },
   { upTo: 2 * MINUTE, label: "1 to 2 min", edge: "2 min" },
-  { upTo: 5 * MINUTE, label: "2 to 5 min", edge: "5 min" },
+  { upTo: 3 * MINUTE, label: "2 to 3 min", edge: "3 min" },
+  { upTo: 5 * MINUTE, label: "3 to 5 min", edge: "5 min" },
   { upTo: 10 * MINUTE, label: "5 to 10 min", edge: "10 min" },
-  { upTo: 20 * MINUTE, label: "10 to 20 min", edge: "20 min" },
-  { upTo: 30 * MINUTE, label: "20 to 30 min", edge: "30 min" },
+  { upTo: 15 * MINUTE, label: "10 to 15 min", edge: "15 min" },
+  { upTo: 30 * MINUTE, label: "15 to 30 min", edge: "30 min" },
   { upTo: HOUR, label: "30 min to 1 h", edge: "1 h" },
   { upTo: 2 * HOUR, label: "1 to 2 h", edge: "2 h" },
   { upTo: 3 * HOUR, label: "2 to 3 h", edge: "3 h" },

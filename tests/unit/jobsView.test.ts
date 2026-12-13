@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 // The Status tab's view against hand-built elements and a clock under the test's control: what it
-// draws from the jobs, how it counts up by the second and reads the jobs again every minute, and
-// what it says when they cannot be read.
+// draws from the jobs, how it keeps its age by the second and reads the jobs again every minute,
+// and what it says when they cannot be read.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SourceError, type FetchText } from "../../src/lib/fetchText";
 import { MOCK_CLOCK, mockFiles } from "../../src/lib/mockData";
 import { JOBS_URL } from "../../src/lib/sources";
-import type { DandisetLinks } from "../../src/ui/commonIssues";
 import { el } from "../../src/ui/dom";
-import { POLL_MS, createJobsView, jobStateTag, type JobsElements } from "../../src/ui/jobs";
+import { POLL_MS, createJobsView, describeJob, jobName, type JobsElements } from "../../src/ui/jobs";
 import { createTooltip } from "../../src/ui/tooltip";
 import { parseJobs } from "../../src/lib/jobs";
 
 const MOCK_JOBS = mockFiles().get(JOBS_URL) ?? "";
 const NOW = MOCK_CLOCK.now().getTime();
 const clock = { now: () => new Date(Date.now()), locale: "en-US", timeZone: "UTC" };
-const links: DandisetLinks = { href: (id) => `?dandiset=${id}`, open: vi.fn() };
+/** The mock's succeeded jobs in each bin that has some, from 30 s to 1 min up to 3 to 4 h. */
+const SUCCEEDED_COUNTS = ["2", "3", "2", "4", "2", "1", "1", "2", "2", "1", "1"];
 
 function elements(): JobsElements {
   const els: JobsElements = {
@@ -36,16 +36,15 @@ function elements(): JobsElements {
     runtimesEmpty: el("p"),
     count: el("span"),
     stateFilter: el("div"),
-    table: el("table"),
+    grid: el("div"),
     empty: el("p"),
-    moreBtn: el("button"),
   };
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
   return els;
 }
 
-const rows = (els: JobsElements): HTMLTableRowElement[] => [
-  ...els.table.querySelectorAll<HTMLTableRowElement>("tbody tr"),
+const cells = (els: JobsElements): HTMLAnchorElement[] => [
+  ...els.grid.querySelectorAll<HTMLAnchorElement>(".job-cell"),
 ];
 const tiles = (els: JobsElements): string[] =>
   [...els.kpis.querySelectorAll(".stat-tile")].map((tile) =>
@@ -92,10 +91,10 @@ afterEach(() => {
 });
 
 describe("the Status tab", () => {
-  it("reads the jobs when shown, then draws the totals, the run times and the table", async () => {
+  it("reads the jobs when shown, then draws the totals, the run times and the grid", async () => {
     const els = elements();
     const fetch = serve(MOCK_JOBS);
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     expect(els.loading.hidden).toBe(false);
     expect(els.content.hidden).toBe(true);
@@ -128,35 +127,35 @@ describe("the Status tab", () => {
     expect(runtimeRows[1].querySelector(".runtime-stats")?.textContent).toBe(
       "4 jobs · median 33 min · 90th percentile 4 h 1 min · longest 5 h 30 min",
     );
-    expect(runtimeRows[0].querySelector(".runtime-peak")?.textContent).toBe("6");
-    expect(runtimeRows[0].querySelector(".runtime-plot")?.getAttribute("aria-label")).toMatch(
-      /^Succeeded jobs by run time: under 1 min: 2, 1 to 2 min: 3, 2 to 5 min: 6,/,
+    expect([...runtimeRows[0].querySelectorAll(".runtime-count")].map((count) => count.textContent)).toEqual(
+      SUCCEEDED_COUNTS,
     );
-    expect(els.runtimes.querySelectorAll(".runtime-axis span")).toHaveLength(11);
+    expect(runtimeRows[0].querySelector(".runtime-plot")?.getAttribute("aria-label")).toMatch(
+      /^Succeeded jobs by run time: 30 s to 1 min: 2, 1 to 2 min: 3, /,
+    );
+    // Every row has an axis of its own, naming each bin's end but the open-ended last's.
+    expect(els.runtimes.querySelectorAll(".runtime-axis")).toHaveLength(3);
+    expect(runtimeRows[0].querySelectorAll(".runtime-axis span")).toHaveLength(14);
+    expect(els.runtimes.querySelector(".runtime-axis-title")?.textContent).toBe(
+      "Run time on its runner, by where each bin ends",
+    );
     expect(els.runtimesEmpty.hidden).toBe(true);
 
     expect(els.count.textContent).toBe("30 jobs");
-    const [first, second, third] = rows(els);
-    expect(first.querySelector(".dandiset-link")?.textContent).toBe("999001");
-    expect(first.querySelector(".status-tag")?.textContent).toBe("Running");
-    expect([...first.cells].map((cell) => cell.dataset.label)).toEqual([
-      "Dandiset",
-      "Status",
-      "Queued",
-      "Wait",
-      "Run time",
-      "Run",
-    ]);
-    expect(first.cells[4].textContent).toBe("23 min 56 sso far");
-    expect(third.cells[3].textContent).toBe("2 min 26 swaiting");
-    expect(third.cells[4].textContent).toBe("–");
-    expect(second.querySelector<HTMLAnchorElement>(".run-link")?.href).toBe(
-      "https://github.com/dandi-validations/999002/actions/runs/9000027",
+    const [first, second, third] = cells(els);
+    expect(first.className).toBe("job-cell job-running");
+    expect(first.getAttribute("aria-label")).toBe(
+      "Dandiset 999001, run 5: Running, 25 min ago queued, 1 min 8 s waited for a runner, 23 min 56 s running so far",
     );
-    const failed = rows(els).find((row) => row.querySelector(".status-tag")?.textContent === "Failed");
-    expect(failed?.querySelector(".state-cell .cell-sub")?.textContent).toBe("at Validate Dandiset 999005");
-    const retried = rows(els).find((row) => row.textContent?.includes("attempt 2"));
-    expect(retried?.querySelector<HTMLAnchorElement>(".run-link")?.href).toMatch(/\/attempts\/2$/);
+    expect(first.target).toBe("_blank");
+    expect(second.href).toBe("https://github.com/dandi-validations/999002/actions/runs/9000027");
+    expect(third.getAttribute("aria-label")).toBe(
+      "Dandiset 999003, run 5: Queued, 2 min ago queued, 2 min 26 s waiting for a runner",
+    );
+    const failed = cells(els).find((cell) => cell.classList.contains("job-failed"));
+    expect(failed?.getAttribute("aria-label")).toMatch(/: Failed at Validate Dandiset 999005, .* ran$/);
+    const retried = cells(els).find((cell) => cell.getAttribute("aria-label")?.includes("attempt 2"));
+    expect(retried?.href).toMatch(/\/attempts\/2$/);
     expect([...els.stateFilter.querySelectorAll(".chip")].map((chip) => [chip.textContent, chip.className])).toEqual([
       ["Running2", "chip"],
       ["Queued2", "chip"],
@@ -167,18 +166,15 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("counts up what runs and waits by the second, and reads the jobs again every minute", async () => {
+  it("keeps the age of the jobs by the second, and reads them again every minute", async () => {
     const els = elements();
     const later = JSON.parse(MOCK_JOBS) as { checked_at: string };
     later.checked_at = "2000-01-02T04:05:30Z";
     const fetch = serve(MOCK_JOBS, JSON.stringify(later));
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     await flush();
-    const running = rows(els)[0];
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(running.cells[4].querySelector(".live-value")?.textContent).toBe("24 min 1 s");
-    expect(running.cells[2].querySelector(".live-value")?.textContent).toBe("25 min ago");
     expect(els.status.textContent).toBe("6 repositories checked 2 min ago");
     expect(fetch.mock.calls.length).toBe(1);
 
@@ -191,14 +187,14 @@ describe("the Status tab", () => {
   it("keeps the jobs it read when a later read fails, says so, and turns stale once they are old", async () => {
     const els = elements();
     const fetch = serve(MOCK_JOBS, new SourceError("GitHub could not be reached."), MOCK_JOBS);
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     await flush();
     els.refreshBtn.click();
     await flush();
     expect(fetch.mock.calls.length).toBe(2);
     expect(els.content.hidden).toBe(false);
-    expect(rows(els)).toHaveLength(30);
+    expect(cells(els)).toHaveLength(30);
     expect(els.status.textContent).toBe("6 repositories checked 2 min ago · refresh failed");
     expect(els.status.classList.contains("err")).toBe(true);
     expect(els.status.title).toMatch(/\. GitHub could not be reached\.$/);
@@ -218,7 +214,7 @@ describe("the Status tab", () => {
   it("stops reading and ticking once hidden, reads again when shown, and is shown only once", async () => {
     const els = elements();
     const fetch = serve(MOCK_JOBS);
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     view.show();
     await flush();
@@ -228,7 +224,7 @@ describe("the Status tab", () => {
     await vi.advanceTimersByTimeAsync(3 * POLL_MS);
     expect(fetch.mock.calls.length).toBe(1);
     view.show();
-    expect(rows(els)).toHaveLength(30);
+    expect(cells(els)).toHaveLength(30);
     await flush();
     expect(fetch.mock.calls.length).toBe(2);
     view.hide();
@@ -237,7 +233,7 @@ describe("the Status tab", () => {
   it("reads nothing while the browser's tab is in the back, and at once when it comes to the front", async () => {
     const els = elements();
     const fetch = serve(MOCK_JOBS);
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     await flush();
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
@@ -256,7 +252,7 @@ describe("the Status tab", () => {
 
   it("narrows the jobs to the last day, to a Dandiset and to the states picked", async () => {
     const els = elements();
-    const view = createJobsView(els, serve(MOCK_JOBS), links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
     view.show();
     await flush();
 
@@ -280,31 +276,16 @@ describe("the Status tab", () => {
     succeeded.click();
     expect(succeeded.getAttribute("aria-pressed")).toBe("false");
     expect(els.count.textContent).toBe("9 jobs");
-    // The totals and the run times are of every job, whichever the table shows.
+    // The totals and the run times are of every job, whichever the grid shows.
     expect(tiles(els)[2]).toBe("Succeeded | 21 | 80.8% of ended");
     for (const chip of els.stateFilter.querySelectorAll<HTMLButtonElement>(".chip")) {
       if (chip !== succeeded) chip.click();
     }
     expect(els.empty.hidden).toBe(false);
     expect(els.empty.textContent).toBe("No job matches.");
-    expect(els.table.rows).toHaveLength(0);
+    expect(cells(els)).toHaveLength(0);
     failed.click();
     expect(els.count.textContent).toBe("4 jobs");
-    view.hide();
-  });
-
-  it("shows the first 50 jobs, and every one on asking", async () => {
-    const els = elements();
-    const jobs = Array.from({ length: 60 }, (_, index) => rawJob(index));
-    const view = createJobsView(els, serve(jobsJson(jobs)), links, createTooltip(el("div")), window, clock);
-    view.show();
-    await flush();
-    expect(rows(els)).toHaveLength(50);
-    expect(els.moreBtn.hidden).toBe(false);
-    expect(els.moreBtn.textContent).toBe("Show all 60 jobs");
-    els.moreBtn.click();
-    expect(rows(els)).toHaveLength(60);
-    expect(els.moreBtn.hidden).toBe(true);
     view.hide();
   });
 
@@ -315,7 +296,6 @@ describe("the Status tab", () => {
     const view = createJobsView(
       els,
       serve(jobsJson([queued, old], { unchecked: ["999003", "999004"] })),
-      links,
       createTooltip(el("div")),
       window,
       clock,
@@ -335,7 +315,7 @@ describe("the Status tab", () => {
 
     view.hide();
     const empty = elements();
-    const none = createJobsView(empty, serve(jobsJson([])), links, createTooltip(el("div")), window, clock);
+    const none = createJobsView(empty, serve(jobsJson([])), createTooltip(el("div")), window, clock);
     none.show();
     await flush();
     expect(empty.empty.hidden).toBe(false);
@@ -360,7 +340,7 @@ describe("the Status tab", () => {
   ])("says when the jobs cannot be read (%s), and reads them again on asking", async (_, answer, message) => {
     const els = elements();
     const fetch = serve(answer, MOCK_JOBS);
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     await flush();
     expect(els.error.hidden).toBe(false);
@@ -380,7 +360,7 @@ describe("the Status tab", () => {
     const els = elements();
     let resolve: (text: string) => void = () => {};
     const fetch = vi.fn<FetchText>(() => new Promise<string>((done) => (resolve = done)));
-    const view = createJobsView(els, fetch, links, createTooltip(el("div")), window, clock);
+    const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
     view.show();
     els.refreshBtn.click();
     els.retryBtn.click();
@@ -395,45 +375,66 @@ describe("the Status tab", () => {
     const els = elements();
     const tip = el("div");
     document.body.append(tip);
-    const view = createJobsView(els, serve(MOCK_JOBS), links, createTooltip(tip), window, clock);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
     view.show();
     await flush();
     const columns = [...els.runtimes.querySelectorAll<HTMLElement>(".runtime-column")];
     // Only a column with jobs in it can be hovered or focused.
-    expect(columns.filter((column) => column.tabIndex === 0)).toHaveLength(14);
-    const peak = els.runtimes.querySelector(".runtime-peak")?.parentElement as HTMLElement;
-    peak.dispatchEvent(new Event("focus"));
+    const focusable = columns.filter((column) => column.tabIndex === 0);
+    expect(focusable).toHaveLength(els.runtimes.querySelectorAll(".runtime-count").length);
+    focusable[1].dispatchEvent(new Event("focus"));
     expect(tip.hidden).toBe(false);
-    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Succeeded in 2 to 5 min");
-    expect(tip.querySelector(".tooltip-value")?.textContent).toBe("6");
-    expect(tip.querySelector(".tooltip-label")?.textContent).toBe("of 21 · 28.6%");
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Succeeded in 1 to 2 min");
+    expect(tip.querySelector(".tooltip-value")?.textContent).toBe("3");
+    expect(tip.querySelector(".tooltip-label")?.textContent).toBe("of 21 · 14.3%");
     view.hide();
     expect(tip.hidden).toBe(true);
   });
 
-  it("follows a Dandiset's link in place", async () => {
+  it("names a job, its state and its times in the tooltip, as they are when it is shown", async () => {
     const els = elements();
-    const view = createJobsView(els, serve(MOCK_JOBS), links, createTooltip(el("div")), window, clock);
+    const tip = el("div");
+    document.body.append(tip);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
     view.show();
     await flush();
-    const link = rows(els)[0].querySelector<HTMLAnchorElement>(".dandiset-link");
-    expect(link?.getAttribute("href")).toBe("?dandiset=999001");
-    link?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
-    expect(links.open).toHaveBeenCalledWith("999001", undefined);
+    vi.setSystemTime(NOW + 60_000);
+    cells(els)[0].dispatchEvent(new Event("focus"));
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001, run 5");
+    expect([...tip.querySelectorAll(".tooltip-row")].map((row) => row.textContent)).toEqual([
+      "Running",
+      "26 min agoqueued",
+      "1 min 8 swaited for a runner",
+      "24 min 56 srunning so far",
+    ]);
+    expect(tip.querySelector(".tooltip-note")?.textContent).toBe("Opens the run on GitHub");
     view.hide();
   });
 });
 
-describe("jobStateTag", () => {
-  it("names the state, and what GitHub said of the run on hover", () => {
-    const [timedOut] = parseJobs(
-      jobsJson([rawJob(0, { conclusion: "timed_out" }), rawJob(1, { status: "queued", conclusion: null })]),
+describe("naming and describing a job", () => {
+  it("names its Dandiset, its run and an attempt past the first", () => {
+    const [first, second] = parseJobs(jobsJson([rawJob(3), rawJob(4, { run_number: null, run_attempt: 2 })])).jobs;
+    expect(jobName(first)).toBe("Dandiset 999004, run 3");
+    expect(jobName(second)).toBe("Dandiset 999005, attempt 2");
+  });
+
+  it("says where a job failed and how long it ran, and leaves out what a job has yet to do", () => {
+    const now = new Date(NOW);
+    const [timedOut, queued, cancelled] = parseJobs(
+      jobsJson([
+        rawJob(0, { conclusion: "timed_out", failed_step: "Validate Dandiset 999001" }),
+        rawJob(1, { status: "queued", conclusion: null, started_at: null, completed_at: null }),
+        rawJob(2, { conclusion: "cancelled", started_at: null }),
+      ]),
     ).jobs;
-    const tag = jobStateTag(timedOut);
-    expect(tag.textContent).toBe("Failed");
-    expect(tag.classList.contains("job-failed")).toBe(true);
-    expect(tag.title).toBe("Failed, or ran out of time. GitHub: completed, timed out.");
-    const queued = parseJobs(jobsJson([rawJob(1, { status: "queued", conclusion: null })])).jobs[0];
-    expect(jobStateTag(queued).title).toBe("Waiting for a runner. GitHub: queued.");
+    expect(describeJob(timedOut, now)).toEqual([
+      { key: "job-failed", value: "Failed", label: "at Validate Dandiset 999001" },
+      { value: "1 min ago", label: "queued" },
+      { value: "0 s", label: "waited for a runner" },
+      { value: "1 min", label: "ran" },
+    ]);
+    expect(describeJob(queued, now).map((row) => row.label)).toEqual(["", "queued", "waiting for a runner"]);
+    expect(describeJob(cancelled, now).map((row) => row.label)).toEqual(["", "queued"]);
   });
 });

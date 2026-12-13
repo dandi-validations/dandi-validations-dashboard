@@ -142,21 +142,28 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#jobs-status")).toHaveText("6 repositories checked 2 min ago");
     await expect(page.locator("#jobs-kpis .stat-value")).toHaveText(["2", "2", "21", "4", "1", "6 min 50 s"]);
     await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Succeeded", "Failed", "Cancelled"]);
-    await expect(page.locator("#jobs-table tbody tr")).toHaveCount(30);
-    await expect(page.locator("#jobs-table tbody tr").first().locator(".status-tag")).toHaveText("Running");
+    await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(30);
+    await expect(page.locator("#jobs-grid .job-cell").first()).toHaveClass("job-cell job-running");
+
+    // The tooltip hides on a scroll, so the square is scrolled to, and the scroll let settle, before the hover.
+    await page.locator("#jobs-grid .job-cell").first().scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.locator("#jobs-grid .job-cell").first().hover();
+    await expect(page.locator("#tooltip")).toBeVisible();
+    await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5");
 
     await page.locator("#jobs-day-btn").click();
     await expect(page.locator("#jobs-count")).toHaveText("26 jobs");
     await page.locator("#jobs-search").fill("999005");
-    await expect(page.locator("#jobs-table tbody tr")).toHaveCount(4);
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
     await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Failed"]);
 
-    await page.locator("#jobs-table .dandiset-link").first().click();
-    await expect(page).toHaveURL(/dandiset=999005/);
-    await expect(page.locator("#dandiset-title")).toHaveText("Dandiset 999005");
+    await page.locator("#tab-dandisets").click();
+    await expect(page.locator("#dandisets-card")).toBeVisible();
     await page.goBack();
     await expect(page.locator("#status-view")).toBeVisible();
-    await expect(page.locator("#jobs-table tbody tr")).toHaveCount(4);
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
   });
 
   test("shows the records' counts for a Dandiset whose results are not public", async ({ page }) => {
