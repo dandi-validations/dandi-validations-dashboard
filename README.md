@@ -63,11 +63,3 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a browser already on the machine instead
 `?test&mock_data` runs the page on made-up records with no request to GitHub; [`docs/README.md`](docs/README.md) lists every such injection.
 
 Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pull request gets a preview under `pr-preview/`.
-
-## License
-
-The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
-Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
-The icons of the links to the DANDI Archive and Neurosift are their projects', under Apache 2.0.
-The [Code of Conduct](.github/CODE_OF_CONDUCT.md) is the [Contributor Covenant](https://www.contributor-covenant.org/version/1/4/code-of-conduct/), version 1.4, under CC BY 4.0.
-[`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.
