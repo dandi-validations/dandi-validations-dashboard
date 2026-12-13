@@ -89,7 +89,7 @@ test.describe("the dashboard", () => {
     [390, 844],
     [1440, 900],
   ]) {
-    test(`folds the capsule tags behind the picked tag's versions, which unfold them (${width}px)`, async ({
+    test(`drops the capsule tags down from the picked tag's versions, and folds them away (${width}px)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -102,6 +102,12 @@ test.describe("the dashboard", () => {
       await page.locator("#tag-versions > li").first().click();
       await expect(page.locator("#tags-table")).toBeVisible();
       await page.locator("#tags-toggle").click();
+      await expect(page.locator("#tags-table")).toBeHidden();
+      await page.locator("#tags-toggle").click();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#tags-table")).toBeHidden();
+      await page.locator("#tags-toggle").click();
+      await page.locator("#records-status").click();
       await expect(page.locator("#tags-table")).toBeHidden();
       await page.locator("#tags-toggle").click();
       await page.locator("#tags-table tbody tr").nth(1).locator("td").nth(1).click();

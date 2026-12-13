@@ -108,8 +108,8 @@
           </button>
         </div>
 
-        <!-- The capsule tag every tab is about, by the versions it spells out: the box unfolds every tag of
-             the records' summary.tsv, to pick another. -->
+        <!-- The capsule tag every tab is about, by the versions it spells out: the box drops down every tag
+             of the records' summary.tsv, over the page, to pick another. -->
         <section class="view-section tag-selector collapsed" id="tags-card" aria-label="Capsule tag">
           <div id="tag-picker" class="tag-picker">
             <ul id="tag-versions" class="version-chips" aria-label="Versions in this capsule tag"></ul>
@@ -133,8 +133,7 @@
               </button>
             </div>
           </div>
-          <div id="tags-panel" class="tags-panel">
-            <h2 class="section-title">All capsule tags</h2>
+          <div id="tags-panel" class="tags-panel" role="region" aria-label="All capsule tags">
             <div id="status-legend" class="legend" aria-label="Capsule status"></div>
             <div class="table-scroll">
               <table id="tags-table" class="data-table tags-table"></table>

@@ -201,15 +201,24 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       ? "Hide the capsule tags"
       : `Show all ${plural(summary.length, "capsule tag")}`;
   }
-  function toggleTags(): void {
-    tagsExpanded = !tagsExpanded;
+  function showTags(expanded: boolean): void {
+    tagsExpanded = expanded;
     renderTagsBar();
   }
-  els.tagsToggle.addEventListener("click", toggleTags);
-  // The whole box unfolds the tags as its button does; the link to the tag's records is its own.
+  els.tagsToggle.addEventListener("click", () => showTags(!tagsExpanded));
+  // The whole box drops the tags down as its button does; the link to the tag's records is its own.
   els.tagPicker.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a, button")) return;
-    toggleTags();
+    showTags(!tagsExpanded);
+  });
+  // As a dropdown does, the tags fold away on a click anywhere else, or on Escape.
+  win.document.addEventListener("click", (event) => {
+    if (tagsExpanded && event.target instanceof Node && !els.tagsCard.contains(event.target)) showTags(false);
+  });
+  win.document.addEventListener("keydown", (event) => {
+    if (!tagsExpanded || event.key !== "Escape") return;
+    showTags(false);
+    els.tagsToggle.focus();
   });
 
   function renderTag(tag: string, loaded: TagRecords): void {
@@ -342,7 +351,13 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       els.tagsTable,
       summary,
       shownTag,
-      { href: (tag) => href(switchTo(tag)), select: (tag) => navigate(switchTo(tag)) },
+      {
+        href: (tag) => href(switchTo(tag)),
+        select: (tag) => {
+          showTags(false);
+          navigate(switchTo(tag));
+        },
+      },
       tooltip,
       clock,
     );

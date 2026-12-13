@@ -54,6 +54,18 @@ describe("the overview of a capsule tag", () => {
     el("tag-records-link").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 1 }));
     expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
 
+    // As a dropdown, they fold away on a click anywhere else, on Escape, and on the tag already picked.
+    el("kpis").click();
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    el("tags-toggle").click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    expect(document.activeElement).toBe(el("tags-toggle"));
+    el("tags-toggle").click();
+    rows("tags-table")[0].querySelector<HTMLElement>(".tag-link")!.click();
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    el("tags-toggle").click();
+
     // Picking another tag folds them up again, on the tag just picked.
     rows("tags-table")[1].querySelector<HTMLElement>(".num")!.click();
     await vi.waitFor(() => expect(el("tag-records-link").textContent).toBe(MOCK_OLDER_TAG));
