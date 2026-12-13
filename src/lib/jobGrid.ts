@@ -105,14 +105,6 @@ export function buildJobGrid(
   return { unit, start, times, dandisets, cells };
 }
 
-/** The indices of an axis to label, from the first, far enough apart that their labels do not meet. */
-export function axisTicks(count: number, pitch: number, spacing: number): number[] {
-  const step = Math.max(1, Math.ceil(spacing / Math.max(pitch, 1)));
-  const ticks: number[] = [];
-  for (let index = 0; index < count; index += step) ticks.push(index);
-  return ticks;
-}
-
 /** The steps a plot's ticks are counted in. */
 const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
 
@@ -127,6 +119,73 @@ export function rankTicks(count: number, pitch: number, spacing: number): number
   for (let rank = step; rank <= count; rank += step) {
     // The first round step can fall too near the first row (the 2nd after the 1st) to name both.
     if ((rank - 1 - ticks[ticks.length - 1]) * size >= spacing) ticks.push(rank - 1);
+  }
+  return ticks;
+}
+
+/**
+ * The round steps of time a time axis is ticked at, the finest first: about how long each is, and
+ * when the one a moment falls in begins (UTC, every few hours from midnight, every other day from the
+ * 1st, weeks from Monday, quarters from January).
+ */
+const TIME_STEPS: { span: number; floor: (moment: Date) => number }[] = [
+  ...[1, 2, 3, 6, 12].map((hours) => ({
+    span: hours * UNIT_MS.hour,
+    floor: (moment: Date) => Math.floor(moment.getTime() / (hours * UNIT_MS.hour)) * hours * UNIT_MS.hour,
+  })),
+  { span: UNIT_MS.day, floor: (moment) => floorTo(moment.getTime(), "day") },
+  {
+    span: 2 * UNIT_MS.day,
+    floor: (moment) =>
+      Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), moment.getUTCDate() - ((moment.getUTCDate() - 1) % 2)),
+  },
+  { span: UNIT_MS.week, floor: (moment) => floorTo(moment.getTime(), "week") },
+  { span: 30 * UNIT_MS.day, floor: (moment) => Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), 1) },
+  {
+    span: 91 * UNIT_MS.day,
+    floor: (moment) => Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth() - (moment.getUTCMonth() % 3), 1),
+  },
+  { span: 365 * UNIT_MS.day, floor: (moment) => Date.UTC(moment.getUTCFullYear(), 0, 1) },
+];
+
+const MONTH_STEP = TIME_STEPS[TIME_STEPS.length - 3];
+const YEAR_STEP = TIME_STEPS[TIME_STEPS.length - 1];
+
+export interface TimeTick {
+  /** Its column, counted from the oldest. */
+  time: number;
+  label: string;
+}
+
+/**
+ * The columns of a grid to tick, from `first` on, as a plot ticks a time axis: the first column of
+ * every round step of time (every few hours, every day, every Monday, every month, ...), far enough
+ * apart that their labels do not meet and far enough from the end that the last one fits, and the
+ * first column shown unless a tick is too near it. Each is named as its column is, or by its year
+ * when it begins one and the steps are months or longer.
+ */
+export function timeTicks(
+  grid: JobGrid,
+  { first, pitch, spacing, locale }: { first: number; pitch: number; spacing: number; locale?: string },
+): TimeTick[] {
+  const size = Math.max(pitch, 1);
+  const unit = UNIT_MS[grid.unit];
+  const finest = TIME_STEPS.filter((each) => each.span >= unit);
+  const step = finest.find((each) => (each.span / unit) * size >= spacing) ?? finest[finest.length - 1];
+  const byYear = step.span >= MONTH_STEP.span;
+  const ticks: TimeTick[] = [];
+  for (let time = first; time < grid.times; time += 1) {
+    const moment = new Date(grid.start + time * unit);
+    const starts = moment.getTime() - step.floor(moment) < unit;
+    const fits = (time - first + 0.5) * size + spacing / 2 <= (grid.times - first) * size;
+    const apart = ticks.length === 0 || (time - ticks[ticks.length - 1].time) * size >= spacing;
+    if (!starts || !fits || !apart) continue;
+    const year = moment.getTime() - YEAR_STEP.floor(moment) < unit;
+    const label = byYear && year ? String(moment.getUTCFullYear()) : timeLabel(grid, time, locale);
+    ticks.push({ time, label });
+  }
+  if (ticks.length === 0 || (ticks[0].time - first) * size >= spacing) {
+    ticks.unshift({ time: first, label: timeLabel(grid, first, locale) });
   }
   return ticks;
 }

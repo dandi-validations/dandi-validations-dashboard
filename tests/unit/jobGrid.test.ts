@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, buildJobGrid, floorTo, gridSince, gridUnit, rankTicks, timeLabel } from "../../src/lib/jobGrid";
+import { buildJobGrid, floorTo, gridSince, gridUnit, rankTicks, timeLabel, timeTicks } from "../../src/lib/jobGrid";
 import type { Job } from "../../src/lib/jobs";
 
 const at = (iso: string): Date => new Date(iso);
@@ -118,12 +118,137 @@ describe("buildJobGrid", () => {
 });
 
 describe("the axes of a grid", () => {
-  it("label every so many rows or columns, so that their labels do not meet", () => {
-    expect(axisTicks(5, 16, 16)).toEqual([0, 1, 2, 3, 4]);
-    expect(axisTicks(10, 3, 16)).toEqual([0, 6]);
-    expect(axisTicks(0, 3, 16)).toEqual([]);
-    expect(axisTicks(3, 0, 16)).toEqual([0]);
-  });
+  it.each([
+    // 24-pixel hours 48 pixels apart: every other hour, the first column (21:00) not, too near the
+    // first tick; the last (20:00) not, too near the end.
+    [
+      "hours",
+      buildJobGrid([], { unit: "hour", now: NOW, since: gridSince("day", NOW) }),
+      { first: 0, pitch: 24 },
+      [
+        [1, "22:00"],
+        [3, "Dec 13"],
+        [5, "02:00"],
+        [7, "04:00"],
+        [9, "06:00"],
+        [11, "08:00"],
+        [13, "10:00"],
+        [15, "12:00"],
+        [17, "14:00"],
+        [19, "16:00"],
+        [21, "18:00"],
+      ],
+    ],
+    // 10-pixel hours: every 6 hours.
+    [
+      "narrow hours",
+      buildJobGrid([], { unit: "hour", now: NOW, since: gridSince("day", NOW) }),
+      { first: 0, pitch: 10 },
+      [
+        [3, "Dec 13"],
+        [9, "06:00"],
+        [15, "12:00"],
+        [21, "18:00"],
+      ],
+    ],
+    // Days wide enough to name each.
+    [
+      "days",
+      buildJobGrid([], { unit: "day", now: NOW, since: at("2026-12-11T00:00:00Z") }),
+      { first: 0, pitch: 56 },
+      [
+        [0, "Dec 11"],
+        [1, "Dec 12"],
+        [2, "Dec 13"],
+      ],
+    ],
+    // Every other day of the month, the 1st of November too near the 31st of October.
+    [
+      "days by twos",
+      buildJobGrid([], { unit: "day", now: at("2026-11-06T12:00:00Z"), since: at("2026-10-27T00:00:00Z") }),
+      { first: 0, pitch: 24 },
+      [
+        [0, "Oct 27"],
+        [2, "Oct 29"],
+        [4, "Oct 31"],
+        [7, "Nov 3"],
+        [9, "Nov 5"],
+      ],
+    ],
+    // Every Monday, of the latest 30 days shown, the first of them (Nov 14) too near the first Monday.
+    [
+      "days by weeks",
+      buildJobGrid([], { unit: "day", now: NOW, since: at("2026-10-27T00:00:00Z") }),
+      { first: 18, pitch: 12 },
+      [
+        [20, "Nov 16"],
+        [27, "Nov 23"],
+        [34, "Nov 30"],
+        [41, "Dec 7"],
+      ],
+    ],
+    // The 1st of every month, and the first day, far enough from it to name too.
+    [
+      "days by months",
+      buildJobGrid([], { unit: "day", now: NOW, since: at("2026-10-15T00:00:00Z") }),
+      { first: 0, pitch: 4 },
+      [
+        [0, "Oct 15"],
+        [17, "Nov 1"],
+        [47, "Dec 1"],
+      ],
+    ],
+    // The first Monday of every month, the last too near the end.
+    [
+      "weeks",
+      buildJobGrid([], { unit: "week", now: NOW, since: at("2026-06-01T00:00:00Z") }),
+      { first: 0, pitch: 12 },
+      [
+        [0, "Jun 1"],
+        [5, "Jul 6"],
+        [9, "Aug 3"],
+        [14, "Sep 7"],
+        [18, "Oct 5"],
+        [22, "Nov 2"],
+      ],
+    ],
+    // By months, January by its year.
+    [
+      "weeks over a new year",
+      buildJobGrid([], { unit: "week", now: at("2026-03-15T00:00:00Z"), since: at("2025-11-03T00:00:00Z") }),
+      { first: 0, pitch: 12 },
+      [
+        [0, "Nov 3"],
+        [4, "Dec 1"],
+        [9, "2026"],
+        [13, "Feb 2"],
+      ],
+    ],
+    // The first Monday of every year, by its year.
+    [
+      "weeks by years",
+      buildJobGrid([], { unit: "week", now: NOW, since: at("2024-01-01T00:00:00Z") }),
+      { first: 0, pitch: 3 },
+      [
+        [0, "2024"],
+        [53, "2025"],
+        [105, "2026"],
+      ],
+    ],
+    // Too few columns for any round step: only the first, however near the end.
+    [
+      "two days",
+      buildJobGrid([], { unit: "day", now: at("2000-01-02T12:00:00Z"), since: at("2000-01-01T00:00:00Z") }),
+      { first: 0, pitch: 12 },
+      [[0, "Jan 1"]],
+    ],
+  ] as const)(
+    "tick %s as a plot ticks time: every round step their labels have room for",
+    (_, grid, place, expected) => {
+      const ticks = timeTicks(grid, { ...place, spacing: 48, locale: "en-US" });
+      expect(ticks.map((tick) => [tick.time, tick.label])).toEqual(expected);
+    },
+  );
 
   it("tick rows as a plot does: the first, then every round step, as far apart as their labels need", () => {
     // 3-pixel rows 18 pixels apart: the 1st, then every 10th.

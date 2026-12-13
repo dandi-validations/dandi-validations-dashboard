@@ -27,12 +27,12 @@ import {
   type RuntimeDistribution,
 } from "../lib/jobs";
 import {
-  axisTicks,
   buildJobGrid,
   gridSince,
   gridUnit,
   rankTicks,
   timeLabel,
+  timeTicks,
   type GridCell,
   type GridOrder,
 } from "../lib/jobGrid";
@@ -397,8 +397,12 @@ export function createJobsView(
     const rows = grid.dandisets.length;
     const plotWidth = columns * pitch;
     const plotHeight = rows * rowHeight;
-    // Ticked rows, as a plot ticks its axis: by identifier, each named; in any other order, by rank.
-    const ticks = rankTicks(rows, rowHeight, DANDISET_LABEL_SPACING);
+    // Both axes are ticked as a plot ticks its axes. The rows: by identifier, each named; in any other
+    // order, by rank. The columns: at round steps of time.
+    const rowTicks = rankTicks(rows, rowHeight, DANDISET_LABEL_SPACING);
+    const columnTicks = timeTicks(grid, { first, pitch, spacing: TIME_LABEL_SPACING, locale: clock.locale });
+    const rowAt = (row: number): number => row * rowHeight + Math.floor(rowHeight / 2);
+    const columnAt = (time: number): number => (time - first) * pitch + Math.floor(pitch / 2);
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
@@ -407,10 +411,16 @@ export function createJobsView(
     plot.style.setProperty("--column", `${pitch}px`);
     plot.style.setProperty("--row", `${rowHeight}px`);
     plot.style.setProperty("--gap", `${gap}px`);
-    // The gridlines of the ticked rows, under the squares: they show through the empty ones.
-    for (const row of ticks) {
-      const line = el("span", "jobs-gridline");
-      line.style.top = `${row * rowHeight + Math.floor(rowHeight / 2)}px`;
+    // The gridlines of the ticked rows and columns, under the squares: they show through the empty ones.
+    for (const row of rowTicks) {
+      const line = el("span", "jobs-gridline dandiset");
+      line.style.top = `${rowAt(row)}px`;
+      line.setAttribute("aria-hidden", "true");
+      plot.append(line);
+    }
+    for (const tick of columnTicks) {
+      const line = el("span", "jobs-gridline time");
+      line.style.left = `${columnAt(tick.time)}px`;
       line.setAttribute("aria-hidden", "true");
       plot.append(line);
     }
@@ -428,23 +438,16 @@ export function createJobsView(
 
     const times = el("div", "jobs-times");
     times.style.width = `${plotWidth}px`;
-    let lastLabel = -Infinity;
-    for (const column of axisTicks(columns, pitch, TIME_LABEL_SPACING)) {
-      const left = column * pitch + pitch / 2;
-      // A label that would run past the right edge, or into the one before, is left out.
-      if (column > 0 && (left - lastLabel < TIME_LABEL_SPACING || left + TIME_LABEL_SPACING / 2 > plotWidth)) {
-        continue;
-      }
-      const label = el("span", null, timeLabel(grid, first + column, clock.locale));
-      label.style.left = `${left}px`;
+    for (const tick of columnTicks) {
+      const label = el("span", null, tick.label);
+      label.style.left = `${columnAt(tick.time) + 0.5}px`;
       times.append(label);
-      lastLabel = left;
     }
     const names = el("div", "jobs-dandisets");
     names.style.height = `${plotHeight}px`;
-    for (const row of ticks) {
+    for (const row of rowTicks) {
       const label = el("span", null, order === "id" ? grid.dandisets[row] : String(row + 1));
-      label.style.top = `${row * rowHeight + Math.floor(rowHeight / 2) + 0.5}px`;
+      label.style.top = `${rowAt(row) + 0.5}px`;
       names.append(label);
     }
     const matrix = el("div", "jobs-matrix", el("span", "jobs-corner"), times, names, plot);

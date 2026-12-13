@@ -445,10 +445,19 @@ describe("the Status tab", () => {
     expect(plotSize()).toEqual(["6px", "18px"]);
     view.show();
     expect(plotSize()).toEqual(["112px", "18px"]);
-    // Wide enough, every day is named over its column.
-    expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual([
-      "Jan 1",
-      "Jan 2",
+    // Wide enough, every day is named over its column, ticked at its middle, its gridline down it.
+    expect(
+      [...els.grid.querySelectorAll<HTMLElement>(".jobs-times span")].map((label) => [
+        label.textContent,
+        label.style.left,
+      ]),
+    ).toEqual([
+      ["Jan 1", "28.5px"],
+      ["Jan 2", "84.5px"],
+    ]);
+    expect([...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline.time")].map((line) => line.style.left)).toEqual([
+      "28px",
+      "84px",
     ]);
     view.hide();
   });
@@ -488,18 +497,17 @@ describe("the Status tab", () => {
     const labels = (): string[] =>
       [...els.grid.querySelectorAll(".jobs-dandisets span")].map((label) => label.textContent ?? "");
     expect([els.zoom.min, els.zoom.max, els.zoom.value]).toEqual(["3", "16", "3"]);
-    expect(els.grid.querySelectorAll(".jobs-gridline")).toHaveLength(1);
+    expect(els.grid.querySelectorAll(".jobs-gridline.dandiset")).toHaveLength(1);
+    expect(els.grid.querySelectorAll(".jobs-gridline.time")).toHaveLength(1);
     els.zoom.value = "16";
     els.zoom.dispatchEvent(new Event("input"));
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
     expect(plot?.style.height).toBe("96px");
     expect(square(els, "999001", "Jan 2")?.style.height).toBe("15px");
     expect(labels()).toEqual(["999001", "999004", "999006"]);
-    expect([...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline")].map((line) => line.style.top)).toEqual([
-      "8px",
-      "56px",
-      "88px",
-    ]);
+    expect(
+      [...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline.dandiset")].map((line) => line.style.top),
+    ).toEqual(["8px", "56px", "88px"]);
     // In any order but by identifier, the rows are ticked by rank.
     els.order.latest.click();
     expect(labels()).toEqual(["1", "4", "6"]);
