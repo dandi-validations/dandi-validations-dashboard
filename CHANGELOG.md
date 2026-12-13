@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Added a Status tab showing every Dandiset's validation job as a grid, running, queued, succeeded or failed, over any time, with the distribution of their run times ([#8](https://github.com/dandi-validations/dandi-validations-dashboard/pull/8))
+- Added a Status tab of every Dandiset's validation jobs on a grid over time, with their run times and the total run time, moved from the Dandisets tab ([#8](https://github.com/dandi-validations/dandi-validations-dashboard/pull/8))
 
 ## 0.2.1
 

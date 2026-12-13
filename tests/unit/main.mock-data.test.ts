@@ -90,12 +90,15 @@ describe("the overview of a capsule tag", () => {
         tile.querySelector(".stat-value")?.textContent,
       ]),
     );
-    expect(tiles).toMatchObject({ Dandisets: "6", "Without errors": "20.0%", "Distinct issues": "7" });
-    expect(tiles["Run time"]).toMatch(/h/);
-    // Only the run time has a line under it: the peak memory, which no other figure gives.
-    expect([...el("kpis").querySelectorAll(".stat-sub")].map((sub) => sub.textContent)).toEqual([
-      "Peak memory 10.5 GB",
-    ]);
+    expect(tiles).toMatchObject({
+      Dandisets: "6",
+      "Without errors": "20.0%",
+      "Distinct issues": "7",
+      "Peak memory": "10.5 GB",
+    });
+    // The total run time is the Status tab's, of the jobs themselves.
+    expect(tiles["Run time"]).toBeUndefined();
+    expect(el("kpis").querySelectorAll(".stat-sub")).toHaveLength(0);
   });
 
   it("opens on the Dandisets tab, under the tags that pick what it is about", () => {

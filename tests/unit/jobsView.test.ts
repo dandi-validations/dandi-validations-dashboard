@@ -44,6 +44,12 @@ function elements(): JobsElements {
 const cells = (els: JobsElements): HTMLAnchorElement[] => [
   ...els.grid.querySelectorAll<HTMLAnchorElement>(".job-cell"),
 ];
+/** The square of a Dandiset's jobs of a day, found by what it says. */
+const square = (els: JobsElements, dandisetId: string, day: string): HTMLAnchorElement | undefined =>
+  cells(els).find((cell) => {
+    const label = cell.getAttribute("aria-label") ?? "";
+    return label.startsWith(`Dandiset ${dandisetId},`) && label.includes(`, ${day}:`);
+  });
 const tiles = (els: JobsElements): string[] =>
   [...els.kpis.querySelectorAll(".stat-tile")].map((tile) =>
     [...tile.children].map((part) => part.textContent?.trim()).join(" | "),
@@ -112,6 +118,7 @@ describe("the Status tab", () => {
       "Failed | 4",
       "Cancelled | 1",
       "Median run time | 6 min 50 s | 90th percentile 2 h 9 min",
+      "Total run time | 18 h 21 min",
     ]);
 
     const runtimeRows = [...els.runtimes.querySelectorAll(".runtime-row")];
@@ -153,20 +160,38 @@ describe("the Status tab", () => {
     expect(els.runtimesEmpty.hidden).toBe(true);
 
     expect(els.count.textContent).toBe("30 jobs");
-    const [first, second, third] = cells(els);
-    expect(first.className).toBe("job-cell job-running");
-    expect(first.getAttribute("aria-label")).toBe(
-      "Dandiset 999001, run 5: Running, 25 min ago queued, 1 min 8 s waited for a runner, 23 min 56 s running so far",
+    // A column per Dandiset, a row per day, the oldest at the bottom: the mock's 30 jobs fill 12 cells.
+    expect(cells(els)).toHaveLength(12);
+    const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    expect(running.className).toBe("job-cell job-running");
+    expect(running.getAttribute("aria-label")).toBe(
+      "Dandiset 999001, run 5, Jan 2: Running, 25 min ago queued, 1 min 8 s waited for a runner, 23 min 56 s running so far, and 1 earlier job",
     );
-    expect(first.target).toBe("_blank");
-    expect(second.href).toBe("https://github.com/dandi-validations/999002/actions/runs/9000027");
-    expect(third.getAttribute("aria-label")).toBe(
-      "Dandiset 999003, run 5: Queued, 2 min ago queued, 2 min 26 s waiting for a runner",
+    expect(running.target).toBe("_blank");
+    expect(running.href).toBe("https://github.com/dandi-validations/999001/actions/runs/9000026");
+    // Where the page is not laid out, squares are 8 pixels across, and each of the 2 rows 16 tall.
+    expect([running.style.left, running.style.top, running.style.width, running.style.height]).toEqual([
+      "1px",
+      "1px",
+      "7px",
+      "15px",
+    ]);
+    const older = square(els, "999001", "Jan 1") as HTMLAnchorElement;
+    expect([older.style.left, older.style.top]).toEqual(["1px", "17px"]);
+    expect(square(els, "999003", "Jan 2")?.getAttribute("aria-label")).toBe(
+      "Dandiset 999003, run 5, Jan 2: Queued, 2 min ago queued, 2 min 26 s waiting for a runner",
     );
-    const failed = cells(els).find((cell) => cell.classList.contains("job-failed"));
-    expect(failed?.getAttribute("aria-label")).toMatch(/: Failed at Validate Dandiset 999005, .* ran$/);
-    const retried = cells(els).find((cell) => cell.getAttribute("aria-label")?.includes("attempt 2"));
-    expect(retried?.href).toMatch(/\/attempts\/2$/);
+    expect(square(els, "999005", "Jan 2")?.getAttribute("aria-label")).toMatch(
+      /: Failed at Validate Dandiset 999005, .* ran$/,
+    );
+    const yLabels = [...els.grid.querySelectorAll<HTMLElement>(".jobs-y-axis span")];
+    expect(yLabels.map((label) => [label.textContent, label.style.top])).toEqual([
+      ["Jan 1", "24px"],
+      ["Jan 2", "8px"],
+    ]);
+    expect([...els.grid.querySelectorAll(".jobs-x-axis span")].map((label) => label.textContent)).toEqual(["999001"]);
+    const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
+    expect([plot?.style.width, plot?.style.height]).toEqual(["48px", "32px"]);
     expect([...els.stateFilter.querySelectorAll(".chip")].map((chip) => [chip.textContent, chip.className])).toEqual([
       ["Running2", "chip"],
       ["Queued2", "chip"],
@@ -205,7 +230,7 @@ describe("the Status tab", () => {
     await vi.advanceTimersByTimeAsync(POLL_MS);
     expect(fetch.mock.calls.length).toBe(2);
     expect(els.content.hidden).toBe(false);
-    expect(cells(els)).toHaveLength(30);
+    expect(cells(els)).toHaveLength(12);
     expect(els.status.textContent).toBe("6 repositories checked 7 min ago · refresh failed");
     expect(els.status.classList.contains("err")).toBe(true);
     expect(els.status.title).toMatch(/\. GitHub could not be reached\.$/);
@@ -235,7 +260,7 @@ describe("the Status tab", () => {
     await vi.advanceTimersByTimeAsync(3 * POLL_MS);
     expect(fetch.mock.calls.length).toBe(1);
     view.show();
-    expect(cells(els)).toHaveLength(30);
+    expect(cells(els)).toHaveLength(12);
     await flush();
     expect(fetch.mock.calls.length).toBe(2);
     view.hide();
@@ -329,7 +354,7 @@ describe("the Status tab", () => {
     expect(els.runtimesEmpty.hidden).toBe(false);
     expect(els.runtimesEmpty.textContent).toBe("No job has ended in this time.");
     expect(els.runtimes.children).toHaveLength(0);
-    expect(tiles(els).at(-1)).toBe("Median run time | –");
+    expect(tiles(els).slice(-2)).toEqual(["Median run time | –", "Total run time | 0 s"]);
     els.stateFilter.querySelector<HTMLButtonElement>(".chip:nth-child(2)")?.click();
     expect(els.empty.textContent).toBe("No job matches.");
 
@@ -392,6 +417,36 @@ describe("the Status tab", () => {
     view.hide();
   });
 
+  it("sizes the grid's squares to its width, and draws them again when the window is resized", async () => {
+    const els = elements();
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
+    view.show();
+    await flush();
+    const plotSize = (): string[] => {
+      const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
+      return [plot?.style.width ?? "", plot?.style.height ?? ""];
+    };
+    expect(plotSize()).toEqual(["48px", "32px"]);
+    // 6 Dandisets in 52 + 60 pixels: 10 each. In 52 + 6, the narrowest, 3. In much more, the widest, 16.
+    Object.defineProperty(els.grid, "clientWidth", { value: 112, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(plotSize()).toEqual(["60px", "32px"]);
+    Object.defineProperty(els.grid, "clientWidth", { value: 58, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(plotSize()).toEqual(["18px", "32px"]);
+    Object.defineProperty(els.grid, "clientWidth", { value: 2000, configurable: true });
+    view.hide();
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(plotSize()).toEqual(["18px", "32px"]);
+    view.show();
+    expect(plotSize()).toEqual(["96px", "32px"]);
+    view.hide();
+  });
+
   it("names each run time's bin and count in the tooltip, on hover and on focus", async () => {
     const els = elements();
     const tip = el("div");
@@ -420,14 +475,16 @@ describe("the Status tab", () => {
     view.show();
     await flush();
     vi.setSystemTime(NOW + 60_000);
-    const [first, second] = cells(els);
+    const first = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    const second = square(els, "999002", "Jan 2") as HTMLAnchorElement;
     first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001, run 5");
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001, run 5 · Jan 2");
     expect([...tip.querySelectorAll(".tooltip-row")].map((row) => row.textContent)).toEqual([
       "Running",
       "26 min agoqueued",
       "1 min 8 swaited for a runner",
       "24 min 56 srunning so far",
+      "Succeededearlier, Dandiset 999001, run 5",
     ]);
     expect(tip.querySelector(".tooltip-note")?.textContent).toBe("Opens the run on GitHub");
     first.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
@@ -443,7 +500,7 @@ describe("the Status tab", () => {
     pointer("pointerout", first, second);
     pointer("pointerover", second, first);
     expect(tip.hidden).toBe(false);
-    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999002, run 5");
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999002, run 5 · Jan 2");
     pointer("pointerout", second, els.grid);
     expect(tip.hidden).toBe(true);
     pointer("pointerover", els.grid, second);

@@ -7,7 +7,6 @@ import {
   formatCompact,
   formatCount,
   formatDay,
-  formatDuration,
   formatPercent,
   formatSize,
   readMoment,
@@ -172,11 +171,7 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
   if (records.commonIssues !== null && records.state !== null) {
     tiles.push(statTile("Distinct issues", formatCount(records.commonIssues.length)));
   }
-  if (row && row.wallClockSeconds > 0) {
-    // The sum of every capsule's run time, which the summary gives with the largest peak of any one run.
-    tiles.push(
-      statTile("Run time", formatDuration(row.wallClockSeconds), `Peak memory ${formatSize(row.peakRssBytes)}`),
-    );
-  }
+  // The run time is the Status tab's, of the jobs themselves; the largest peak memory of one run stays.
+  if (row && row.peakRssBytes > 0) tiles.push(statTile("Peak memory", formatSize(row.peakRssBytes)));
   container.append(...tiles);
 }

@@ -176,22 +176,6 @@ export function countStates(jobs: readonly Job[]): JobStateCounts {
   return counts;
 }
 
-/**
- * The order the table lists jobs in: what runs now, longest running first, then what waits, next to
- * start first, then what has ended, the last queued first.
- */
-export function orderJobs(jobs: readonly Job[]): Job[] {
-  const rank = (job: Job): number => (job.state === "running" ? 0 : job.state === "queued" ? 1 : 2);
-  const key = (job: Job): number => {
-    if (job.state === "running") return (job.startedAt ?? job.createdAt).getTime();
-    if (job.state === "queued") return job.createdAt.getTime();
-    return -job.createdAt.getTime();
-  };
-  return [...jobs].sort(
-    (a, b) => rank(a) - rank(b) || key(a) - key(b) || a.dandisetId.localeCompare(b.dandisetId) || a.runId - b.runId,
-  );
-}
-
 // ---------------------------------------------------------------------------------------------
 // The distribution of run times
 // ---------------------------------------------------------------------------------------------

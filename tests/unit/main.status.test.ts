@@ -29,8 +29,9 @@ describe("the Status tab", () => {
     expect(el("tab-status").getAttribute("aria-current")).toBe("page");
     expect(el("tab-dandisets").getAttribute("aria-current")).toBe(null);
     expect(document.title).toBe("Status · DANDI Validations");
-    // The tab opens on all time: on today's clock, the mock jobs of 2000 are all long past the week.
-    expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(30);
+    // The tab opens on all time, a row a week since the jobs go back years: the mock's two days of 2000
+    // are one row, a cell per Dandiset. Over the last week, only the jobs that have yet to end are left.
+    expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(6);
     el("jobs-week-btn").click();
     expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(4);
     el("jobs-all-btn").click();
@@ -58,7 +59,7 @@ describe("the Status tab", () => {
     expect(el("records-bar").hidden).toBe(true);
     await vi.waitFor(() => expect(fetchMock.callsTo("jobs.json").length).toBe(reads + 1));
 
-    const cell = el("jobs-grid").querySelector<HTMLAnchorElement>(".job-cell");
+    const cell = el("jobs-grid").querySelector<HTMLAnchorElement>('.job-cell[aria-label^="Dandiset 999001,"]');
     expect(cell?.href).toBe("https://github.com/dandi-validations/999001/actions/runs/9000026");
     expect(cell?.target).toBe("_blank");
     // The summary is read once, however often the page goes to and from the Status tab.

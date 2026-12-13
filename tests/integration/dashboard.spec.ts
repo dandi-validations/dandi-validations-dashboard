@@ -140,20 +140,32 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#records-bar")).toBeHidden();
     await expect(page.locator("#jobs-live")).toHaveText("Live");
     await expect(page.locator("#jobs-status")).toHaveText("6 repositories checked 2 min ago");
-    await expect(page.locator("#jobs-kpis .stat-value")).toHaveText(["2", "2", "21", "4", "1", "6 min 50 s"]);
+    await expect(page.locator("#jobs-kpis .stat-value")).toHaveText([
+      "2",
+      "2",
+      "21",
+      "4",
+      "1",
+      "6 min 50 s",
+      "18 h 21 min",
+    ]);
     await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Succeeded", "Failed", "Cancelled"]);
     await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
     await expect(page.locator("#runtimes .runtime-marker.median")).toHaveCount(3);
     await expect(page.locator("#status-view button", { hasText: "Refresh" })).toHaveCount(0);
-    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(30);
-    await expect(page.locator("#jobs-grid .job-cell").first()).toHaveClass("job-cell job-running");
+    // A column per Dandiset, a row per day: the 30 jobs fill 12 cells, under the days and over the Dandisets.
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
+    await expect(page.locator("#jobs-grid .jobs-y-axis span")).toHaveText(["Jan 1", "Jan 2"]);
+    await expect(page.locator("#jobs-grid .jobs-x-axis span").first()).toHaveText("999001");
+    const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');
+    await expect(running).toHaveClass("job-cell job-running");
 
     // The tooltip hides on a scroll, so the square is scrolled to, and the scroll let settle, before the hover.
-    await page.locator("#jobs-grid .job-cell").first().scrollIntoViewIfNeeded();
+    await running.scrollIntoViewIfNeeded();
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await page.locator("#jobs-grid .job-cell").first().hover();
+    await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
-    await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5");
+    await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
 
     await page.locator("#jobs-day-btn").click();
     await expect(page.locator("#jobs-count")).toHaveText("26 jobs");

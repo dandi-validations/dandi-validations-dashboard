@@ -11,7 +11,6 @@ import {
   jobState,
   JobsError,
   matchesJob,
-  orderJobs,
   parseJobs,
   quantile,
   runTime,
@@ -200,20 +199,6 @@ describe("picking and ordering jobs", () => {
       cancelled: 0,
     });
     expect(Object.keys(countStates([]))).toEqual([...JOB_STATES]);
-  });
-
-  it("lists what runs, longest first, then what waits, next first, then what ended, last queued first", () => {
-    const jobs = [
-      job({ runId: 1, createdAt: at("2026-12-13T10:00:00Z") }),
-      job({ runId: 2, state: "queued", createdAt: at("2026-12-13T19:50:00Z") }),
-      job({ runId: 3, state: "running", startedAt: at("2026-12-13T19:30:00Z") }),
-      job({ runId: 4, state: "queued", createdAt: at("2026-12-13T19:40:00Z") }),
-      job({ runId: 5, state: "failed", createdAt: at("2026-12-13T12:00:00Z") }),
-      job({ runId: 6, state: "running", startedAt: null, createdAt: at("2026-12-13T19:10:00Z") }),
-      job({ runId: 7, dandisetId: "000009", createdAt: at("2026-12-13T10:00:00Z") }),
-      job({ runId: 8, createdAt: at("2026-12-13T10:00:00Z") }),
-    ];
-    expect(orderJobs(jobs).map((each) => each.runId)).toEqual([6, 3, 4, 2, 5, 1, 8, 7]);
   });
 });
 

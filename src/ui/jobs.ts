@@ -16,7 +16,6 @@ import {
   isStale,
   matchesJob,
   endedRunTimes,
-  orderJobs,
   parseJobs,
   quantile,
   runTime,
@@ -28,6 +27,7 @@ import {
   type JobsSnapshot,
   type RuntimeDistribution,
 } from "../lib/jobs";
+import { axisTicks, buildJobGrid, gridSince, gridUnit, rowLabel, type GridCell } from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
@@ -36,6 +36,19 @@ import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 /** How often the open tab reads the jobs again, which GitHub keeps a copy of for five minutes. */
 export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
+const RESIZE_DELAY_MS = 150;
+/** The grid's squares: at least this wide (a pixel of it the gap between Dandisets), however many Dandisets,
+ * which scroll across when they do not fit; at most this wide or tall. */
+const MIN_PITCH = 3;
+const MAX_PITCH = 16;
+/** Their width where the grid's own width is not known (in a document that is not laid out). */
+const FALLBACK_PITCH = 8;
+/** How tall the grid aims to be: its rows are made taller, up to square, to reach it. */
+const TARGET_HEIGHT = 120;
+/** The width of the times beside the grid, and half the width of a Dandiset's label under it. */
+const Y_AXIS_WIDTH = 52;
+const X_LABEL_HALF_WIDTH = 22;
+const X_LABEL_SPACING = 64;
 /** The tallest bar of a distribution, in pixels: every other bar of its row is drawn to its scale. */
 const BAR_HEIGHT = 72;
 
@@ -185,6 +198,7 @@ export function createJobsView(
         median === null ? "–" : formatDuration(median),
         p90 === null ? undefined : `90th percentile ${formatDuration(p90)}`,
       ),
+      statTile("Total run time", formatDuration(times.reduce((sum, time) => sum + time, 0))),
     );
   }
 
@@ -289,31 +303,106 @@ export function createJobsView(
     els.stateFilter.append(button);
   }
 
-  /** The job of each square, for the one tooltip the grid's squares share. */
-  let cellJobs = new WeakMap<Element, Job>();
+  /** The cell of each square, for the one tooltip the grid's squares share. */
+  let squareCells = new WeakMap<Element, { cell: GridCell; when: string }>();
   tooltip.delegate(
     els.grid,
     (target) => target.closest<HTMLElement>(".job-cell"),
-    (cell): TooltipContent => {
-      const job = cellJobs.get(cell) as Job;
-      return { title: jobName(job), rows: describeJob(job, now()), note: "Opens the run on GitHub" };
+    (square): TooltipContent => {
+      const { cell, when } = squareCells.get(square) as { cell: GridCell; when: string };
+      const [latest, ...earlier] = cell.jobs;
+      const rows = describeJob(latest, now());
+      for (const job of earlier.slice(0, 3)) {
+        rows.push({
+          key: jobStateClass(job.state),
+          value: JOB_STATE_LABELS[job.state],
+          label: `earlier, ${jobName(job)}`,
+        });
+      }
+      return { title: `${jobName(latest)} · ${when}`, rows, note: "Opens the run on GitHub" };
     },
   );
 
-  /** A job as a square in its state's color and mark, opening its run on GitHub. */
-  function cellOf(job: Job): HTMLAnchorElement {
-    const cell = externalLink(
-      runUrl(job.dandisetId, job.runId, job.attempt),
+  /** A cell as a square in its state's color, opening its latest job's run on GitHub. */
+  function squareOf(cell: GridCell, when: string, place: { left: number; top: number; width: number; height: number }) {
+    const [latest] = cell.jobs;
+    const square = externalLink(
+      runUrl(latest.dandisetId, latest.runId, latest.attempt),
       "",
-      `job-cell ${jobStateClass(job.state)}`,
+      `job-cell ${jobStateClass(cell.state)}`,
     );
-    const said = describeJob(job, now())
+    square.style.left = `${place.left}px`;
+    square.style.top = `${place.top}px`;
+    square.style.width = `${place.width}px`;
+    square.style.height = `${place.height}px`;
+    const said = describeJob(latest, now())
       .map((row) => `${row.value} ${row.label}`.trim())
       .join(", ");
-    cell.setAttribute("aria-label", `${jobName(job)}: ${said}`);
-    cell.setAttribute("role", "listitem");
-    cellJobs.set(cell, job);
-    return cell;
+    const more = cell.jobs.length > 1 ? `, and ${plural(cell.jobs.length - 1, "earlier job")}` : "";
+    square.setAttribute("aria-label", `${jobName(latest)}, ${when}: ${said}${more}`);
+    squareCells.set(square, { cell, when });
+    return square;
+  }
+
+  /**
+   * The jobs as a grid of Dandisets (across) by time (up, the oldest at the bottom), each square as
+   * wide as fits the Dandisets into the width there is, and as tall as keeps a few rows legible.
+   */
+  function renderMatrix(jobs: readonly Job[]): void {
+    const at = now();
+    const unit = gridUnit(range, jobs, at);
+    const grid = buildJobGrid(jobs, { unit, now: at, since: range === "all" ? null : gridSince(range, at) });
+    const columns = grid.dandisets.length;
+    const width = els.grid.clientWidth - Y_AXIS_WIDTH;
+    const columnPitch =
+      width > 0 ? Math.max(MIN_PITCH, Math.min(MAX_PITCH, Math.floor(width / columns))) : FALLBACK_PITCH;
+    const rowPitch = Math.max(columnPitch, Math.min(MAX_PITCH, Math.floor(TARGET_HEIGHT / grid.rows)));
+    const columnGap = columnPitch >= 3 ? 1 : 0;
+    const rowGap = rowPitch >= 3 ? 1 : 0;
+    const plotWidth = columns * columnPitch;
+    const plotHeight = grid.rows * rowPitch;
+
+    squareCells = new WeakMap();
+    const plot = el("div", "jobs-plot");
+    plot.style.width = `${plotWidth}px`;
+    plot.style.height = `${plotHeight}px`;
+    plot.style.setProperty("--column", `${columnPitch}px`);
+    plot.style.setProperty("--row", `${rowPitch}px`);
+    plot.style.setProperty("--column-gap", `${columnGap}px`);
+    plot.style.setProperty("--row-gap", `${rowGap}px`);
+    for (const cell of grid.cells) {
+      plot.append(
+        squareOf(cell, rowLabel(grid, cell.row, clock.locale), {
+          left: cell.column * columnPitch + columnGap,
+          top: (grid.rows - 1 - cell.row) * rowPitch + rowGap,
+          width: columnPitch - columnGap,
+          height: rowPitch - rowGap,
+        }),
+      );
+    }
+
+    const yAxis = el("div", "jobs-y-axis");
+    yAxis.style.height = `${plotHeight}px`;
+    for (const row of axisTicks(grid.rows, rowPitch, 16)) {
+      const label = el("span", null, rowLabel(grid, row, clock.locale));
+      label.style.top = `${(grid.rows - 1 - row) * rowPitch + rowPitch / 2}px`;
+      yAxis.append(label);
+    }
+    const xAxis = el("div", "jobs-x-axis");
+    xAxis.style.width = `${plotWidth}px`;
+    let lastLabel = 0;
+    for (const column of axisTicks(columns, columnPitch, X_LABEL_SPACING)) {
+      // The first label is kept inside the left edge; one that would meet it, or pass the right edge, is left out.
+      const left = Math.max(column * columnPitch + columnPitch / 2, X_LABEL_HALF_WIDTH);
+      if (column > 0 && (left - lastLabel < X_LABEL_SPACING || left + X_LABEL_HALF_WIDTH > plotWidth)) continue;
+      const label = el("span", null, grid.dandisets[column]);
+      label.style.left = `${left}px`;
+      xAxis.append(label);
+      lastLabel = left;
+    }
+    const matrix = el("div", "jobs-matrix", yAxis, el("div", "jobs-matrix-scroll", plot, xAxis));
+    matrix.setAttribute("aria-label", `The jobs of ${plural(columns, "Dandiset")}, by ${unit}`);
+    els.grid.replaceChildren(columns > 0 ? matrix : "");
   }
 
   function renderGrid(jobs: readonly Job[], counts: JobStateCounts): void {
@@ -321,10 +410,9 @@ export function createJobsView(
       toggle.count.textContent = formatCount(counts[state]);
       toggle.button.classList.toggle("none", counts[state] === 0);
     }
-    const shown = orderJobs(jobs.filter((job) => shownStates.has(job.state)));
+    const shown = jobs.filter((job) => shownStates.has(job.state));
     els.count.textContent = plural(shown.length, "job");
-    cellJobs = new WeakMap();
-    els.grid.replaceChildren(...shown.map(cellOf));
+    renderMatrix(shown);
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = jobs.length === 0 ? "No job was queued in this time." : "No job matches.";
   }
@@ -406,6 +494,14 @@ export function createJobsView(
     draw();
   });
   els.retryBtn.addEventListener("click", () => void read());
+  // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+  win.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (visible) draw();
+    }, RESIZE_DELAY_MS);
+  });
   // A tab brought back to the front reads the jobs at once, rather than at its next minute.
   win.document.addEventListener("visibilitychange", () => {
     if (visible && !win.document.hidden) void read();
