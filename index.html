@@ -329,8 +329,16 @@
               <h2 id="jobs-grid-title" class="section-title">
                 Jobs <span id="jobs-count" class="section-count"></span>
               </h2>
-              <div class="ControllerContainer" role="group" aria-label="Filter the jobs">
+              <div class="ControllerContainer" role="group" aria-label="Filter and order the jobs">
                 <div id="jobs-state-filter" class="toggle-group" role="group" aria-label="States"></div>
+                <div class="SubControllerContainer">
+                  <span class="radio-label">Sort Dandisets:</span>
+                  <div class="radio-toggle" role="group" aria-label="Sort the Dandisets">
+                    <button type="button" id="jobs-sort-id-btn" aria-pressed="true">By ID</button>
+                    <button type="button" id="jobs-sort-latest-btn" aria-pressed="false">Latest job</button>
+                    <button type="button" id="jobs-sort-failures-btn" aria-pressed="false">Most failures</button>
+                  </div>
+                </div>
               </div>
               <div id="jobs-grid" class="jobs-grid" role="list" aria-label="The jobs"></div>
               <p id="jobs-empty" class="empty" hidden></p>

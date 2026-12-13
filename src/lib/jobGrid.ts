@@ -1,10 +1,12 @@
 // The jobs laid out as a grid of Dandisets by time, as GitHub draws its calendar of contributions:
-// a row per Dandiset, the one with the latest job first, and a column per hour, day or week (UTC,
-// weeks from Monday), the oldest on the left, each cell holding the jobs of that Dandiset queued in
-// that hour, day or week.
+// a row per Dandiset, in the order picked, and a column per hour, day or week (UTC, weeks from
+// Monday), the oldest on the left, each cell holding the jobs of that Dandiset queued in that hour,
+// day or week.
 import type { Job, JobState } from "./jobs";
 
 export type GridUnit = "hour" | "day" | "week";
+/** How the rows are ordered: by identifier, the latest job first, or the most failed jobs first. */
+export type GridOrder = "id" | "latest" | "failures";
 
 const UNIT_MS: Record<GridUnit, number> = { hour: 3600_000, day: 86_400_000, week: 7 * 86_400_000 };
 /** The epoch was a Thursday: weeks are counted from the Monday after it. */
@@ -29,7 +31,7 @@ export interface JobGrid {
   start: number;
   /** How many columns of time there are. */
   times: number;
-  /** The Dandiset of each row, the one with the latest job first. */
+  /** The Dandiset of each row, in order. */
   dandisets: string[];
   cells: GridCell[];
 }
@@ -68,19 +70,22 @@ function cellState(jobs: readonly Job[]): JobState {
  */
 export function buildJobGrid(
   jobs: readonly Job[],
-  { unit, now, since }: { unit: GridUnit; now: Date; since: Date | null },
+  { unit, now, since, order = "id" }: { unit: GridUnit; now: Date; since: Date | null; order?: GridOrder },
 ): JobGrid {
   const span = UNIT_MS[unit];
   const end = floorTo(now.getTime(), unit);
   const oldest = jobs.reduce((min, job) => Math.min(min, job.createdAt.getTime()), end);
   const start = floorTo(Math.min(since?.getTime() ?? oldest, end), unit);
   const times = Math.round((end - start) / span) + 1;
-  const latest = new Map<string, number>();
+  // What each order puts first, the larger first; any tie is in order of identifier.
+  const score = new Map<string, number>();
   for (const job of jobs) {
-    latest.set(job.dandisetId, Math.max(latest.get(job.dandisetId) ?? -Infinity, job.createdAt.getTime()));
+    const before = score.get(job.dandisetId) ?? 0;
+    if (order === "latest") score.set(job.dandisetId, Math.max(before, job.createdAt.getTime()));
+    else score.set(job.dandisetId, before + (order === "failures" && job.state === "failed" ? 1 : 0));
   }
-  const dandisets = [...latest.keys()].sort(
-    (a, b) => (latest.get(b) as number) - (latest.get(a) as number) || a.localeCompare(b),
+  const dandisets = [...score.keys()].sort(
+    (a, b) => (score.get(b) as number) - (score.get(a) as number) || a.localeCompare(b),
   );
   const rowOf = new Map(dandisets.map((dandisetId, index) => [dandisetId, index]));
   const grouped = new Map<string, { dandiset: number; time: number; jobs: Job[] }>();

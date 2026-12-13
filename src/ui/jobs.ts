@@ -26,7 +26,7 @@ import {
   type JobsSnapshot,
   type RuntimeDistribution,
 } from "../lib/jobs";
-import { axisTicks, buildJobGrid, gridSince, gridUnit, timeLabel, type GridCell } from "../lib/jobGrid";
+import { axisTicks, buildJobGrid, gridSince, gridUnit, timeLabel, type GridCell, type GridOrder } from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
@@ -37,17 +37,20 @@ export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
 /** The grid's columns of time: as wide as fits them into the width there is, within these, wide while
- * there are few so that each can be labelled. Its rows are as tall as a Dandiset's label. */
-const MIN_COLUMN = 4;
+ * there are few so that each can be labelled. Its rows are as thin as can be told apart, every
+ * Dandiset always drawn. */
+const MIN_COLUMN = 3;
 const MAX_COLUMN = 56;
-const ROW = 14;
+const ROW = 3;
 /** The columns' width where the grid's own width is not known (in a document that is not laid out). */
 const FALLBACK_COLUMN = 12;
-/** How many Dandisets the grid shows, those with the latest jobs, until every one is asked for. */
-const LATEST_SHOWN = 25;
-/** The width of the Dandisets beside the grid, and how far apart the times over it are. */
+/** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
+const TIME_STEP = 30;
+/** The width of the Dandisets beside the grid, and how far apart the times over it and the Dandisets
+ * beside it are named. */
 const Y_AXIS_WIDTH = 52;
 const TIME_LABEL_SPACING = 48;
+const DANDISET_LABEL_SPACING = 18;
 /** A column of the distribution of this many jobs or fewer names each with its run time on hover; past
  * that, it names this many of their Dandisets. */
 const RUNTIME_TIP_JOBS = 6;
@@ -76,6 +79,7 @@ export interface JobsElements {
   grid: HTMLDivElement;
   empty: HTMLParagraphElement;
   moreBtn: HTMLButtonElement;
+  order: Record<GridOrder, HTMLButtonElement>;
 }
 
 export interface JobsView {
@@ -147,8 +151,9 @@ export function createJobsView(
   let visible = false;
   let range: JobsRange = "all";
   let query = "";
-  /** Whether every Dandiset is shown in the grid, or only those with the latest jobs. */
-  let allDandisets = false;
+  /** How many of the latest hours, days or weeks the grid shows, and how it orders the Dandisets. */
+  let timesShown = TIME_STEP;
+  let order: GridOrder = "id";
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -311,7 +316,6 @@ export function createJobsView(
       if (shownStates.has(state)) shownStates.delete(state);
       else shownStates.add(state);
       button.setAttribute("aria-pressed", String(shownStates.has(state)));
-      allDandisets = false;
       draw();
     });
     stateToggles.set(state, { button, count });
@@ -360,21 +364,27 @@ export function createJobsView(
   }
 
   /**
-   * The jobs as a grid of Dandisets (down, the one with the latest job first) by time (across, the
-   * oldest on the left), its squares as wide as fits the columns of time into the width there is.
-   * Only the Dandisets with the latest jobs are shown until every one is asked for.
+   * The jobs as a grid of every Dandiset (down, in the order picked) by time (across, the oldest on
+   * the left), its columns as wide as fits them into the width there is. Only the latest columns are
+   * shown until earlier ones are asked for.
    */
   function renderMatrix(jobs: readonly Job[]): void {
     const at = now();
     const unit = gridUnit(range, jobs, at);
-    const grid = buildJobGrid(jobs, { unit, now: at, since: range === "all" ? null : gridSince(range, at) });
+    const grid = buildJobGrid(jobs, {
+      unit,
+      now: at,
+      since: range === "all" ? null : gridSince(range, at),
+      order,
+    });
+    const first = Math.max(0, grid.times - timesShown);
+    const columns = grid.times - first;
     const width = els.grid.clientWidth - Y_AXIS_WIDTH;
-    const pitch =
-      width > 0 ? Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.floor(width / grid.times))) : FALLBACK_COLUMN;
+    const pitch = width > 0 ? Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.floor(width / columns))) : FALLBACK_COLUMN;
     const gap = 1;
-    const shown = Math.min(grid.dandisets.length, allDandisets ? Infinity : LATEST_SHOWN);
-    const plotWidth = grid.times * pitch;
-    const plotHeight = shown * ROW;
+    const rows = grid.dandisets.length;
+    const plotWidth = columns * pitch;
+    const plotHeight = rows * ROW;
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
@@ -384,10 +394,10 @@ export function createJobsView(
     plot.style.setProperty("--row", `${ROW}px`);
     plot.style.setProperty("--gap", `${gap}px`);
     for (const cell of grid.cells) {
-      if (cell.dandiset >= shown) continue;
+      if (cell.time < first) continue;
       plot.append(
         squareOf(cell, timeLabel(grid, cell.time, clock.locale), {
-          left: cell.time * pitch + gap,
+          left: (cell.time - first) * pitch + gap,
           top: cell.dandiset * ROW + gap,
           width: pitch - gap,
           height: ROW - gap,
@@ -398,27 +408,29 @@ export function createJobsView(
     const times = el("div", "jobs-times");
     times.style.width = `${plotWidth}px`;
     let lastLabel = -Infinity;
-    for (const time of axisTicks(grid.times, pitch, TIME_LABEL_SPACING)) {
-      const left = time * pitch + pitch / 2;
+    for (const column of axisTicks(columns, pitch, TIME_LABEL_SPACING)) {
+      const left = column * pitch + pitch / 2;
       // A label that would run past the right edge, or into the one before, is left out.
-      if (time > 0 && (left - lastLabel < TIME_LABEL_SPACING || left + TIME_LABEL_SPACING / 2 > plotWidth)) continue;
-      const label = el("span", null, timeLabel(grid, time, clock.locale));
+      if (column > 0 && (left - lastLabel < TIME_LABEL_SPACING || left + TIME_LABEL_SPACING / 2 > plotWidth)) {
+        continue;
+      }
+      const label = el("span", null, timeLabel(grid, first + column, clock.locale));
       label.style.left = `${left}px`;
       times.append(label);
       lastLabel = left;
     }
     const names = el("div", "jobs-dandisets");
     names.style.height = `${plotHeight}px`;
-    for (const row of axisTicks(shown, ROW, ROW)) {
+    for (const row of axisTicks(rows, ROW, DANDISET_LABEL_SPACING)) {
       const label = el("span", null, grid.dandisets[row]);
       label.style.top = `${row * ROW + ROW / 2}px`;
       names.append(label);
     }
     const matrix = el("div", "jobs-matrix", el("span", "jobs-corner"), times, names, plot);
-    matrix.setAttribute("aria-label", `The jobs of ${plural(grid.dandisets.length, "Dandiset")}, by ${unit}`);
-    els.grid.replaceChildren(grid.dandisets.length > 0 ? matrix : "");
-    els.moreBtn.hidden = shown >= grid.dandisets.length;
-    els.moreBtn.textContent = `Show all ${plural(grid.dandisets.length, "Dandiset")}`;
+    matrix.setAttribute("aria-label", `The jobs of ${plural(rows, "Dandiset")}, by ${unit}`);
+    els.grid.replaceChildren(rows > 0 ? matrix : "");
+    els.moreBtn.hidden = first === 0;
+    els.moreBtn.textContent = `Show ${plural(Math.min(TIME_STEP, first), `earlier ${unit}`)}`;
   }
 
   function renderGrid(jobs: readonly Job[], counts: JobStateCounts): void {
@@ -502,19 +514,29 @@ export function createJobsView(
     button.addEventListener("click", () => {
       range = name;
       pressRange();
-      allDandisets = false;
+      timesShown = TIME_STEP;
       draw();
     });
   }
   els.search.addEventListener("input", () => {
     query = els.search.value;
-    allDandisets = false;
     draw();
   });
   els.moreBtn.addEventListener("click", () => {
-    allDandisets = true;
+    timesShown += TIME_STEP;
     draw();
   });
+  function pressOrder(): void {
+    for (const [name, button] of Object.entries(els.order)) button.setAttribute("aria-pressed", String(name === order));
+  }
+  pressOrder();
+  for (const [name, button] of Object.entries(els.order) as [GridOrder, HTMLButtonElement][]) {
+    button.addEventListener("click", () => {
+      order = name;
+      pressOrder();
+      draw();
+    });
+  }
   els.retryBtn.addEventListener("click", () => void read());
   // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;

@@ -153,10 +153,13 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
     await expect(page.locator("#runtimes .runtime-marker.median")).toHaveCount(3);
     await expect(page.locator("#status-view button", { hasText: "Refresh" })).toHaveCount(0);
-    // A row per Dandiset, the one with the latest job first, and a column per day: the 30 jobs fill 12 cells.
+    // A row per Dandiset, by identifier, and a column per day: the 30 jobs fill 12 cells.
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
     await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1", "Jan 2"]);
+    await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("999001");
+    await page.locator("#jobs-sort-latest-btn").click();
     await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("999004");
+    await page.locator("#jobs-sort-id-btn").click();
     await expect(page.locator("#jobs-more-btn")).toBeHidden();
     const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');
     await expect(running).toHaveClass("job-cell job-running");

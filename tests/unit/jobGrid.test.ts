@@ -51,7 +51,7 @@ describe("the columns of a grid", () => {
 });
 
 describe("buildJobGrid", () => {
-  it("puts each Dandiset's jobs in its row, the latest first, by the day they were queued, the oldest first", () => {
+  it("puts each Dandiset's jobs in its row, in order of identifier, by the day they were queued, the oldest first", () => {
     const grid = buildJobGrid(
       [
         job("000009", "2026-12-13T02:00:00Z", { runId: 3 }),
@@ -62,24 +62,32 @@ describe("buildJobGrid", () => {
     );
     expect(new Date(grid.start).toISOString()).toBe("2026-12-11T00:00:00.000Z");
     expect(grid.times).toBe(3);
-    // 000009's job is the latest, so its row comes first.
-    expect(grid.dandisets).toEqual(["000009", "000008"]);
+    expect(grid.dandisets).toEqual(["000008", "000009"]);
     expect(
       grid.cells.map((cell) => [cell.dandiset, cell.time, cell.state, cell.jobs.map((each) => each.runId)]),
     ).toEqual([
-      [0, 2, "succeeded", [3]],
-      [1, 2, "failed", [2]],
-      [1, 0, "succeeded", [1]],
+      [1, 2, "succeeded", [3]],
+      [0, 2, "failed", [2]],
+      [0, 0, "succeeded", [1]],
     ]);
   });
 
-  it("orders Dandisets whose latest jobs were queued at once by their identifiers", () => {
-    const grid = buildJobGrid([job("000009", "2026-12-13T02:00:00Z"), job("000008", "2026-12-13T02:00:00Z")], {
-      unit: "day",
-      now: NOW,
-      since: null,
-    });
-    expect(grid.dandisets).toEqual(["000008", "000009"]);
+  it("orders the Dandisets by identifier, by their latest job, or by their failed jobs, ties by identifier", () => {
+    const jobs = [
+      job("000010", "2026-12-12T02:00:00Z", { state: "failed" }),
+      job("000010", "2026-12-12T03:00:00Z", { state: "failed" }),
+      job("000009", "2026-12-13T02:00:00Z", { state: "failed" }),
+      job("000008", "2026-12-13T02:00:00Z"),
+    ];
+    const order = (by: "id" | "latest" | "failures"): string[] =>
+      buildJobGrid(jobs, { unit: "day", now: NOW, since: null, order: by }).dandisets;
+    expect(order("id")).toEqual(["000008", "000009", "000010"]);
+    expect(order("latest")).toEqual(["000008", "000009", "000010"]);
+    expect(order("failures")).toEqual(["000010", "000009", "000008"]);
+    expect(buildJobGrid(jobs.slice(0, 3), { unit: "day", now: NOW, since: null, order: "latest" }).dandisets).toEqual([
+      "000009",
+      "000010",
+    ]);
   });
 
   it("draws a cell of several jobs as one that runs, else one that waits, else the latest", () => {
