@@ -206,11 +206,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderTagsBar();
   }
   els.tagsToggle.addEventListener("click", () => showTags(!tagsExpanded));
-  // The whole box drops the tags down as its button does; the link to the tag's records is its own.
-  els.tagPicker.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest("a, button")) return;
-    showTags(!tagsExpanded);
-  });
   // As a dropdown does, the tags fold away on a click anywhere else, or on Escape.
   win.document.addEventListener("click", (event) => {
     if (tagsExpanded && event.target instanceof Node && !els.tagsCard.contains(event.target)) showTags(false);

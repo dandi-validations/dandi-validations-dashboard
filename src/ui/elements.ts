@@ -28,7 +28,6 @@ export function getElements() {
     refreshLabel: required<HTMLSpanElement>("refresh-label"),
     dashboardNote: required<HTMLParagraphElement>("dashboard-note"),
     tagsCard: required<HTMLElement>("tags-card"),
-    tagPicker: required<HTMLDivElement>("tag-picker"),
     tagsToggle: required<HTMLButtonElement>("tags-toggle"),
     tagsToggleLabel: required<HTMLSpanElement>("tags-toggle-label"),
     tagsPanel: required<HTMLDivElement>("tags-panel"),

@@ -89,17 +89,22 @@ test.describe("the dashboard", () => {
     [390, 844],
     [1440, 900],
   ]) {
-    test(`drops the capsule tags down from the picked tag's versions, and folds them away (${width}px)`, async ({
-      page,
-    }) => {
+    test(`drops the capsule tags down from the picker's button, and folds them away (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/?test&mock_data");
-      await expect(page.locator("#tag-versions > li")).toHaveCount(7);
+      await expect(page.locator("#tag-versions a.version-link")).toHaveCount(7);
+      await expect(page.locator("#tag-versions a.version-link").first()).toHaveAttribute(
+        "href",
+        "https://github.com/dandi/dandi-cli",
+      );
       await expect(page.locator("#tag-records-link")).toHaveText(/^d0\.0\.2/);
       await expect(page.locator("#tags-table")).toBeHidden();
       await expect(page.locator("#dandisets-card")).toBeVisible();
 
-      await page.locator("#tag-versions > li").first().click();
+      // A click in the box but off its links and button opens nothing.
+      await page.locator(".tag-picker").click({ position: { x: 4, y: 4 } });
+      await expect(page.locator("#tags-table")).toBeHidden();
+      await page.locator("#tags-toggle").click();
       await expect(page.locator("#tags-table")).toBeVisible();
       await page.locator("#tags-toggle").click();
       await expect(page.locator("#tags-table")).toBeHidden();

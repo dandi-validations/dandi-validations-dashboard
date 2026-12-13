@@ -53,6 +53,24 @@ export function resultsPageUrl(dandisetId: string, tag: string): string {
   return `${GITHUB}/${ORGANIZATION}/${dandisetId}/blob/${tag}/derivatives/validation.jsonl`;
 }
 
+/** The repository of each tool a capsule tag names, by the name lib/capsuleTag.ts gives it. */
+const TOOL_REPOSITORIES = new Map([
+  ["dandi", "dandi/dandi-cli"],
+  ["dandischema", "dandi/dandi-schema"],
+  ["nwbinspector", "NeurodataWithoutBorders/nwbinspector"],
+  ["pynwb", "NeurodataWithoutBorders/pynwb"],
+  ["hdmf", "hdmf-dev/hdmf"],
+  // The tag's `b` is bids-validator-deno, which the BIDS validator's own repository publishes.
+  ["bids-validator", "bids-standard/bids-validator"],
+  ["dandi-validations", `${ORGANIZATION}/dandi-validations`],
+]);
+
+/** A tool's repository on GitHub, or null for a tool this dashboard does not know. */
+export function toolRepositoryUrl(tool: string): string | null {
+  const repository = TOOL_REPOSITORIES.get(tool);
+  return repository === undefined ? null : `${GITHUB}/${repository}`;
+}
+
 export function recordsBranchUrl(tag: string): string {
   checkTag(tag);
   return `${GITHUB}/${ORGANIZATION}/${RECORDS_REPOSITORY}/tree/${tag}`;

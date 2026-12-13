@@ -45,9 +45,8 @@ describe("the overview of a capsule tag", () => {
     expect(el("tags-card").classList.contains("collapsed")).toBe(false);
     expect(el("tags-toggle-label").textContent).toBe("Hide the capsule tags");
     expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
-    el("tag-versions").querySelector<HTMLElement>(".version-value")!.click();
-    expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("false");
-    el("tag-versions").querySelector<HTMLElement>(".version-value")!.click();
+    // Only the button opens and closes them: a click elsewhere in the box leaves them be.
+    document.querySelector<HTMLElement>(".tag-picker")!.click();
     expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
 
     // The tag's own link opens its records rather than folding the tags.
@@ -77,6 +76,9 @@ describe("the overview of a capsule tag", () => {
   it("spells out the picked tag's versions, over the tag as a link to its branch of the records", () => {
     expect(texts(el("tag-versions"), "li")[0]).toBe("dandi0.0.2");
     expect(el("tag-versions").children.length).toBe(7);
+    expect(el("tag-versions").querySelector<HTMLAnchorElement>("a.version-link")?.href).toBe(
+      "https://github.com/dandi/dandi-cli",
+    );
     expect(el("tag-records-link").textContent).toBe(MOCK_TAG);
     expect(el<HTMLAnchorElement>("tag-records-link").href).toContain(`/tree/${MOCK_TAG}`);
   });

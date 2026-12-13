@@ -11,7 +11,9 @@ import {
   recordsFileUrl,
   resultsPageUrl,
   resultsUrl,
+  toolRepositoryUrl,
 } from "../../src/lib/sources";
+import { TAG_COMPONENTS } from "../../src/lib/capsuleTag";
 
 const TAG = "d0.82.0s0.14.0n0.7.2p4.2.0h6.2.0b3.0.2v0.12.0";
 
@@ -45,6 +47,24 @@ describe("sources", () => {
     () => archiveUrl("00000x"),
   ])("refuses to build a URL from anything but a tag and a Dandiset (%#)", (build) => {
     expect(build).toThrow();
+  });
+
+  it.each([
+    ["dandi", "https://github.com/dandi/dandi-cli"],
+    ["dandischema", "https://github.com/dandi/dandi-schema"],
+    ["nwbinspector", "https://github.com/NeurodataWithoutBorders/nwbinspector"],
+    ["pynwb", "https://github.com/NeurodataWithoutBorders/pynwb"],
+    ["hdmf", "https://github.com/hdmf-dev/hdmf"],
+    ["bids-validator", "https://github.com/bids-standard/bids-validator"],
+    ["dandi-validations", "https://github.com/dandi-validations/dandi-validations"],
+    ["x", null],
+    ["constructor", null],
+  ])("links the repository of tool %s", (tool, url) => {
+    expect(toolRepositoryUrl(tool)).toBe(url);
+  });
+
+  it("names a repository for every tool a tag can name", () => {
+    for (const tool of Object.values(TAG_COMPONENTS)) expect(toolRepositoryUrl(tool)).not.toBe(null);
   });
 
   it("validates tags and Dandisets", () => {

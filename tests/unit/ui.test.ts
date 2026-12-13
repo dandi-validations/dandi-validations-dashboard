@@ -89,6 +89,13 @@ describe("the tag bar and tiles", () => {
     expect(link.href).toContain(`/tree/${REAL_TAG}`);
     expect(link.textContent).toBe(REAL_TAG);
     expect(link.querySelector("svg.link-icon")).not.toBe(null);
+    // Each version's own text links its tool's repository, but for a tool the dashboard does not know.
+    renderTagDetails(versions, link, "d0.82.0x1.0");
+    const [known, unknown] = [...versions.children];
+    expect(known.querySelector<HTMLAnchorElement>("a.version-link")?.href).toBe("https://github.com/dandi/dandi-cli");
+    expect(known.querySelector("a")?.textContent).toBe("dandi0.82.0");
+    expect(unknown.querySelector("a")).toBe(null);
+    expect(unknown.textContent).toBe("x1.0");
     renderTagDetails(versions, link, "legacy");
     expect(versions.children.length).toBe(0);
     expect(versions.hidden).toBe(true);
