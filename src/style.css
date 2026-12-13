@@ -165,6 +165,24 @@
 .status-unknown {
   --mark: var(--status-neutral);
 }
+/* A job's state: what has ended in the capsule statuses' colors, what runs in the accent. Running and
+   queued, and succeeded and failed, are hard to tell apart by color alone, so neither pair is drawn
+   touching: a label always names the state, and each ended state is a row of its own in a figure. */
+.job-running {
+  --mark: var(--color-accent);
+}
+.job-queued {
+  --mark: var(--status-neutral);
+}
+.job-succeeded {
+  --mark: var(--status-good);
+}
+.job-failed {
+  --mark: var(--status-critical);
+}
+.job-cancelled {
+  --mark: var(--status-warning);
+}
 .heat-0 {
   --mark: var(--heat-0);
 }
@@ -732,6 +750,10 @@ label,
   white-space: nowrap;
 }
 
+.stat-label .swatch {
+  margin-right: 6px;
+}
+
 .stat-value {
   padding-top: 8px;
   font-size: clamp(1.3rem, 0.95rem + 1.2vw, 1.75rem);
@@ -759,6 +781,14 @@ label,
   font-size: 1.55em;
   font-weight: 300;
   letter-spacing: -0.01em;
+}
+
+.section-intro {
+  max-width: 44rem;
+  margin: 0 auto 14px;
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+  text-align: center;
 }
 
 .section-count {
@@ -1024,6 +1054,149 @@ label,
   to {
     transform: rotate(360deg);
   }
+}
+
+/* The Status tab's bar: live while the jobs were listed in the last minutes, stale once not. */
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.live-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.live-badge.live {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-strong);
+}
+.live-badge.live::before {
+  animation: pulse 2s ease-in-out infinite;
+}
+.live-badge.stale {
+  background: var(--color-warn-subtle);
+  color: var(--color-text);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.jobs-source {
+  color: var(--color-link);
+  text-decoration: none;
+}
+.jobs-source:hover {
+  text-decoration: underline;
+}
+#jobs-loading {
+  margin-top: 32px;
+}
+
+/* A job that runs now: its key pulses, as the bar's live dot does. */
+.status-tag.job-running .swatch {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.state-cell .cell-sub {
+  max-width: 16rem;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.run-link {
+  white-space: nowrap;
+}
+.live-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The distribution of run times: a row of columns per state a job ended in, over the same bins, so
+   their shapes compare. Each row is drawn to its own scale, its tallest column labelled with its count. */
+.runtimes {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+.runtime-row + .runtime-row {
+  margin-top: 18px;
+}
+.runtime-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin-bottom: 4px;
+  font-size: 0.88em;
+}
+.runtime-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.runtime-stats {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.runtime-plot,
+.runtime-axis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+}
+.runtime-plot {
+  height: 82px;
+  border-bottom: 1px solid var(--color-border);
+}
+.runtime-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  border-radius: 4px 4px 0 0;
+  outline: none;
+}
+.runtime-column[tabindex]:hover,
+.runtime-column:focus-visible {
+  background: var(--color-accent-subtle);
+}
+.runtime-column:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.runtime-bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--mark);
+}
+.runtime-peak {
+  margin-bottom: 2px;
+  color: var(--color-text-secondary);
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+}
+/* Each label sits on the edge between two bins, where that bin ends. */
+.runtime-axis {
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+}
+.runtime-axis span {
+  text-align: right;
+  white-space: nowrap;
+  transform: translateX(50%);
 }
 
 /* A rule under the tag picker: everything below it is about the tag picked. */
@@ -1791,6 +1964,10 @@ details[open] > .issue-summary::before {
   .search-input {
     width: 100%;
   }
+  /* Every other bin edge, where there is no room for them all. */
+  .runtime-axis span:nth-child(even) {
+    visibility: hidden;
+  }
   .issue-summary {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -1817,7 +1994,9 @@ details[open] > .issue-summary::before {
   .issue-summary::before {
     transition: none;
   }
-  .refresh-btn:disabled svg {
+  .refresh-btn:disabled svg,
+  .live-badge.live::before,
+  .status-tag.job-running .swatch {
     animation: none;
   }
 }

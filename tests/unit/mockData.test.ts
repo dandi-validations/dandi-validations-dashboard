@@ -5,6 +5,8 @@ import { SourceError } from "../../src/lib/fetchText";
 import { loadResults, loadSummary, loadTagRecords } from "../../src/lib/records";
 import { groupByIssue } from "../../src/lib/results";
 import { issueCount } from "../../src/lib/severity";
+import { parseJobs } from "../../src/lib/jobs";
+import { JOBS_URL } from "../../src/lib/sources";
 
 // The mock records are generated, so what matters is that they agree with each other the way the
 // real ones do: the summary with the capsules, the capsules with the state and the results.
@@ -47,6 +49,19 @@ describe("the mock records", () => {
     const common = records.commonIssues ?? [];
     expect(common[0]).toMatchObject({ issue: "NWBI.check_subject_age", dandisets: 4 });
     expect(common.some((issue) => issue.ids > 1)).toBe(true);
+  });
+
+  it("list the made-up Dandisets' jobs in 2000, each running at most once at a time, 999005's all failing", async () => {
+    const snapshot = parseJobs(await source(JOBS_URL));
+    const dandisets = new Set(snapshot.jobs.map((job) => job.dandisetId));
+    expect([...dandisets].sort()).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
+    expect(snapshot.jobs.every((job) => job.createdAt.getUTCFullYear() === 2000)).toBe(true);
+    const running = snapshot.jobs.filter((job) => job.state === "running" || job.state === "queued");
+    expect(new Set(running.map((job) => job.dandisetId)).size).toBe(running.length);
+    expect(snapshot.jobs.filter((job) => job.dandisetId === "999005").every((job) => job.state === "failed")).toBe(
+      true,
+    );
+    expect(snapshot.checkedAt < MOCK_CLOCK.now()).toBe(true);
   });
 
   it("answer 404 for anything else, as GitHub does", async () => {

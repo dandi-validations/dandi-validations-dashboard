@@ -23,6 +23,7 @@
         <a id="tab-dandisets" class="site-view-toggle-link" href="?">Dandisets</a>
         <a id="tab-grid" class="site-view-toggle-link" href="?view=grid">Issue Grid</a>
         <a id="tab-issues" class="site-view-toggle-link" href="?view=issues">Common Issues</a>
+        <a id="tab-status" class="site-view-toggle-link" href="?view=status">Status</a>
       </nav>
       <div class="site-header-spacer"></div>
       <button
@@ -92,7 +93,7 @@
 
       <div id="dashboard" class="dashboard" hidden>
         <!-- When the records were read, and a way to read them again, as DANDI Compute's page has. -->
-        <div class="records-bar">
+        <div id="records-bar" class="records-bar">
           <span id="records-status" class="records-status" role="status"></span>
           <button type="button" id="refresh-btn" class="refresh-btn" title="Read the records from GitHub again">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -269,6 +270,93 @@
             <p id="dandiset-empty" class="empty" hidden></p>
             <button type="button" id="dandiset-more-btn" class="more-btn" hidden></button>
           </section>
+        </div>
+
+        <!-- Every job of the Validate workflow of every Dandiset repository, as DANDI Compute's Status page
+             shows its queue: from the records' jobs.json, read again every minute while the tab is open. -->
+        <div id="status-view" class="view" hidden>
+          <div class="records-bar">
+            <span id="jobs-live" class="live-badge" hidden></span>
+            <span id="jobs-status" class="records-status" role="status"></span>
+            <a
+              href="https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml"
+              class="records-status jobs-source"
+              target="_blank"
+              rel="noopener"
+              title="The workflow that lists the jobs every 5 minutes"
+              >Watch jobs ↗</a
+            >
+            <button type="button" id="jobs-refresh-btn" class="refresh-btn" title="Read the jobs from GitHub again">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <polyline points="3 3 3 9 9 9" />
+              </svg>
+              <span id="jobs-refresh-label">Refresh</span>
+            </button>
+          </div>
+
+          <section id="jobs-loading" class="load-card" aria-live="polite" hidden>
+            <h2>Loading the jobs</h2>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-fill indeterminate"></div>
+            </div>
+            <p class="hint">Reading the jobs of every Dandiset repository from GitHub…</p>
+          </section>
+          <div id="jobs-error" class="tag-error" role="alert" hidden>
+            <p id="jobs-error-message"></p>
+            <button type="button" id="retry-jobs-btn">Try again</button>
+          </div>
+
+          <div id="jobs-content" hidden>
+            <section class="view-section" aria-labelledby="jobs-title">
+              <h2 id="jobs-title" class="section-title">Validation jobs</h2>
+              <p class="section-intro">
+                Each Dandiset's repository validates it with a job of its own, on its own GitHub Actions runner.
+              </p>
+              <div class="ControllerContainer" role="group" aria-label="Pick the jobs">
+                <div class="SubControllerContainer">
+                  <span class="radio-label">Queued in the last:</span>
+                  <div class="radio-toggle" role="group" aria-label="How far back">
+                    <button type="button" id="jobs-day-btn" aria-pressed="false">24 hours</button>
+                    <button type="button" id="jobs-week-btn" aria-pressed="true">7 days</button>
+                  </div>
+                </div>
+                <input
+                  type="search"
+                  id="jobs-search"
+                  class="search-input"
+                  placeholder="Find a Dandiset"
+                  aria-label="Find a Dandiset"
+                  autocomplete="off"
+                />
+              </div>
+              <div id="jobs-kpis" class="totals" aria-label="The jobs at a glance"></div>
+              <p id="jobs-note" class="note" hidden></p>
+            </section>
+
+            <section class="view-section" aria-labelledby="runtimes-title">
+              <h2 id="runtimes-title" class="section-title">Run times</h2>
+              <p class="section-intro">
+                How long each job that ended ran on its runner, not counting its wait for one.
+              </p>
+              <div id="runtimes" class="runtimes"></div>
+              <p id="runtimes-empty" class="empty" hidden></p>
+            </section>
+
+            <section class="view-section" aria-labelledby="jobs-table-title">
+              <h2 id="jobs-table-title" class="section-title">
+                Jobs <span id="jobs-count" class="section-count"></span>
+              </h2>
+              <div class="ControllerContainer" role="group" aria-label="Filter the jobs">
+                <div id="jobs-state-filter" class="toggle-group" role="group" aria-label="States"></div>
+              </div>
+              <div class="table-scroll">
+                <table id="jobs-table" class="data-table jobs-table"></table>
+              </div>
+              <p id="jobs-empty" class="empty" hidden></p>
+              <button type="button" id="jobs-more-btn" class="more-btn" hidden></button>
+            </section>
+          </div>
         </div>
       </div>
     </main>

@@ -12,6 +12,7 @@ describe("readRoute", () => {
       issue: "NWBI.check_subject_age",
     });
     expect(readRoute("?view=grid")).toEqual({ ...EMPTY_ROUTE, view: "grid" });
+    expect(readRoute("?view=status")).toEqual({ ...EMPTY_ROUTE, view: "status" });
     expect(readRoute("")).toEqual(EMPTY_ROUTE);
   });
 
@@ -45,6 +46,7 @@ describe("writeRoute", () => {
   it("writes a tab but the default one, and no tab for a Dandiset's page", () => {
     expect(EMPTY_ROUTE.view).toBe("dandisets");
     expect(writeRoute("", { ...EMPTY_ROUTE, view: "grid" })).toBe("?view=grid");
+    expect(writeRoute(`?tag=${TAG}`, { ...EMPTY_ROUTE, tag: TAG, view: "status" })).toBe(`?tag=${TAG}&view=status`);
     expect(writeRoute("?view=grid", { ...EMPTY_ROUTE, view: "dandisets" })).toBe("");
     expect(writeRoute("?view=grid", EMPTY_ROUTE)).toBe("");
     expect(writeRoute("", { ...EMPTY_ROUTE, view: "issues", dandiset: "000008" })).toBe("?dandiset=000008");

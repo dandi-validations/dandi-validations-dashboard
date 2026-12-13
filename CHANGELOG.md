@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+#### 🚀 Enhancement
+
+- Added a Status tab showing every Dandiset's validation job, running, queued, succeeded or failed, updated live, with the distribution of their run times ([#PR](https://github.com/dandi-validations/dandi-validations-dashboard/pull/PR))
+
 ## 0.2.1
 
 #### 🚀 Enhancement

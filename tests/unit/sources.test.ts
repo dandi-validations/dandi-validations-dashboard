@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  JOBS_URL,
   SUMMARY_URL,
   archiveUrl,
   capsuleUrl,
@@ -11,6 +12,7 @@ import {
   recordsFileUrl,
   resultsPageUrl,
   resultsUrl,
+  runUrl,
   toolRepositoryUrl,
 } from "../../src/lib/sources";
 import { TAG_COMPONENTS } from "../../src/lib/capsuleTag";
@@ -61,6 +63,16 @@ describe("sources", () => {
     ["constructor", null],
   ])("links the repository of tool %s", (tool, url) => {
     expect(toolRepositoryUrl(tool)).toBe(url);
+  });
+
+  it("reads the jobs from the records' jobs branch, and links to each run on GitHub Actions", () => {
+    expect(JOBS_URL).toBe(
+      "https://raw.githubusercontent.com/dandi-validations/dandi-validations-records/jobs/jobs.json",
+    );
+    expect(runUrl("000008", 42)).toBe("https://github.com/dandi-validations/000008/actions/runs/42");
+    expect(runUrl("000008", 42, 2)).toBe("https://github.com/dandi-validations/000008/actions/runs/42/attempts/2");
+    expect(() => runUrl("8", 42)).toThrow("Not a Dandiset: 8");
+    expect(() => runUrl("000008", 4.2)).toThrow("Not a run: 4.2");
   });
 
   it("names a repository for every tool a tag can name", () => {
