@@ -9,6 +9,7 @@
   <p align="center">
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml/badge.svg" alt="Chromatic (Storybook)"></a>
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml/badge.svg" alt="Chromatic (Playwright)"></a>
+    <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml/badge.svg" alt="Daily link checker"></a>
   </p>
 </p>
 
@@ -67,4 +68,6 @@ Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pul
 
 The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
 Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
+The icons of the links to the DANDI Archive and Neurosift are their projects', under Apache 2.0.
+The [Code of Conduct](.github/CODE_OF_CONDUCT.md) is the [Contributor Covenant](https://www.contributor-covenant.org/version/1/4/code-of-conduct/), version 1.4, under CC BY 4.0.
 [`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.

@@ -11,6 +11,9 @@ ci:
 default_install_hook_types:
   - pre-commit
 
+# The license texts stay as they were published.
+exclude: ^LICENSES/
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -18,6 +21,30 @@ repos:
       - id: check-yaml
       - id: end-of-file-fixer
       - id: trailing-whitespace
+      - id: check-json
+      - id: check-added-large-files
+      - id: check-case-conflict
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.38.2
+    hooks:
+      - id: check-dependabot
+      - id: check-github-workflows
+        args: ["--verbose"]
+
+  # Lints the workflows, and runs shellcheck on their `run:` steps. actionlint does that only where it
+  # finds shellcheck on PATH, so both are installed into the hook's own environment. pre-commit
+  # autoupdate does not move these pins.
+  - repo: local
+    hooks:
+      - id: actionlint
+        name: actionlint (the workflows and their run steps)
+        language: python
+        entry: actionlint
+        files: ^\.github/workflows/.*\.ya?ml$
+        additional_dependencies:
+          - actionlint-py==1.7.12.25
+          - shellcheck-py==0.11.0.1
 
   - repo: local
     hooks:
@@ -40,13 +67,19 @@ repos:
         types: [file]
         files: \.(js|cjs|mjs|ts|tsx)$
 
+  - repo: https://github.com/con/sentence-lines-pre-commit
+    rev: v1.1.0
+    hooks:
+      - id: sentence-lines
+
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3
     hooks:
       - id: codespell
         args: [--config, configs/.codespellrc]
 
+  # Checks that REUSE.toml gives every file a copyright holder and a license whose text is in LICENSES/.
   - repo: https://github.com/fsfe/reuse-tool
-    rev: v6.2.0
+    rev: v6.3.0
     hooks:
       - id: reuse
