@@ -80,14 +80,26 @@ describe("links followed in place", () => {
 });
 
 describe("the tag bar and tiles", () => {
-  it("spells out a tag's versions, and none for one that spells none", () => {
+  it("spells out a tag's versions over the tag, and only the tag for one that spells none", () => {
     const versions = el("ul");
     const link = el("a");
     renderTagDetails(versions, link, REAL_TAG);
     expect(versions.children.length).toBe(7);
+    expect(versions.hidden).toBe(false);
     expect(link.href).toContain(`/tree/${REAL_TAG}`);
+    expect(link.textContent).toBe(REAL_TAG);
+    expect(link.querySelector("svg.link-icon")).not.toBe(null);
+    // Each version's own text links its tool's repository, but for a tool the dashboard does not know.
+    renderTagDetails(versions, link, "d0.82.0x1.0");
+    const [known, unknown] = [...versions.children];
+    expect(known.querySelector<HTMLAnchorElement>("a.version-link")?.href).toBe("https://github.com/dandi/dandi-cli");
+    expect(known.querySelector("a")?.textContent).toBe("dandi0.82.0");
+    expect(unknown.querySelector("a")).toBe(null);
+    expect(unknown.textContent).toBe("x1.0");
     renderTagDetails(versions, link, "legacy");
     expect(versions.children.length).toBe(0);
+    expect(versions.hidden).toBe(true);
+    expect(link.textContent).toBe("legacy");
   });
 
   it("counts only the capsules for a tag that is not in the summary", () => {
@@ -113,6 +125,27 @@ describe("the tag bar and tiles", () => {
       ["soon", true],
       ["–", true],
     ]);
+  });
+
+  it("gives each severity dandi validate reports a column of its own, CRITICAL never being one", () => {
+    const [row] = readSummary(fixture("summary.tsv"));
+    const table = el("table");
+    const links = { href: (tag: string) => `?tag=${tag}`, select: () => {} };
+    renderTagsTable(table, [row], row.tag, links, createTooltip(el("div")));
+    const headers = [...table.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    expect(headers).toEqual([
+      "Capsule tag",
+      "Dandisets",
+      "Status",
+      "Without errors",
+      "Error",
+      "Warning",
+      "Hint",
+      "Info",
+      "Assets with issues",
+      "Newest",
+    ]);
+    expect(table.querySelector("tbody tr")?.children.length).toBe(headers.length);
   });
 
   it("lets a tag wrap before each tool it names", () => {

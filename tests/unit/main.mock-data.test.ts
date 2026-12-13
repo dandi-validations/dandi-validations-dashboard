@@ -36,28 +36,50 @@ describe("the overview of a capsule tag", () => {
     expect(newest?.querySelector(".cell-sub")?.textContent?.replace(/\s/gu, " ")).toBe("3:04 AM UTC");
   });
 
-  it("folds the tags to the one picked on a phone, behind a button that unfolds them", async () => {
+  it("folds the tags behind the picked tag's versions, which unfold them from their button or anywhere in their box", async () => {
     expect(el("tags-card").classList.contains("collapsed")).toBe(true);
-    expect(el("tags-picked").textContent).toBe(MOCK_TAG);
-    expect(el("tags-toggle").textContent).toBe("Show all 2 capsule tags");
+    expect(el("tags-toggle-label").textContent).toBe("Show all 2 capsule tags");
     expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("false");
 
     el("tags-toggle").click();
     expect(el("tags-card").classList.contains("collapsed")).toBe(false);
-    expect(el("tags-toggle").textContent).toBe("Hide the capsule tags");
+    expect(el("tags-toggle-label").textContent).toBe("Hide the capsule tags");
     expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
+    // Only the button opens and closes them: a click elsewhere in the box leaves them be.
+    document.querySelector<HTMLElement>(".tag-picker")!.click();
+    expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
+
+    // The tag's own link opens its records rather than folding the tags.
+    el("tag-records-link").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 1 }));
+    expect(el("tags-toggle").getAttribute("aria-expanded")).toBe("true");
+
+    // As a dropdown, they fold away on a click anywhere else, on Escape, and on the tag already picked.
+    el("kpis").click();
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    el("tags-toggle").click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    expect(document.activeElement).toBe(el("tags-toggle"));
+    el("tags-toggle").click();
+    rows("tags-table")[0].querySelector<HTMLElement>(".tag-link")!.click();
+    expect(el("tags-card").classList.contains("collapsed")).toBe(true);
+    el("tags-toggle").click();
 
     // Picking another tag folds them up again, on the tag just picked.
     rows("tags-table")[1].querySelector<HTMLElement>(".num")!.click();
-    await vi.waitFor(() => expect(el("tags-picked").textContent).toBe(MOCK_OLDER_TAG));
+    await vi.waitFor(() => expect(el("tag-records-link").textContent).toBe(MOCK_OLDER_TAG));
     expect(el("tags-card").classList.contains("collapsed")).toBe(true);
     go("?test&mock_data");
-    await vi.waitFor(() => expect(el("tags-picked").textContent).toBe(MOCK_TAG));
+    await vi.waitFor(() => expect(el("tag-records-link").textContent).toBe(MOCK_TAG));
   });
 
-  it("spells out the picked tag's versions and links its branch of the records", () => {
+  it("spells out the picked tag's versions, over the tag as a link to its branch of the records", () => {
     expect(texts(el("tag-versions"), "li")[0]).toBe("dandi0.0.2");
     expect(el("tag-versions").children.length).toBe(7);
+    expect(el("tag-versions").querySelector<HTMLAnchorElement>("a.version-link")?.href).toBe(
+      "https://github.com/dandi/dandi-cli",
+    );
+    expect(el("tag-records-link").textContent).toBe(MOCK_TAG);
     expect(el<HTMLAnchorElement>("tag-records-link").href).toContain(`/tree/${MOCK_TAG}`);
   });
 

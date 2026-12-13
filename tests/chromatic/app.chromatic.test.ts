@@ -35,6 +35,13 @@ forEachViewport(test, "Main page - Dandisets", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+forEachViewport(test, "Main page - all capsule tags", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await page.locator("#tags-toggle").click();
+  await expect(page.locator("#tags-table tbody tr")).toHaveCount(2);
+  await expectNoHorizontalOverflow(page);
+});
+
 forEachViewport(test, "Dandiset - results by issue", async ({ page }) => {
   await page.goto("/?test&mock_data&dandiset=999001&issue=pynwb.VectorIndex/description: argument missing");
   await expect(page.locator("#results-status.loaded")).toBeVisible();

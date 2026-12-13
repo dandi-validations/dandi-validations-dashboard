@@ -13,11 +13,12 @@ import {
   readMoment,
 } from "../lib/format";
 import { errorCount } from "../lib/severity";
-import { recordsBranchUrl } from "../lib/sources";
+import { recordsBranchUrl, toolRepositoryUrl } from "../lib/sources";
 import { describeStatusCounts } from "../lib/status";
 import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
 import { clear, el, followInPlace, labelColumns } from "./dom";
+import { siteIcon } from "./linkIcons";
 import { meter, renderLegend, segmentedBar, statTile } from "./marks";
 import { statusLegend, statusParts } from "./palette";
 import type { Tooltip } from "./tooltip";
@@ -79,6 +80,8 @@ export function renderTagsTable(
   tooltip: Tooltip,
   clock: Clock = {},
 ): void {
+  // No Critical column: dandi validate defines that severity but never reports it, so it would only
+  // ever read zero (the NWB Inspector's own CRITICAL arrives as ERROR).
   const head = el(
     "tr",
     null,
@@ -86,7 +89,6 @@ export function renderTagsTable(
     th("Dandisets", "num"),
     th("Status"),
     th("Without errors"),
-    th("Critical", "num"),
     th("Error", "num"),
     th("Warning", "num"),
     th("Hint", "num"),
@@ -111,7 +113,6 @@ export function renderTagsTable(
         el("span", "cell-sub", describeStatusCounts(row.status)),
       ),
       shareCell(row.withoutErrors, row.status.successful, "successful capsules without errors"),
-      count(row.severities.critical),
       count(row.severities.error),
       count(row.severities.warning),
       count(row.severities.hint),
@@ -131,20 +132,26 @@ export function renderTagsTable(
   labelColumns(table);
 }
 
-/** The versions the picked tag names, and its branch of the records. */
+/** One version of the tag, as a link to its tool's repository when the dashboard knows it. */
+function versionChip(name: string, version: string): HTMLLIElement {
+  const text = [el("span", "version-name", name), el("span", "version-value", version)];
+  const url = toolRepositoryUrl(name);
+  if (url === null) return el("li", "version-chip", ...text);
+  const link = el("a", "version-link", ...text);
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = `${name} on GitHub`;
+  return el("li", "version-chip", link);
+}
+
+/** The versions the picked tag names, over the tag itself as a link to its branch of the records. */
 export function renderTagDetails(versions: HTMLUListElement, recordsLink: HTMLAnchorElement, tag: string): void {
-  clear(versions);
-  for (const component of parseCapsuleTag(tag) ?? []) {
-    versions.append(
-      el(
-        "li",
-        "version-chip",
-        el("span", "version-name", component.name),
-        el("span", "version-value", component.version),
-      ),
-    );
-  }
+  const components = parseCapsuleTag(tag) ?? [];
+  versions.hidden = components.length === 0;
+  versions.replaceChildren(...components.map((component) => versionChip(component.name, component.version)));
   recordsLink.href = recordsBranchUrl(tag);
+  recordsLink.replaceChildren(siteIcon("github"), ...breakableTag(tag));
 }
 
 /** The tag at a glance, from its row of the summary and its own records. */

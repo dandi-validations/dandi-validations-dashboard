@@ -1,10 +1,22 @@
 # Changelog
 
-## 0.1.1
+## 0.2.1
 
 #### 🚀 Enhancement
 
 - Restyled the header's brand after the usage page: the logo without its white disc, then "DANDI" in teal and "Validations" in plain grey ([#6](https://github.com/dandi-validations/dandi-validations-dashboard/pull/6))
+
+## 0.2.0
+
+#### 🚀 Enhancement
+
+- Moved the capsule tag's tool versions, each linking to its GitHub repository, to the top of the page, with a dropdown to pick another tag ([#4](https://github.com/dandi-validations/dandi-validations-dashboard/pull/4))
+
+## 0.1.1
+
+#### 🐛 Bug Fix
+
+- Removed the always-empty Critical column from the capsule tags table ([#5](https://github.com/dandi-validations/dandi-validations-dashboard/pull/5))
 
 ## 0.1.0
 
