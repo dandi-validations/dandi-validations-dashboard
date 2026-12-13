@@ -6,6 +6,12 @@
 
 - Made the capsule tag's tool versions a dropdown picker at the top of the page, with the tag itself a small link to its records ([#4](https://github.com/dandi-validations/dandi-validations-dashboard/pull/4))
 
+## 0.1.1
+
+#### 🐛 Bug Fix
+
+- Removed the always-empty Critical column from the capsule tags table ([#5](https://github.com/dandi-validations/dandi-validations-dashboard/pull/5))
+
 ## 0.1.0
 
 #### 🚀 Enhancement
