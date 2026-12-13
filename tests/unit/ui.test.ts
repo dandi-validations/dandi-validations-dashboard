@@ -115,6 +115,27 @@ describe("the tag bar and tiles", () => {
     ]);
   });
 
+  it("gives each severity dandi validate reports a column of its own, CRITICAL never being one", () => {
+    const [row] = readSummary(fixture("summary.tsv"));
+    const table = el("table");
+    const links = { href: (tag: string) => `?tag=${tag}`, select: () => {} };
+    renderTagsTable(table, [row], row.tag, links, createTooltip(el("div")));
+    const headers = [...table.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    expect(headers).toEqual([
+      "Capsule tag",
+      "Dandisets",
+      "Status",
+      "Without errors",
+      "Error",
+      "Warning",
+      "Hint",
+      "Info",
+      "Assets with issues",
+      "Newest",
+    ]);
+    expect(table.querySelector("tbody tr")?.children.length).toBe(headers.length);
+  });
+
   it("lets a tag wrap before each tool it names", () => {
     const pieces = breakableTag(REAL_TAG);
     expect(pieces.filter((piece) => typeof piece === "string").join("")).toBe(REAL_TAG);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+#### 🐛 Bug Fix
+
+- Removed the always-empty Critical column from the capsule tags table ([#5](https://github.com/dandi-validations/dandi-validations-dashboard/pull/5))
+
 ## 0.1.0
 
 #### 🚀 Enhancement

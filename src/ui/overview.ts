@@ -79,6 +79,8 @@ export function renderTagsTable(
   tooltip: Tooltip,
   clock: Clock = {},
 ): void {
+  // No Critical column: dandi validate defines that severity but never reports it, so it would only
+  // ever read zero (the NWB Inspector's own CRITICAL arrives as ERROR).
   const head = el(
     "tr",
     null,
@@ -86,7 +88,6 @@ export function renderTagsTable(
     th("Dandisets", "num"),
     th("Status"),
     th("Without errors"),
-    th("Critical", "num"),
     th("Error", "num"),
     th("Warning", "num"),
     th("Hint", "num"),
@@ -111,7 +112,6 @@ export function renderTagsTable(
         el("span", "cell-sub", describeStatusCounts(row.status)),
       ),
       shareCell(row.withoutErrors, row.status.successful, "successful capsules without errors"),
-      count(row.severities.critical),
       count(row.severities.error),
       count(row.severities.warning),
       count(row.severities.hint),
