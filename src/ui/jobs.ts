@@ -129,7 +129,7 @@ export function createJobsView(
   let failure: string | null = null;
   let reading = false;
   let visible = false;
-  let range: JobsRange = "week";
+  let range: JobsRange = "all";
   let query = "";
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
@@ -390,12 +390,14 @@ export function createJobsView(
   // Controls
   // -------------------------------------------------------------------------------------------
 
+  function pressRange(): void {
+    for (const [name, button] of Object.entries(els.range)) button.setAttribute("aria-pressed", String(name === range));
+  }
+  pressRange();
   for (const [name, button] of Object.entries(els.range) as [JobsRange, HTMLButtonElement][]) {
     button.addEventListener("click", () => {
       range = name;
-      for (const [other, otherButton] of Object.entries(els.range)) {
-        otherButton.setAttribute("aria-pressed", String(other === name));
-      }
+      pressRange();
       draw();
     });
   }

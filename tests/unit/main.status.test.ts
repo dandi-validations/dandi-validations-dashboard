@@ -29,8 +29,11 @@ describe("the Status tab", () => {
     expect(el("tab-status").getAttribute("aria-current")).toBe("page");
     expect(el("tab-dandisets").getAttribute("aria-current")).toBe(null);
     expect(document.title).toBe("Status · DANDI Validations");
-    // The mock jobs were queued in 2000, so on today's clock only those yet to end are within the week.
+    // The tab opens on all time: on today's clock, the mock jobs of 2000 are all long past the week.
+    expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(30);
+    el("jobs-week-btn").click();
     expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(4);
+    el("jobs-all-btn").click();
     expect(el("jobs-live").textContent).toBe("Stale");
   });
 

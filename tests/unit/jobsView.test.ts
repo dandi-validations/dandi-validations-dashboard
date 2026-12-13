@@ -316,19 +316,20 @@ describe("the Status tab", () => {
     );
     view.show();
     await flush();
-    expect(els.runtimesEmpty.hidden).toBe(false);
-    expect(els.runtimesEmpty.textContent).toBe("No job has ended in this time.");
-    expect(els.runtimes.children).toHaveLength(0);
-    expect(tiles(els).at(-1)).toBe("Median run time | –");
     expect(els.note.hidden).toBe(false);
     expect(els.note.textContent).toBe(
       "The runs of 2 repositories could not be listed at the last check, so they show what was found before: 999003, 999004.",
     );
-    // A job queued before the week shows over all time.
-    els.range.all.click();
+    // The tab opens on all time, which a job queued before the week is in.
+    expect(els.range.all.getAttribute("aria-pressed")).toBe("true");
     expect(cells(els)).toHaveLength(2);
     expect(els.runtimesEmpty.hidden).toBe(true);
     els.range.week.click();
+    expect(cells(els)).toHaveLength(1);
+    expect(els.runtimesEmpty.hidden).toBe(false);
+    expect(els.runtimesEmpty.textContent).toBe("No job has ended in this time.");
+    expect(els.runtimes.children).toHaveLength(0);
+    expect(tiles(els).at(-1)).toBe("Median run time | –");
     els.stateFilter.querySelector<HTMLButtonElement>(".chip:nth-child(2)")?.click();
     expect(els.empty.textContent).toBe("No job matches.");
 
