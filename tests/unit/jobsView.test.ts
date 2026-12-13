@@ -19,7 +19,6 @@ const SUCCEEDED_COUNTS = ["2", "3", "2", "4", "2", "1", "1", "2", "2", "1", "1"]
 
 function elements(): JobsElements {
   const els: JobsElements = {
-    live: el("span"),
     status: el("span"),
     loading: el("section"),
     error: el("div"),
@@ -107,8 +106,6 @@ describe("the Status tab", () => {
     expect(fetch).toHaveBeenCalledWith(JOBS_URL, { fresh: true });
     expect(els.loading.hidden).toBe(true);
     expect(els.content.hidden).toBe(false);
-    expect(els.live.textContent).toBe("Live");
-    expect(els.live.className).toBe("live-badge live");
     expect(els.status.textContent).toBe("6 repositories checked 2 min ago");
     expect(els.status.title.replace(/\s/gu, " ")).toBe("Checked Jan 2, 2000, 4:03:00 AM UTC");
     expect(tiles(els)).toEqual([
@@ -221,7 +218,7 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("keeps the jobs it read when a later read fails, says so, and turns stale once they are old", async () => {
+  it("keeps the jobs it read when a later read fails, says so, and how old they are", async () => {
     const els = elements();
     const fetch = serve(MOCK_JOBS, new SourceError("GitHub could not be reached."), MOCK_JOBS);
     const view = createJobsView(els, fetch, createTooltip(el("div")), window, clock);
@@ -235,11 +232,10 @@ describe("the Status tab", () => {
     expect(els.status.classList.contains("err")).toBe(true);
     expect(els.status.title).toMatch(/\. GitHub could not be reached\.$/);
 
-    // Past the time the Watch jobs workflow should have listed the jobs again.
+    // Hours later, the bar says how old the jobs are, as it does every second.
     vi.setSystemTime(NOW + 3 * 3600_000);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(els.live.textContent).toBe("Stale");
-    expect(els.live.className).toBe("live-badge stale");
+    expect(els.status.textContent).toBe("6 repositories checked 3 h ago · refresh failed");
 
     els.retryBtn.click();
     await flush();
@@ -391,7 +387,6 @@ describe("the Status tab", () => {
     expect(els.error.hidden).toBe(false);
     expect(els.content.hidden).toBe(true);
     expect(els.errorMessage.textContent).toBe(message);
-    expect(els.live.hidden).toBe(true);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(els.status.textContent).toBe("");
     els.retryBtn.click();

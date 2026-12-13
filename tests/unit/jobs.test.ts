@@ -7,7 +7,6 @@ import {
   elapsed,
   endedRunTimes,
   inWindow,
-  isStale,
   jobState,
   JobsError,
   matchesJob,
@@ -18,7 +17,7 @@ import {
   waitTime,
   type Job,
 } from "../../src/lib/jobs";
-import { MOCK_CLOCK, mockFiles } from "../../src/lib/mockData";
+import { mockFiles } from "../../src/lib/mockData";
 import { JOBS_URL } from "../../src/lib/sources";
 
 const NOW = new Date("2026-12-13T20:00:00Z");
@@ -142,7 +141,6 @@ describe("parseJobs", () => {
   it("reads the mock jobs, two running and two queued", () => {
     const snapshot = parseJobs(mockFiles().get(JOBS_URL) ?? "");
     expect(countStates(snapshot.jobs)).toEqual({ running: 2, queued: 2, succeeded: 21, failed: 4, cancelled: 1 });
-    expect(isStale(snapshot, MOCK_CLOCK.now())).toBe(false);
   });
 });
 
@@ -251,13 +249,5 @@ describe("the distribution of run times", () => {
     expect(succeeded.p90).toBeCloseTo(1944);
     expect(failed.counts[14]).toBe(1);
     expect(endedRunTimes(jobs)).toEqual([90, 180, 180, 2700, 19_800]);
-  });
-});
-
-describe("isStale", () => {
-  it("is stale once the jobs were checked more than 2 hours ago", () => {
-    const snapshot = { checkedAt: at("2026-12-13T18:00:00Z"), repositories: 1, unchecked: [], jobs: [] };
-    expect(isStale(snapshot, NOW)).toBe(false);
-    expect(isStale(snapshot, at("2026-12-13T20:00:01Z"))).toBe(true);
   });
 });

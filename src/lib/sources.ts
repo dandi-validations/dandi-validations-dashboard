@@ -12,7 +12,7 @@ export const SUMMARY_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/summary
 
 /**
  * Every job there has been of the Validate workflow of every Dandiset repository, on the records'
- * `jobs` branch, which their Watch jobs workflow replaces every hour.
+ * `jobs` branch, which their Watch jobs workflow replaces every 6 hours.
  */
 export const JOBS_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/jobs/jobs.json`;
 

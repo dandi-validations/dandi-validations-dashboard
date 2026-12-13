@@ -102,7 +102,6 @@ export function getElements() {
 
     statusView: required<HTMLDivElement>("status-view"),
     jobs: {
-      live: required<HTMLSpanElement>("jobs-live"),
       status: required<HTMLSpanElement>("jobs-status"),
       loading: required<HTMLElement>("jobs-loading"),
       error: required<HTMLDivElement>("jobs-error"),

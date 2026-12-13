@@ -35,7 +35,6 @@ describe("the Status tab", () => {
     el("jobs-week-btn").click();
     expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(4);
     el("jobs-all-btn").click();
-    expect(el("jobs-live").textContent).toBe("Stale");
   });
 
   it("reads the summary and the newest tag's records once another tab is opened", async () => {

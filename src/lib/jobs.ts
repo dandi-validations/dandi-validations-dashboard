@@ -1,6 +1,6 @@
 // The jobs of the Validate workflow of every Dandiset repository, as the records' `jobs.json` lists
 // them: each repository runs its own job on its own GitHub Actions runner, and the records' Watch
-// jobs workflow gathers every one there has been into that one file every hour (see docs/jobs.md
+// jobs workflow gathers every one there has been into that one file every 6 hours (see docs/jobs.md
 // there).
 
 /** A job's state, in the order a job goes through them and the page lists them. */
@@ -279,11 +279,4 @@ export function endedRunTimes(jobs: readonly Job[]): number[] {
     .map(runTime)
     .filter((value): value is number => value !== null)
     .sort((a, b) => a - b);
-}
-
-/** A list of jobs older than this is no longer live: the Watch jobs workflow runs every hour. */
-export const STALE_AFTER_SECONDS = 2 * HOUR;
-
-export function isStale(snapshot: JobsSnapshot, now: Date): boolean {
-  return seconds(snapshot.checkedAt, now) > STALE_AFTER_SECONDS;
 }

@@ -41,7 +41,7 @@ Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` f
 ## Where the data comes from
 
 Nothing is built in: the page reads the public records from GitHub in the browser each time it loads, so it is as current as the records themselves, which the [**Collect records**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/collect_records.yml) workflow refreshes every 6 hours.
-The jobs are too many repositories for a browser to ask GitHub about without a token, so the [**Watch jobs**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml) workflow lists every one there has been into one file every hour.
+The jobs are too many repositories for a browser to ask GitHub about without a token, so the [**Watch jobs**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml) workflow lists every one there has been into one file every 6 hours.
 
 | What                                      | Where                                                                                                                                                                       |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

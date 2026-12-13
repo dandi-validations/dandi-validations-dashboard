@@ -131,14 +131,14 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#matrix tbody tr")).toHaveCount(7);
   });
 
-  test("shows every job on the Status tab, live, with their run times, and narrows them", async ({ page }) => {
+  test("shows every job on the Status tab, with their run times, and narrows them", async ({ page }) => {
     await page.goto("/?test&mock_data");
     await page.locator("#tab-status").click();
     await expect(page).toHaveURL(/view=status/);
     await expect(page).toHaveTitle("Status · DANDI Validations");
     await expect(page.locator("#tags-card")).toBeHidden();
     await expect(page.locator("#records-bar")).toBeHidden();
-    await expect(page.locator("#jobs-live")).toHaveText("Live");
+    await expect(page.locator("#status-view").getByText(/^(Live|Stale)$/)).toHaveCount(0);
     await expect(page.locator("#jobs-status")).toHaveText("6 repositories checked 2 min ago");
     await expect(page.locator("#jobs-kpis .stat-value")).toHaveText([
       "2",

@@ -1,6 +1,6 @@
 // The Status tab: every job of the Validate workflow of every Dandiset repository, as DANDI Compute's
 // Status page shows its queue, each a square of a grid. The jobs are read from the records'
-// jobs.json, which their Watch jobs workflow replaces every hour, and read again every 5 minutes
+// jobs.json, which their Watch jobs workflow replaces every 6 hours, and read again every 5 minutes
 // while the tab is open.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
@@ -13,7 +13,6 @@ import {
   runtimePosition,
   elapsed,
   inWindow,
-  isStale,
   matchesJob,
   endedRunTimes,
   parseJobs,
@@ -56,7 +55,6 @@ export type JobsRange = "day" | "week" | "all";
 const RANGE_HOURS: Record<JobsRange, number> = { day: 24, week: 24 * 7, all: Infinity };
 
 export interface JobsElements {
-  live: HTMLSpanElement;
   status: HTMLSpanElement;
   loading: HTMLElement;
   error: HTMLDivElement;
@@ -151,22 +149,14 @@ export function createJobsView(
   const now = (): Date => clock.now?.() ?? new Date();
 
   // -------------------------------------------------------------------------------------------
-  // The bar over the tab: whether the jobs are live, and when they were listed
+  // The bar over the tab: when the jobs were listed
   // -------------------------------------------------------------------------------------------
 
   function renderBar(at: Date): void {
     if (snapshot === null) {
-      els.live.hidden = true;
       els.status.textContent = "";
       return;
     }
-    const stale = isStale(snapshot, at);
-    els.live.hidden = false;
-    els.live.className = `live-badge ${stale ? "stale" : "live"}`;
-    els.live.textContent = stale ? "Stale" : "Live";
-    els.live.title = stale
-      ? "The jobs were last listed more than 2 hours ago: the Watch jobs workflow may have fallen behind."
-      : "The Watch jobs workflow lists the jobs every hour, and this page reads them every 5 minutes.";
     const age = formatAge((at.getTime() - snapshot.checkedAt.getTime()) / 1000);
     const repositories = plural(snapshot.repositories, "repository", "repositories");
     els.status.textContent = `${repositories} checked ${age}${failure === null ? "" : " · refresh failed"}`;

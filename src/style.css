@@ -1056,33 +1056,6 @@ label,
   }
 }
 
-/* The Status tab's bar: live while the jobs were listed in the last minutes, stale once not. */
-.live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 1px 9px;
-  border-radius: 999px;
-  font-size: 0.78em;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.live-badge::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.live-badge.live {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-strong);
-}
-.live-badge.stale {
-  background: var(--color-warn-subtle);
-  color: var(--color-text);
-}
 #jobs-loading {
   margin-top: 32px;
 }
