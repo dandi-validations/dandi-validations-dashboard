@@ -26,7 +26,7 @@ import {
   type JobsSnapshot,
   type RuntimeDistribution,
 } from "../lib/jobs";
-import { axisTicks, buildJobGrid, gridSince, gridUnit, rowLabel, type GridCell } from "../lib/jobGrid";
+import { axisTicks, buildJobGrid, gridSince, gridUnit, timeLabel, type GridCell } from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
@@ -36,18 +36,22 @@ import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
-/** The grid's squares: at least this wide (a pixel of it the gap between Dandisets), however many Dandisets,
- * which scroll across when they do not fit; at most this wide or tall. */
-const MIN_PITCH = 3;
-const MAX_PITCH = 16;
-/** Their width where the grid's own width is not known (in a document that is not laid out). */
-const FALLBACK_PITCH = 8;
-/** How tall the grid aims to be: its rows are made taller, up to square, to reach it. */
-const TARGET_HEIGHT = 120;
-/** The width of the times beside the grid, and half the width of a Dandiset's label under it. */
+/** The grid's columns of time: as wide as fits them into the width there is, within these, wide while
+ * there are few so that each can be labelled. Its rows are as tall as a Dandiset's label. */
+const MIN_COLUMN = 4;
+const MAX_COLUMN = 56;
+const ROW = 14;
+/** The columns' width where the grid's own width is not known (in a document that is not laid out). */
+const FALLBACK_COLUMN = 12;
+/** How many Dandisets the grid shows, those with the latest jobs, until every one is asked for. */
+const LATEST_SHOWN = 25;
+/** The width of the Dandisets beside the grid, and how far apart the times over it are. */
 const Y_AXIS_WIDTH = 52;
-const X_LABEL_HALF_WIDTH = 22;
-const X_LABEL_SPACING = 64;
+const TIME_LABEL_SPACING = 48;
+/** A column of the distribution of this many jobs or fewer names each with its run time on hover; past
+ * that, it names this many of their Dandisets. */
+const RUNTIME_TIP_JOBS = 6;
+const RUNTIME_TIP_DANDISETS = 12;
 /** The tallest bar of a distribution, in pixels: every other bar of its row is drawn to its scale. */
 const BAR_HEIGHT = 72;
 
@@ -71,6 +75,7 @@ export interface JobsElements {
   stateFilter: HTMLDivElement;
   grid: HTMLDivElement;
   empty: HTMLParagraphElement;
+  moreBtn: HTMLButtonElement;
 }
 
 export interface JobsView {
@@ -142,6 +147,8 @@ export function createJobsView(
   let visible = false;
   let range: JobsRange = "all";
   let query = "";
+  /** Whether every Dandiset is shown in the grid, or only those with the latest jobs. */
+  let allDandisets = false;
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -201,6 +208,32 @@ export function createJobsView(
     return axis;
   }
 
+  /**
+   * What a column of the distribution holds: how many jobs, and whose, the longest run first. A few
+   * are each named with their run time; past that, only their Dandisets are, as many as fit.
+   */
+  function runtimeTip(distribution: RuntimeDistribution, index: number): TooltipContent {
+    const label = JOB_STATE_LABELS[distribution.state];
+    const members = distribution.members[index];
+    const rows: TooltipRow[] = [
+      {
+        key: jobStateClass(distribution.state),
+        value: formatCount(members.length),
+        label: `of ${formatCount(distribution.jobs)} · ${formatPercent(members.length, distribution.jobs)}`,
+      },
+    ];
+    let note: string | undefined;
+    if (members.length <= RUNTIME_TIP_JOBS) {
+      for (const job of members)
+        rows.push({ value: formatDuration(runTime(job) as number), label: `Dandiset ${job.dandisetId}` });
+    } else {
+      const named = members.slice(0, RUNTIME_TIP_DANDISETS).map((job) => job.dandisetId);
+      const rest = members.length - named.length;
+      note = `Dandisets ${named.join(", ")}${rest > 0 ? `, and ${formatCount(rest)} more` : ""}`;
+    }
+    return { title: `${label} in ${RUNTIME_BINS[index].label.toLowerCase()}`, rows, note };
+  }
+
   function runtimeRow(distribution: RuntimeDistribution): HTMLElement {
     const label = JOB_STATE_LABELS[distribution.state];
     const cls = jobStateClass(distribution.state);
@@ -211,7 +244,7 @@ export function createJobsView(
       distribution.counts[index] > 0 ? [`${bin.label.toLowerCase()}: ${formatCount(distribution.counts[index])}`] : [],
     );
     plot.setAttribute("aria-label", `${label} jobs by run time: ${described.join(", ")}`);
-    RUNTIME_BINS.forEach((bin, index) => {
+    RUNTIME_BINS.forEach((_, index) => {
       const value = distribution.counts[index];
       const column = el("div", "runtime-column");
       if (value > 0) {
@@ -219,16 +252,7 @@ export function createJobsView(
         bar.style.height = `${Math.max(2, Math.round((BAR_HEIGHT * value) / peak))}px`;
         column.append(el("span", "runtime-count", formatCount(value)), bar);
         column.tabIndex = 0;
-        tooltip.bind(column, () => ({
-          title: `${label} in ${bin.label.toLowerCase()}`,
-          rows: [
-            {
-              key: cls,
-              value: formatCount(value),
-              label: `of ${formatCount(distribution.jobs)} · ${formatPercent(value, distribution.jobs)}`,
-            },
-          ],
-        }));
+        tooltip.bind(column, () => runtimeTip(distribution, index));
       }
       plot.append(column);
     });
@@ -287,6 +311,7 @@ export function createJobsView(
       if (shownStates.has(state)) shownStates.delete(state);
       else shownStates.add(state);
       button.setAttribute("aria-pressed", String(shownStates.has(state)));
+      allDandisets = false;
       draw();
     });
     stateToggles.set(state, { button, count });
@@ -335,64 +360,65 @@ export function createJobsView(
   }
 
   /**
-   * The jobs as a grid of Dandisets (across) by time (up, the oldest at the bottom), each square as
-   * wide as fits the Dandisets into the width there is, and as tall as keeps a few rows legible.
+   * The jobs as a grid of Dandisets (down, the one with the latest job first) by time (across, the
+   * oldest on the left), its squares as wide as fits the columns of time into the width there is.
+   * Only the Dandisets with the latest jobs are shown until every one is asked for.
    */
   function renderMatrix(jobs: readonly Job[]): void {
     const at = now();
     const unit = gridUnit(range, jobs, at);
     const grid = buildJobGrid(jobs, { unit, now: at, since: range === "all" ? null : gridSince(range, at) });
-    const columns = grid.dandisets.length;
     const width = els.grid.clientWidth - Y_AXIS_WIDTH;
-    const columnPitch =
-      width > 0 ? Math.max(MIN_PITCH, Math.min(MAX_PITCH, Math.floor(width / columns))) : FALLBACK_PITCH;
-    const rowPitch = Math.max(columnPitch, Math.min(MAX_PITCH, Math.floor(TARGET_HEIGHT / grid.rows)));
-    const columnGap = columnPitch >= 3 ? 1 : 0;
-    const rowGap = rowPitch >= 3 ? 1 : 0;
-    const plotWidth = columns * columnPitch;
-    const plotHeight = grid.rows * rowPitch;
+    const pitch =
+      width > 0 ? Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.floor(width / grid.times))) : FALLBACK_COLUMN;
+    const gap = 1;
+    const shown = Math.min(grid.dandisets.length, allDandisets ? Infinity : LATEST_SHOWN);
+    const plotWidth = grid.times * pitch;
+    const plotHeight = shown * ROW;
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
     plot.style.width = `${plotWidth}px`;
     plot.style.height = `${plotHeight}px`;
-    plot.style.setProperty("--column", `${columnPitch}px`);
-    plot.style.setProperty("--row", `${rowPitch}px`);
-    plot.style.setProperty("--column-gap", `${columnGap}px`);
-    plot.style.setProperty("--row-gap", `${rowGap}px`);
+    plot.style.setProperty("--column", `${pitch}px`);
+    plot.style.setProperty("--row", `${ROW}px`);
+    plot.style.setProperty("--gap", `${gap}px`);
     for (const cell of grid.cells) {
+      if (cell.dandiset >= shown) continue;
       plot.append(
-        squareOf(cell, rowLabel(grid, cell.row, clock.locale), {
-          left: cell.column * columnPitch + columnGap,
-          top: (grid.rows - 1 - cell.row) * rowPitch + rowGap,
-          width: columnPitch - columnGap,
-          height: rowPitch - rowGap,
+        squareOf(cell, timeLabel(grid, cell.time, clock.locale), {
+          left: cell.time * pitch + gap,
+          top: cell.dandiset * ROW + gap,
+          width: pitch - gap,
+          height: ROW - gap,
         }),
       );
     }
 
-    const yAxis = el("div", "jobs-y-axis");
-    yAxis.style.height = `${plotHeight}px`;
-    for (const row of axisTicks(grid.rows, rowPitch, 16)) {
-      const label = el("span", null, rowLabel(grid, row, clock.locale));
-      label.style.top = `${(grid.rows - 1 - row) * rowPitch + rowPitch / 2}px`;
-      yAxis.append(label);
-    }
-    const xAxis = el("div", "jobs-x-axis");
-    xAxis.style.width = `${plotWidth}px`;
-    let lastLabel = 0;
-    for (const column of axisTicks(columns, columnPitch, X_LABEL_SPACING)) {
-      // The first label is kept inside the left edge; one that would meet it, or pass the right edge, is left out.
-      const left = Math.max(column * columnPitch + columnPitch / 2, X_LABEL_HALF_WIDTH);
-      if (column > 0 && (left - lastLabel < X_LABEL_SPACING || left + X_LABEL_HALF_WIDTH > plotWidth)) continue;
-      const label = el("span", null, grid.dandisets[column]);
+    const times = el("div", "jobs-times");
+    times.style.width = `${plotWidth}px`;
+    let lastLabel = -Infinity;
+    for (const time of axisTicks(grid.times, pitch, TIME_LABEL_SPACING)) {
+      const left = time * pitch + pitch / 2;
+      // A label that would run past the right edge, or into the one before, is left out.
+      if (time > 0 && (left - lastLabel < TIME_LABEL_SPACING || left + TIME_LABEL_SPACING / 2 > plotWidth)) continue;
+      const label = el("span", null, timeLabel(grid, time, clock.locale));
       label.style.left = `${left}px`;
-      xAxis.append(label);
+      times.append(label);
       lastLabel = left;
     }
-    const matrix = el("div", "jobs-matrix", yAxis, el("div", "jobs-matrix-scroll", plot, xAxis));
-    matrix.setAttribute("aria-label", `The jobs of ${plural(columns, "Dandiset")}, by ${unit}`);
-    els.grid.replaceChildren(columns > 0 ? matrix : "");
+    const names = el("div", "jobs-dandisets");
+    names.style.height = `${plotHeight}px`;
+    for (const row of axisTicks(shown, ROW, ROW)) {
+      const label = el("span", null, grid.dandisets[row]);
+      label.style.top = `${row * ROW + ROW / 2}px`;
+      names.append(label);
+    }
+    const matrix = el("div", "jobs-matrix", el("span", "jobs-corner"), times, names, plot);
+    matrix.setAttribute("aria-label", `The jobs of ${plural(grid.dandisets.length, "Dandiset")}, by ${unit}`);
+    els.grid.replaceChildren(grid.dandisets.length > 0 ? matrix : "");
+    els.moreBtn.hidden = shown >= grid.dandisets.length;
+    els.moreBtn.textContent = `Show all ${plural(grid.dandisets.length, "Dandiset")}`;
   }
 
   function renderGrid(jobs: readonly Job[], counts: JobStateCounts): void {
@@ -476,11 +502,17 @@ export function createJobsView(
     button.addEventListener("click", () => {
       range = name;
       pressRange();
+      allDandisets = false;
       draw();
     });
   }
   els.search.addEventListener("input", () => {
     query = els.search.value;
+    allDandisets = false;
+    draw();
+  });
+  els.moreBtn.addEventListener("click", () => {
+    allDandisets = true;
     draw();
   });
   els.retryBtn.addEventListener("click", () => void read());

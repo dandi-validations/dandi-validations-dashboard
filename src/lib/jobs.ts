@@ -247,6 +247,8 @@ export interface RuntimeDistribution {
   state: EndedState;
   /** How many of its jobs fall in each of RUNTIME_BINS. */
   counts: number[];
+  /** The jobs in each of RUNTIME_BINS, the longest run first. */
+  members: Job[][];
   jobs: number;
   median: number;
   p90: number;
@@ -256,14 +258,17 @@ export interface RuntimeDistribution {
 /** The run times of the jobs that ended, one distribution per state that some job ended in. */
 export function runtimeDistributions(jobs: readonly Job[]): RuntimeDistribution[] {
   return ENDED_STATES.flatMap((state) => {
-    const times = endedRunTimes(jobs.filter((job) => job.state === state));
+    const ended = jobs.filter((job) => job.state === state && runTime(job) !== null);
+    const times = endedRunTimes(ended);
     if (times.length === 0) return [];
-    const counts = RUNTIME_BINS.map(() => 0);
-    for (const time of times) counts[binOf(time)]++;
+    const members: Job[][] = RUNTIME_BINS.map(() => []);
+    for (const job of ended) members[binOf(runTime(job) as number)].push(job);
+    for (const bin of members) bin.sort((a, b) => (runTime(b) as number) - (runTime(a) as number));
     return [
       {
         state,
-        counts,
+        counts: members.map((bin) => bin.length),
+        members,
         jobs: times.length,
         median: quantile(times, 0.5) ?? 0,
         p90: quantile(times, 0.9) ?? 0,

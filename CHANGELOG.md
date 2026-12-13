@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Added a Status tab of every Dandiset's validation jobs on a grid over time, with their run times and the total run time, moved from the Dandisets tab ([#8](https://github.com/dandi-validations/dandi-validations-dashboard/pull/8))
+- Added a Status tab of every Dandiset's validation jobs on a grid over time, with their run times; the Dandisets tab drops its run time and peak memory totals ([#8](https://github.com/dandi-validations/dandi-validations-dashboard/pull/8))
 
 ## 0.2.1
 

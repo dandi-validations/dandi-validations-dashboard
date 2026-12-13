@@ -1064,44 +1064,51 @@ label,
   margin-top: 30px;
 }
 
-/* The grid of jobs: a column per Dandiset, a row per hour or day, the oldest at the bottom, as GitHub
-   draws its calendar. Every square is drawn, an empty one in the faintest shade; a cell with jobs is
-   a square laid over it. It scrolls across when its Dandisets do not fit even the narrowest squares. */
-.page-content:has(#status-view:not([hidden])) {
-  max-width: none;
-}
+/* The grid of jobs: a row per Dandiset, the one with the latest job first, and a column per hour, day
+   or week, the oldest on the left, as GitHub draws its calendar. Every square is drawn, an empty one in
+   the faintest shade; a cell with jobs is a square laid over it. */
 .jobs-matrix {
-  display: flex;
+  display: grid;
+  grid-template-columns: 52px auto;
   justify-content: center;
+  max-width: 100%;
+  overflow-x: auto;
 }
-.jobs-y-axis {
+.jobs-times {
   position: relative;
-  flex: 0 0 52px;
+  height: 18px;
   color: var(--color-text-secondary);
   font-size: 0.72rem;
 }
-.jobs-y-axis span {
+.jobs-times span {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.jobs-dandisets {
+  position: relative;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.jobs-dandisets span {
   position: absolute;
   right: 6px;
   transform: translateY(-50%);
   white-space: nowrap;
 }
-.jobs-matrix-scroll {
-  min-width: 0;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
 .jobs-plot {
   position: relative;
   background-color: var(--heat-none);
   background-image:
-    linear-gradient(to right, var(--color-bg) var(--column-gap), transparent var(--column-gap)),
-    linear-gradient(to bottom, var(--color-bg) var(--row-gap), transparent var(--row-gap));
+    linear-gradient(to right, var(--color-bg) var(--gap), transparent var(--gap)),
+    linear-gradient(to bottom, var(--color-bg) var(--gap), transparent var(--gap));
   background-size: var(--column) var(--row);
 }
 .job-cell {
   position: absolute;
-  border-radius: 1px;
+  border-radius: 2px;
   background-color: var(--mark);
 }
 .job-cell:hover,
@@ -1109,28 +1116,6 @@ label,
   outline: 2px solid var(--color-text);
   outline-offset: 1px;
   z-index: 1;
-}
-.jobs-x-axis {
-  position: relative;
-  height: 20px;
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-.jobs-x-axis span {
-  position: absolute;
-  top: 4px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-.jobs-x-axis span::before {
-  content: "";
-  position: absolute;
-  top: -4px;
-  left: 50%;
-  width: 1px;
-  height: 3px;
-  background: var(--color-text-secondary);
 }
 
 /* The distribution of run times: a row of columns per state a job ended in, over the same bins, so

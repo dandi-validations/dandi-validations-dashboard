@@ -122,6 +122,7 @@ export function getElements() {
       stateFilter: required<HTMLDivElement>("jobs-state-filter"),
       grid: required<HTMLDivElement>("jobs-grid"),
       empty: required<HTMLParagraphElement>("jobs-empty"),
+      moreBtn: required<HTMLButtonElement>("jobs-more-btn"),
     },
 
     tooltip: required<HTMLDivElement>("tooltip"),

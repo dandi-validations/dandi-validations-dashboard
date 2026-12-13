@@ -35,6 +35,7 @@ function elements(): JobsElements {
     stateFilter: el("div"),
     grid: el("div"),
     empty: el("p"),
+    moreBtn: el("button"),
   };
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
   return els;
@@ -166,29 +167,37 @@ describe("the Status tab", () => {
     );
     expect(running.target).toBe("_blank");
     expect(running.href).toBe("https://github.com/dandi-validations/999001/actions/runs/9000026");
-    // Where the page is not laid out, squares are 8 pixels across, and each of the 2 rows 16 tall.
+    // A row per Dandiset, the latest first (999001 the fourth), 14 pixels tall; a column per day, the
+    // oldest on the left, 12 pixels wide where the page is not laid out.
     expect([running.style.left, running.style.top, running.style.width, running.style.height]).toEqual([
-      "1px",
-      "1px",
-      "7px",
-      "15px",
+      "13px",
+      "43px",
+      "11px",
+      "13px",
     ]);
     const older = square(els, "999001", "Jan 1") as HTMLAnchorElement;
-    expect([older.style.left, older.style.top]).toEqual(["1px", "17px"]);
+    expect([older.style.left, older.style.top]).toEqual(["1px", "43px"]);
     expect(square(els, "999003", "Jan 2")?.getAttribute("aria-label")).toBe(
       "Dandiset 999003, run 5, Jan 2: Queued, 2 min ago queued, 2 min 26 s waiting for a runner",
     );
     expect(square(els, "999005", "Jan 2")?.getAttribute("aria-label")).toMatch(
       /: Failed at Validate Dandiset 999005, .* ran$/,
     );
-    const yLabels = [...els.grid.querySelectorAll<HTMLElement>(".jobs-y-axis span")];
-    expect(yLabels.map((label) => [label.textContent, label.style.top])).toEqual([
-      ["Jan 1", "24px"],
-      ["Jan 2", "8px"],
+    const names = [...els.grid.querySelectorAll<HTMLElement>(".jobs-dandisets span")];
+    expect(names.map((label) => label.textContent)).toEqual([
+      "999004",
+      "999003",
+      "999002",
+      "999001",
+      "999006",
+      "999005",
     ]);
-    expect([...els.grid.querySelectorAll(".jobs-x-axis span")].map((label) => label.textContent)).toEqual(["999001"]);
+    expect(names[1].style.top).toBe("21px");
+    // Columns 12 pixels wide are too narrow for a label each: only the first day is named.
+    expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual(["Jan 1"]);
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
-    expect([plot?.style.width, plot?.style.height]).toEqual(["48px", "32px"]);
+    expect([plot?.style.width, plot?.style.height]).toEqual(["24px", "84px"]);
+    expect(els.moreBtn.hidden).toBe(true);
     expect([...els.stateFilter.querySelectorAll(".chip")].map((chip) => [chip.textContent, chip.className])).toEqual([
       ["Running2", "chip"],
       ["Queued2", "chip"],
@@ -421,24 +430,97 @@ describe("the Status tab", () => {
       const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
       return [plot?.style.width ?? "", plot?.style.height ?? ""];
     };
-    expect(plotSize()).toEqual(["48px", "32px"]);
-    // 6 Dandisets in 52 + 60 pixels: 10 each. In 52 + 6, the narrowest, 3. In much more, the widest, 16.
+    expect(plotSize()).toEqual(["24px", "84px"]);
+    // 2 days in 52 + 60 pixels: 30 each. In 52 + 6, the narrowest, 4. In much more, the widest, 56. The 6
+    // Dandisets' rows stay 14 pixels tall whatever the width.
     Object.defineProperty(els.grid, "clientWidth", { value: 112, configurable: true });
     window.dispatchEvent(new Event("resize"));
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["60px", "32px"]);
+    expect(plotSize()).toEqual(["60px", "84px"]);
     Object.defineProperty(els.grid, "clientWidth", { value: 58, configurable: true });
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["18px", "32px"]);
+    expect(plotSize()).toEqual(["8px", "84px"]);
     Object.defineProperty(els.grid, "clientWidth", { value: 2000, configurable: true });
     view.hide();
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["18px", "32px"]);
+    expect(plotSize()).toEqual(["8px", "84px"]);
     view.show();
-    expect(plotSize()).toEqual(["96px", "32px"]);
+    expect(plotSize()).toEqual(["112px", "84px"]);
+    // Wide enough, every day is named over its column.
+    expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual([
+      "Jan 1",
+      "Jan 2",
+    ]);
+    view.hide();
+  });
+
+  it("shows the Dandisets with the latest jobs, and every one on asking, until the jobs are narrowed again", async () => {
+    const els = elements();
+    const jobs = Array.from({ length: 30 }, (_, index) => ({ ...rawJob(index), dandiset_id: String(999100 + index) }));
+    const view = createJobsView(els, serve(jobsJson(jobs)), createTooltip(el("div")), window, clock);
+    view.show();
+    await flush();
+    const names = (): string[] =>
+      [...els.grid.querySelectorAll(".jobs-dandisets span")].map((label) => label.textContent ?? "");
+    expect(cells(els)).toHaveLength(25);
+    // rawJob 0 is the latest, so its Dandiset comes first.
+    expect(names().slice(0, 2)).toEqual(["999100", "999101"]);
+    expect(els.moreBtn.hidden).toBe(false);
+    expect(els.moreBtn.textContent).toBe("Show all 30 Dandisets");
+    els.moreBtn.click();
+    expect(cells(els)).toHaveLength(30);
+    expect(names().at(-1)).toBe("999129");
+    expect(els.moreBtn.hidden).toBe(true);
+    els.range.week.click();
+    expect(cells(els)).toHaveLength(25);
+    els.moreBtn.click();
+    els.search.value = "9991";
+    els.search.dispatchEvent(new Event("input"));
+    expect(cells(els)).toHaveLength(25);
+    els.moreBtn.click();
+    els.stateFilter.querySelector<HTMLButtonElement>(".chip")?.click();
+    expect(cells(els)).toHaveLength(25);
+    view.hide();
+  });
+
+  it("names the Dandisets of a column of run times on hover: each with its run time, or as many as fit", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    // 20 jobs of 2 to 3 minutes, each a minute apart in when they were queued and a second in how long they ran.
+    const jobs = Array.from({ length: 20 }, (_, index) => ({
+      ...rawJob(index),
+      dandiset_id: String(999200 + index),
+      started_at: new Date(NOW - 3_600_000).toISOString(),
+      completed_at: new Date(NOW - 3_600_000 + (130 + index) * 1000).toISOString(),
+    }));
+    const few = jobs.slice(0, 2);
+    const view = createJobsView(els, serve(jobsJson(jobs), jobsJson(few)), createTooltip(tip), window, clock);
+    view.show();
+    await flush();
+    const column = (): HTMLElement =>
+      [...els.runtimes.querySelectorAll<HTMLElement>(".runtime-column")].find(
+        (each) => each.tabIndex === 0,
+      ) as HTMLElement;
+    column().dispatchEvent(new Event("focus"));
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Succeeded in 2 to 3 min");
+    expect(tip.querySelectorAll(".tooltip-row")).toHaveLength(1);
+    // The longest run first: 999219 ran 2 min 29 s.
+    expect(tip.querySelector(".tooltip-note")?.textContent).toBe(
+      "Dandisets 999219, 999218, 999217, 999216, 999215, 999214, 999213, 999212, 999211, 999210, 999209, 999208, and 8 more",
+    );
+    els.retryBtn.click();
+    await flush();
+    column().dispatchEvent(new Event("focus"));
+    expect([...tip.querySelectorAll(".tooltip-row")].map((row) => row.textContent)).toEqual([
+      "2of 2 · 100.0%",
+      "2 min 11 sDandiset 999201",
+      "2 min 10 sDandiset 999200",
+    ]);
+    expect(tip.querySelector(".tooltip-note")).toBeNull();
     view.hide();
   });
 

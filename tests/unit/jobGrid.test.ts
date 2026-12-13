@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, buildJobGrid, floorTo, gridSince, gridUnit, rowLabel } from "../../src/lib/jobGrid";
+import { axisTicks, buildJobGrid, floorTo, gridSince, gridUnit, timeLabel } from "../../src/lib/jobGrid";
 import type { Job } from "../../src/lib/jobs";
 
 const at = (iso: string): Date => new Date(iso);
@@ -34,7 +34,7 @@ describe("floorTo", () => {
   });
 });
 
-describe("the rows of a grid", () => {
+describe("the columns of a grid", () => {
   it("are hours for the last day, days for the last week, and days or weeks for every job", () => {
     const recent = [job("000008", "2026-12-11T01:00:00Z")];
     expect(gridUnit("day", recent, NOW)).toBe("hour");
@@ -51,7 +51,7 @@ describe("the rows of a grid", () => {
 });
 
 describe("buildJobGrid", () => {
-  it("puts each Dandiset's jobs in its column, by the day they were queued, the oldest day at the bottom", () => {
+  it("puts each Dandiset's jobs in its row, the latest first, by the day they were queued, the oldest first", () => {
     const grid = buildJobGrid(
       [
         job("000009", "2026-12-13T02:00:00Z", { runId: 3 }),
@@ -61,13 +61,25 @@ describe("buildJobGrid", () => {
       { unit: "day", now: NOW, since: null },
     );
     expect(new Date(grid.start).toISOString()).toBe("2026-12-11T00:00:00.000Z");
-    expect(grid.rows).toBe(3);
-    expect(grid.dandisets).toEqual(["000008", "000009"]);
-    expect(grid.cells.map((cell) => [cell.column, cell.row, cell.state, cell.jobs.map((each) => each.runId)])).toEqual([
-      [1, 2, "succeeded", [3]],
-      [0, 2, "failed", [2]],
-      [0, 0, "succeeded", [1]],
+    expect(grid.times).toBe(3);
+    // 000009's job is the latest, so its row comes first.
+    expect(grid.dandisets).toEqual(["000009", "000008"]);
+    expect(
+      grid.cells.map((cell) => [cell.dandiset, cell.time, cell.state, cell.jobs.map((each) => each.runId)]),
+    ).toEqual([
+      [0, 2, "succeeded", [3]],
+      [1, 2, "failed", [2]],
+      [1, 0, "succeeded", [1]],
     ]);
+  });
+
+  it("orders Dandisets whose latest jobs were queued at once by their identifiers", () => {
+    const grid = buildJobGrid([job("000009", "2026-12-13T02:00:00Z"), job("000008", "2026-12-13T02:00:00Z")], {
+      unit: "day",
+      now: NOW,
+      since: null,
+    });
+    expect(grid.dandisets).toEqual(["000008", "000009"]);
   });
 
   it("draws a cell of several jobs as one that runs, else one that waits, else the latest", () => {
@@ -75,26 +87,22 @@ describe("buildJobGrid", () => {
       buildJobGrid(jobs, { unit: "day", now: NOW, since: null }).cells[0].state;
     const ended = job("000008", "2026-12-13T05:00:00Z", { runId: 9, state: "failed" });
     const earlier = job("000008", "2026-12-13T04:00:00Z", { runId: 8 });
+    const queued = job("000008", "2026-12-13T03:00:00Z", { state: "queued" });
+    const running = job("000008", "2026-12-13T02:00:00Z", { state: "running" });
     expect(cellOf(earlier, ended)).toBe("failed");
-    expect(cellOf(ended, job("000008", "2026-12-13T03:00:00Z", { state: "queued" }))).toBe("queued");
-    expect(
-      cellOf(
-        ended,
-        job("000008", "2026-12-13T03:00:00Z", { state: "queued" }),
-        job("000008", "2026-12-13T02:00:00Z", { state: "running" }),
-      ),
-    ).toBe("running");
+    expect(cellOf(ended, queued)).toBe("queued");
+    expect(cellOf(ended, queued, running)).toBe("running");
   });
 
-  it("counts its rows from when it is asked to begin, drawing a job queued before that in the first", () => {
+  it("counts its columns from when it is asked to begin, drawing a job queued before that in the first", () => {
     const grid = buildJobGrid(
       [job("000008", "2026-12-01T00:00:00Z", { state: "running" }), job("000009", "2026-12-13T20:10:00Z")],
       { unit: "hour", now: NOW, since: gridSince("day", NOW) },
     );
-    expect(grid.rows).toBe(24);
-    expect(grid.cells.map((cell) => cell.row)).toEqual([0, 23]);
+    expect(grid.times).toBe(24);
+    expect(grid.cells.map((cell) => cell.time)).toEqual([0, 23]);
     expect(buildJobGrid([], { unit: "day", now: NOW, since: null })).toMatchObject({
-      rows: 1,
+      times: 1,
       dandisets: [],
       cells: [],
     });
@@ -109,14 +117,14 @@ describe("the axes of a grid", () => {
     expect(axisTicks(3, 0, 16)).toEqual([0]);
   });
 
-  it("name a row by its day, or its hour and its day at midnight", () => {
+  it("name a column by its day, or its hour and its day at midnight, or the Monday of its week", () => {
     const days = buildJobGrid([job("000008", "2026-12-11T01:00:00Z")], { unit: "day", now: NOW, since: null });
-    expect([0, 1, 2].map((row) => rowLabel(days, row, "en-US"))).toEqual(["Dec 11", "Dec 12", "Dec 13"]);
+    expect([0, 1, 2].map((time) => timeLabel(days, time, "en-US"))).toEqual(["Dec 11", "Dec 12", "Dec 13"]);
     const hours = buildJobGrid([], { unit: "hour", now: NOW, since: gridSince("day", NOW) });
-    expect(rowLabel(hours, 0, "en-US")).toBe("21:00");
-    expect(rowLabel(hours, 3, "en-US")).toBe("Dec 13");
-    expect(rowLabel(hours, 23, "en-US")).toBe("20:00");
+    expect(timeLabel(hours, 0, "en-US")).toBe("21:00");
+    expect(timeLabel(hours, 3, "en-US")).toBe("Dec 13");
+    expect(timeLabel(hours, 23, "en-US")).toBe("20:00");
     const weeks = buildJobGrid([job("000008", "2026-06-01T00:00:00Z")], { unit: "week", now: NOW, since: null });
-    expect(rowLabel(weeks, weeks.rows - 1, "en-US")).toBe("Dec 7");
+    expect(timeLabel(weeks, weeks.times - 1, "en-US")).toBe("Dec 7");
   });
 });

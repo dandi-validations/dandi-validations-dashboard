@@ -8,7 +8,6 @@ import {
   formatCount,
   formatDay,
   formatPercent,
-  formatSize,
   readMoment,
 } from "../lib/format";
 import { errorCount } from "../lib/severity";
@@ -171,7 +170,5 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
   if (records.commonIssues !== null && records.state !== null) {
     tiles.push(statTile("Distinct issues", formatCount(records.commonIssues.length)));
   }
-  // The run time is the Status tab's, of the jobs themselves; the largest peak memory of one run stays.
-  if (row && row.peakRssBytes > 0) tiles.push(statTile("Peak memory", formatSize(row.peakRssBytes)));
   container.append(...tiles);
 }

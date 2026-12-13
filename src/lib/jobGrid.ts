@@ -1,6 +1,7 @@
 // The jobs laid out as a grid of Dandisets by time, as GitHub draws its calendar of contributions:
-// a column per Dandiset, a row per hour, day or week (UTC, weeks from Monday), the oldest at the
-// bottom, and in each cell the jobs of that Dandiset queued in that hour, day or week.
+// a row per Dandiset, the one with the latest job first, and a column per hour, day or week (UTC,
+// weeks from Monday), the oldest on the left, each cell holding the jobs of that Dandiset queued in
+// that hour, day or week.
 import type { Job, JobState } from "./jobs";
 
 export type GridUnit = "hour" | "day" | "week";
@@ -8,13 +9,14 @@ export type GridUnit = "hour" | "day" | "week";
 const UNIT_MS: Record<GridUnit, number> = { hour: 3600_000, day: 86_400_000, week: 7 * 86_400_000 };
 /** The epoch was a Thursday: weeks are counted from the Monday after it. */
 const MONDAY = 4 * 86_400_000;
-/** The most days a grid of every job draws a row each for, before it draws a row a week. */
+/** The most days a grid of every job draws a column each for, before it draws a column a week. */
 const MOST_DAYS = 120;
 
 export interface GridCell {
-  column: number;
-  /** Counted from the bottom, the oldest row. */
-  row: number;
+  /** The row of its Dandiset. */
+  dandiset: number;
+  /** Its column, counted from the oldest. */
+  time: number;
   /** Newest first. */
   jobs: Job[];
   /** What the cell is drawn as: a job that runs or waits, or else the latest job. */
@@ -23,10 +25,11 @@ export interface GridCell {
 
 export interface JobGrid {
   unit: GridUnit;
-  /** When the bottom row begins (ms since the epoch, UTC). */
+  /** When the first column begins (ms since the epoch, UTC). */
   start: number;
-  rows: number;
-  /** The Dandiset of each column, in order. */
+  /** How many columns of time there are. */
+  times: number;
+  /** The Dandiset of each row, the one with the latest job first. */
   dandisets: string[];
   cells: GridCell[];
 }
@@ -37,7 +40,7 @@ export function floorTo(time: number, unit: GridUnit): number {
   return Math.floor((time - offset) / UNIT_MS[unit]) * UNIT_MS[unit] + offset;
 }
 
-/** A row an hour for the last day, a day for the last week, and a day or a week for every job. */
+/** A column an hour for the last day, a day for the last week, and a day or a week for every job. */
 export function gridUnit(range: "day" | "week" | "all", jobs: readonly Job[], now: Date): GridUnit {
   if (range === "day") return "hour";
   if (range === "week") return "day";
@@ -60,8 +63,8 @@ function cellState(jobs: readonly Job[]): JobState {
 }
 
 /**
- * The grid of some jobs, its rows from `since` (or the oldest job) up to `now`, every one of them
- * drawn even when no job was queued in it, so that time runs evenly up the grid.
+ * The grid of some jobs, its columns from `since` (or the oldest job) up to `now`, every one of them
+ * drawn even when no job was queued in it, so that time runs evenly across the grid.
  */
 export function buildJobGrid(
   jobs: readonly Job[],
@@ -71,16 +74,22 @@ export function buildJobGrid(
   const end = floorTo(now.getTime(), unit);
   const oldest = jobs.reduce((min, job) => Math.min(min, job.createdAt.getTime()), end);
   const start = floorTo(Math.min(since?.getTime() ?? oldest, end), unit);
-  const rows = Math.round((end - start) / span) + 1;
-  const dandisets = [...new Set(jobs.map((job) => job.dandisetId))].sort();
-  const columnOf = new Map(dandisets.map((dandisetId, index) => [dandisetId, index]));
-  const grouped = new Map<string, { column: number; row: number; jobs: Job[] }>();
+  const times = Math.round((end - start) / span) + 1;
+  const latest = new Map<string, number>();
   for (const job of jobs) {
-    const column = columnOf.get(job.dandisetId) as number;
-    // A job queued before the first row (one that still runs or waits) is drawn in it.
-    const row = Math.max(0, Math.min(rows - 1, Math.floor((job.createdAt.getTime() - start) / span)));
-    const key = `${column}/${row}`;
-    const cell = grouped.get(key) ?? { column, row, jobs: [] };
+    latest.set(job.dandisetId, Math.max(latest.get(job.dandisetId) ?? -Infinity, job.createdAt.getTime()));
+  }
+  const dandisets = [...latest.keys()].sort(
+    (a, b) => (latest.get(b) as number) - (latest.get(a) as number) || a.localeCompare(b),
+  );
+  const rowOf = new Map(dandisets.map((dandisetId, index) => [dandisetId, index]));
+  const grouped = new Map<string, { dandiset: number; time: number; jobs: Job[] }>();
+  for (const job of jobs) {
+    const dandiset = rowOf.get(job.dandisetId) as number;
+    // A job queued before the first column (one that still runs or waits) is drawn in it.
+    const time = Math.max(0, Math.min(times - 1, Math.floor((job.createdAt.getTime() - start) / span)));
+    const key = `${dandiset}/${time}`;
+    const cell = grouped.get(key) ?? { dandiset, time, jobs: [] };
     cell.jobs.push(job);
     grouped.set(key, cell);
   }
@@ -88,7 +97,7 @@ export function buildJobGrid(
     const sorted = [...cell.jobs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     return { ...cell, jobs: sorted, state: cellState(sorted) };
   });
-  return { unit, start, rows, dandisets, cells };
+  return { unit, start, times, dandisets, cells };
 }
 
 /** The indices of an axis to label, from the first, far enough apart that their labels do not meet. */
@@ -99,10 +108,10 @@ export function axisTicks(count: number, pitch: number, spacing: number): number
   return ticks;
 }
 
-/** A row's label: its day or the Monday of its week (Dec 13), or its hour (06:00), with its day at midnight. */
-export function rowLabel(grid: JobGrid, row: number, locale?: string): string {
-  const time = new Date(grid.start + row * UNIT_MS[grid.unit]);
-  const day = time.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" });
-  if (grid.unit !== "hour" || time.getUTCHours() === 0) return day;
-  return `${String(time.getUTCHours()).padStart(2, "0")}:00`;
+/** A column's label: its day or the Monday of its week (Dec 13), or its hour (06:00), with its day at midnight. */
+export function timeLabel(grid: JobGrid, time: number, locale?: string): string {
+  const moment = new Date(grid.start + time * UNIT_MS[grid.unit]);
+  const day = moment.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" });
+  if (grid.unit !== "hour" || moment.getUTCHours() === 0) return day;
+  return `${String(moment.getUTCHours()).padStart(2, "0")}:00`;
 }
