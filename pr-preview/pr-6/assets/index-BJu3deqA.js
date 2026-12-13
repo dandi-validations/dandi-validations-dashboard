@@ -6,7 +6,7 @@
 
 #### 🚀 Enhancement
 
-- Restyled the header's brand after the usage page: the logo without its white disc, then "DANDI" in teal and "Validations" in plain grey ([#6](https://github.com/dandi-validations/dandi-validations-dashboard/pull/6))
+- Restyled the header after the usage page: the logo without its white disc and a teal "DANDI", linking to the DANDI Archive, then "Validations" in grey ([#6](https://github.com/dandi-validations/dandi-validations-dashboard/pull/6))
 
 ## 0.2.0
 
