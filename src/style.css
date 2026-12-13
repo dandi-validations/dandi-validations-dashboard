@@ -330,6 +330,9 @@ label,
 }
 
 .site-brand-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
   font-size: 1em;
   font-weight: inherit;
@@ -357,15 +360,12 @@ label,
   width: 34px;
 }
 
-/* "DANDI" in the accent, then what this page is in plain secondary text, as the usage page's
-   "DANDI Usage Summaries"; with the brand's gap, the usage page's 12px between the two. */
+/* What this page is, in plain text after the "DANDI" link, as the usage page's "Usage Summaries". */
 .site-title {
-  margin-left: 4px;
   color: var(--color-on-header-title);
   font-size: 0.9em;
   font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
+  white-space: nowrap;
 }
 
 .site-header-spacer {
