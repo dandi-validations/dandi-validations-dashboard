@@ -224,6 +224,18 @@ describe("the axes of a grid", () => {
         [13, "Feb 2"],
       ],
     ],
+    // The first Monday of every quarter, January by its year, the first column too near it.
+    [
+      "weeks by quarters",
+      buildJobGrid([], { unit: "week", now: NOW, since: at("2025-11-03T00:00:00Z") }),
+      { first: 0, pitch: 4 },
+      [
+        [9, "2026"],
+        [22, "Apr 6"],
+        [35, "Jul 6"],
+        [48, "Oct 5"],
+      ],
+    ],
     // The first Monday of every year, by its year.
     [
       "weeks by years",
@@ -260,6 +272,13 @@ describe("the axes of a grid", () => {
     expect(rankTicks(41, 0.5, 18)).toEqual([0, 19, 39]);
     expect(rankTicks(2500, 1, 5000)).toEqual([0]);
     expect(rankTicks(0, 3, 18)).toEqual([]);
+  });
+
+  it("tick time by years at the most, however far apart its labels need to be", () => {
+    const weeks = buildJobGrid([], { unit: "week", now: NOW, since: at("2024-01-01T00:00:00Z") });
+    expect(timeTicks(weeks, { first: 0, pitch: 3, spacing: 5000, locale: "en-US" })).toEqual([
+      { time: 0, label: "Jan 1" },
+    ]);
   });
 
   it("name a column by its day, or its hour and its day at midnight, or the Monday of its week", () => {
