@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, buildJobGrid, floorTo, gridSince, gridUnit, timeLabel } from "../../src/lib/jobGrid";
+import { axisTicks, buildJobGrid, floorTo, gridSince, gridUnit, rankTicks, timeLabel } from "../../src/lib/jobGrid";
 import type { Job } from "../../src/lib/jobs";
 
 const at = (iso: string): Date => new Date(iso);
@@ -123,6 +123,18 @@ describe("the axes of a grid", () => {
     expect(axisTicks(10, 3, 16)).toEqual([0, 6]);
     expect(axisTicks(0, 3, 16)).toEqual([]);
     expect(axisTicks(3, 0, 16)).toEqual([0]);
+  });
+
+  it("tick rows as a plot does: the first, then every round step, as far apart as their labels need", () => {
+    // 3-pixel rows 18 pixels apart: the 1st, then every 10th.
+    expect(rankTicks(35, 3, 18)).toEqual([0, 9, 19, 29]);
+    // 16-pixel rows: every 2nd, less the 2nd, too near the 1st.
+    expect(rankTicks(7, 16, 18)).toEqual([0, 3, 5]);
+    // 1-pixel rows: every 20th. Labels further apart than the largest step allows: only the first.
+    expect(rankTicks(41, 1, 18)).toEqual([0, 19, 39]);
+    expect(rankTicks(41, 0.5, 18)).toEqual([0, 19, 39]);
+    expect(rankTicks(2500, 1, 5000)).toEqual([0]);
+    expect(rankTicks(0, 3, 18)).toEqual([]);
   });
 
   it("name a column by its day, or its hour and its day at midnight, or the Monday of its week", () => {

@@ -157,8 +157,13 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
     await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1", "Jan 2"]);
     await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("999001");
+    // In any other order, the rows are ticked by rank: 999004's job is the latest, so its row is the first.
     await page.locator("#jobs-sort-latest-btn").click();
-    await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("999004");
+    await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("1");
+    await expect(page.locator('#jobs-grid .job-cell[style*="top: 1px"]').first()).toHaveAttribute(
+      "aria-label",
+      /^Dandiset 999004,/,
+    );
     await page.locator("#jobs-sort-id-btn").click();
     await expect(page.locator("#jobs-more-btn")).toBeHidden();
     const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');

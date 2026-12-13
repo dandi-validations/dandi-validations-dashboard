@@ -158,14 +158,14 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
   const tiles: HTMLElement[] = [];
   if (row) {
     tiles.push(
-      statTile("Dandisets", formatCount(row.dandisets)),
-      statTile("Without errors", formatPercent(row.withoutErrors, row.status.successful)),
+      statTile("Dandisets scanned", formatCount(row.dandisets)),
+      statTile("Dandisets without errors", formatPercent(row.withoutErrors, row.status.successful)),
       statTile("Assets with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
-      statTile("Errors", formatCompact(errorCount(row.severities))),
-      statTile("Warnings", formatCompact(row.severities.warning)),
+      statTile("Total errors", formatCompact(errorCount(row.severities))),
+      statTile("Total warnings", formatCompact(row.severities.warning)),
     );
   } else {
-    tiles.push(statTile("Dandisets", formatCount(records.capsules.length)));
+    tiles.push(statTile("Dandisets scanned", formatCount(records.capsules.length)));
   }
   if (records.commonIssues !== null && records.state !== null) {
     tiles.push(statTile("Distinct issues", formatCount(records.commonIssues.length)));

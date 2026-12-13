@@ -26,7 +26,16 @@ import {
   type JobsSnapshot,
   type RuntimeDistribution,
 } from "../lib/jobs";
-import { axisTicks, buildJobGrid, gridSince, gridUnit, timeLabel, type GridCell, type GridOrder } from "../lib/jobGrid";
+import {
+  axisTicks,
+  buildJobGrid,
+  gridSince,
+  gridUnit,
+  rankTicks,
+  timeLabel,
+  type GridCell,
+  type GridOrder,
+} from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
@@ -37,11 +46,12 @@ export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
 /** The grid's columns of time: as wide as fits them into the width there is, within these, wide while
- * there are few so that each can be labelled. Its rows are as thin as can be told apart, every
- * Dandiset always drawn. */
+ * there are few so that each can be labelled. Its rows, every Dandiset always drawn, are as thin as
+ * can be told apart until zoomed in, up to the thickest. */
 const MIN_COLUMN = 3;
 const MAX_COLUMN = 56;
-const ROW = 3;
+export const THINNEST_ROW = 3;
+export const THICKEST_ROW = 16;
 /** The columns' width where the grid's own width is not known (in a document that is not laid out). */
 const FALLBACK_COLUMN = 12;
 /** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
@@ -80,6 +90,7 @@ export interface JobsElements {
   empty: HTMLParagraphElement;
   moreBtn: HTMLButtonElement;
   order: Record<GridOrder, HTMLButtonElement>;
+  zoom: HTMLInputElement;
 }
 
 export interface JobsView {
@@ -154,6 +165,7 @@ export function createJobsView(
   /** How many of the latest hours, days or weeks the grid shows, and how it orders the Dandisets. */
   let timesShown = TIME_STEP;
   let order: GridOrder = "id";
+  let rowHeight = THINNEST_ROW;
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -257,7 +269,7 @@ export function createJobsView(
         bar.style.height = `${Math.max(2, Math.round((BAR_HEIGHT * value) / peak))}px`;
         column.append(el("span", "runtime-count", formatCount(value)), bar);
         column.tabIndex = 0;
-        tooltip.bind(column, () => runtimeTip(distribution, index));
+        tooltip.bind(column, () => runtimeTip(distribution, index), { pinnable: true });
       }
       plot.append(column);
     });
@@ -384,23 +396,32 @@ export function createJobsView(
     const gap = 1;
     const rows = grid.dandisets.length;
     const plotWidth = columns * pitch;
-    const plotHeight = rows * ROW;
+    const plotHeight = rows * rowHeight;
+    // Ticked rows, as a plot ticks its axis: by identifier, each named; in any other order, by rank.
+    const ticks = rankTicks(rows, rowHeight, DANDISET_LABEL_SPACING);
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
     plot.style.width = `${plotWidth}px`;
     plot.style.height = `${plotHeight}px`;
     plot.style.setProperty("--column", `${pitch}px`);
-    plot.style.setProperty("--row", `${ROW}px`);
+    plot.style.setProperty("--row", `${rowHeight}px`);
     plot.style.setProperty("--gap", `${gap}px`);
+    // The gridlines of the ticked rows, under the squares: they show through the empty ones.
+    for (const row of ticks) {
+      const line = el("span", "jobs-gridline");
+      line.style.top = `${row * rowHeight + Math.floor(rowHeight / 2)}px`;
+      line.setAttribute("aria-hidden", "true");
+      plot.append(line);
+    }
     for (const cell of grid.cells) {
       if (cell.time < first) continue;
       plot.append(
         squareOf(cell, timeLabel(grid, cell.time, clock.locale), {
           left: (cell.time - first) * pitch + gap,
-          top: cell.dandiset * ROW + gap,
+          top: cell.dandiset * rowHeight + gap,
           width: pitch - gap,
-          height: ROW - gap,
+          height: rowHeight - gap,
         }),
       );
     }
@@ -421,9 +442,9 @@ export function createJobsView(
     }
     const names = el("div", "jobs-dandisets");
     names.style.height = `${plotHeight}px`;
-    for (const row of axisTicks(rows, ROW, DANDISET_LABEL_SPACING)) {
-      const label = el("span", null, grid.dandisets[row]);
-      label.style.top = `${row * ROW + ROW / 2}px`;
+    for (const row of ticks) {
+      const label = el("span", null, order === "id" ? grid.dandisets[row] : String(row + 1));
+      label.style.top = `${row * rowHeight + Math.floor(rowHeight / 2) + 0.5}px`;
       names.append(label);
     }
     const matrix = el("div", "jobs-matrix", el("span", "jobs-corner"), times, names, plot);
@@ -524,6 +545,13 @@ export function createJobsView(
   });
   els.moreBtn.addEventListener("click", () => {
     timesShown += TIME_STEP;
+    draw();
+  });
+  els.zoom.min = String(THINNEST_ROW);
+  els.zoom.max = String(THICKEST_ROW);
+  els.zoom.value = String(rowHeight);
+  els.zoom.addEventListener("input", () => {
+    rowHeight = Math.max(THINNEST_ROW, Math.min(THICKEST_ROW, Number(els.zoom.value) || THINNEST_ROW));
     draw();
   });
   function pressOrder(): void {

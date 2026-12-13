@@ -113,6 +113,24 @@ export function axisTicks(count: number, pitch: number, spacing: number): number
   return ticks;
 }
 
+/** The steps a plot's ticks are counted in. */
+const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+
+/**
+ * The rows of a grid to tick, as a plot ticks its axis: the first, then every so many in a round step
+ * (the 10th, 20th, ... or the 50th, 100th, ...), far enough apart that their labels do not meet.
+ */
+export function rankTicks(count: number, pitch: number, spacing: number): number[] {
+  const size = Math.max(pitch, 1);
+  const step = NICE_STEPS.find((each) => each * size >= spacing) ?? NICE_STEPS[NICE_STEPS.length - 1];
+  const ticks = count > 0 ? [0] : [];
+  for (let rank = step; rank <= count; rank += step) {
+    // The first round step can fall too near the first row (the 2nd after the 1st) to name both.
+    if ((rank - 1 - ticks[ticks.length - 1]) * size >= spacing) ticks.push(rank - 1);
+  }
+  return ticks;
+}
+
 /** A column's label: its day or the Monday of its week (Dec 13), or its hour (06:00), with its day at midnight. */
 export function timeLabel(grid: JobGrid, time: number, locale?: string): string {
   const moment = new Date(grid.start + time * UNIT_MS[grid.unit]);

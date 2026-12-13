@@ -37,6 +37,7 @@ function elements(): JobsElements {
     empty: el("p"),
     moreBtn: el("button"),
     order: { id: el("button"), latest: el("button"), failures: el("button") },
+    zoom: Object.assign(el("input"), { type: "range" }),
   };
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
   return els;
@@ -477,6 +478,89 @@ describe("the Status tab", () => {
     els.range.all.click();
     expect(cells(els)).toHaveLength(30);
     view.hide();
+  });
+
+  it("zooms its rows in, thicker, ticking them as a plot does, by identifier or else by rank", async () => {
+    const els = elements();
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
+    view.show();
+    await flush();
+    const labels = (): string[] =>
+      [...els.grid.querySelectorAll(".jobs-dandisets span")].map((label) => label.textContent ?? "");
+    expect([els.zoom.min, els.zoom.max, els.zoom.value]).toEqual(["3", "16", "3"]);
+    expect(els.grid.querySelectorAll(".jobs-gridline")).toHaveLength(1);
+    els.zoom.value = "16";
+    els.zoom.dispatchEvent(new Event("input"));
+    const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
+    expect(plot?.style.height).toBe("96px");
+    expect(square(els, "999001", "Jan 2")?.style.height).toBe("15px");
+    expect(labels()).toEqual(["999001", "999004", "999006"]);
+    expect([...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline")].map((line) => line.style.top)).toEqual([
+      "8px",
+      "56px",
+      "88px",
+    ]);
+    // In any order but by identifier, the rows are ticked by rank.
+    els.order.latest.click();
+    expect(labels()).toEqual(["1", "4", "6"]);
+    els.zoom.value = "3";
+    els.zoom.dispatchEvent(new Event("input"));
+    expect(els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe("18px");
+    view.hide();
+  });
+
+  it("pins a column of run times' tooltip open on a click or Enter, so that it can be copied, until let go", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
+    view.show();
+    await flush();
+    const [first, second] = [...els.runtimes.querySelectorAll<HTMLElement>(".runtime-column[tabindex]")];
+    const titleOf = (): string | null | undefined => tip.querySelector(".tooltip-title")?.textContent;
+    first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(tip.hidden).toBe(false);
+    expect(tip.classList.contains("pinned")).toBe(true);
+    const pinned = titleOf();
+    // Hovering, leaving or focusing another column, or scrolling, leaves the pinned tooltip be.
+    first.dispatchEvent(new MouseEvent("pointerleave"));
+    second.dispatchEvent(new MouseEvent("pointerenter"));
+    second.dispatchEvent(new MouseEvent("pointermove"));
+    second.dispatchEvent(new Event("focus"));
+    second.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("scroll"));
+    expect(tip.hidden).toBe(false);
+    expect(titleOf()).toBe(pinned);
+    // A click inside it, to select its text, keeps it; one on another column pins that one instead.
+    tip.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(tip.hidden).toBe(false);
+    second.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(titleOf()).not.toBe(pinned);
+    // The same column clicked again, a click elsewhere, or Escape lets it go.
+    second.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(tip.hidden).toBe(true);
+    expect(tip.classList.contains("pinned")).toBe(false);
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(tip.classList.contains("pinned")).toBe(true);
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    expect(tip.classList.contains("pinned")).toBe(true);
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(tip.hidden).toBe(true);
+    first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(tip.hidden).toBe(true);
+    first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(tip.hidden).toBe(true);
+    // A pinned tooltip leaves the grid's squares be, and the tab's hiding lets it go.
+    first.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const square = cells(els)[0];
+    square.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    square.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
+    square.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(titleOf()).toBe(pinned);
+    view.hide();
+    expect(tip.hidden).toBe(true);
   });
 
   it("orders the Dandisets by identifier, by their latest job or by their failed jobs", async () => {

@@ -34,7 +34,8 @@ The tabs, as on DANDI Compute's page:
 
 - **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, with their totals and the distribution of their run times.
   The jobs are a grid of every Dandiset down by time across, as GitHub draws its calendar of contributions: a column an hour, a day or a week, the oldest on the left, each square running, queued, succeeded, failed or cancelled.
-  The Dandisets are in order of identifier, latest job or most failures, and the latest 30 columns are shown, with earlier ones a click away.
+  The Dandisets are in order of identifier, latest job or most failures, ticked as a plot by identifier or else by rank, and the rows can be zoomed in; the latest 30 columns are shown, with earlier ones a click away.
+  A column of the run times names its Dandisets on hover, and stays open on a click, to be copied.
   It reads the jobs again every 5 minutes while it is open; each square gives its jobs' times on hover and opens its run on GitHub.
 
 Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.

@@ -1092,11 +1092,38 @@ label,
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
+/* The Dandisets' axis, drawn as a plot draws one: a line beside the grid, a tick at each label, and
+   the ticked rows' gridlines across the grid, under its squares. */
+.jobs-dandisets {
+  border-right: 1px solid var(--color-text-secondary);
+}
 .jobs-dandisets span {
   position: absolute;
-  right: 6px;
+  right: 8px;
   transform: translateY(-50%);
   white-space: nowrap;
+}
+.jobs-dandisets span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -8px;
+  width: 4px;
+  height: 1px;
+  background: var(--color-text-secondary);
+}
+.jobs-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-text-secondary);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.zoom-control input {
+  width: 8rem;
+  accent-color: var(--color-accent);
 }
 .jobs-plot {
   position: relative;
@@ -1201,6 +1228,9 @@ label,
   min-width: 0;
   border-radius: 4px 4px 0 0;
   outline: none;
+}
+.runtime-column[tabindex] {
+  cursor: pointer;
 }
 .runtime-column[tabindex]:hover,
 .runtime-column:focus-visible {
@@ -1800,6 +1830,12 @@ details[open] > .issue-summary::before {
   font-size: 0.82em;
   line-height: 1.4;
   pointer-events: none;
+}
+/* A tooltip pinned open by a click takes the pointer, so that its text can be selected and copied. */
+.tooltip.pinned {
+  pointer-events: auto;
+  user-select: text;
+  border-color: var(--color-accent);
 }
 .tooltip-title {
   margin-bottom: 4px;
