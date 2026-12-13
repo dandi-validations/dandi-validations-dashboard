@@ -1,6 +1,6 @@
 {
   "name": "dandi-validations-dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "How the Dandisets of the DANDI Archive fare under dandi validate: the summary of every capsule tag, the most common issues, and every issue of every Dandiset.",
   "type": "module",
   "license": "MIT",
