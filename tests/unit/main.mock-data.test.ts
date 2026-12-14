@@ -18,6 +18,8 @@ function go(search: string): void {
 beforeAll(async () => {
   await bootMain({ url: "?test&mock_data", beforeImport: stubScrolling });
   await vi.waitFor(() => expect(el("dashboard").hidden).toBe(false));
+  // The Dandisets are read here from their table; main.dandisets-grid.test.ts drives the grid they open on.
+  el("layout-table-btn").click();
 });
 
 describe("the overview of a capsule tag", () => {

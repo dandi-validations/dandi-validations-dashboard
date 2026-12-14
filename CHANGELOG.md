@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+#### 🚀 Enhancement
+
+- Showed the Dandisets as a grid of tiles, with a gear to set their size, coloring and order, and a switch to the table ([#15](https://github.com/dandi-validations/dandi-validations-dashboard/pull/15))
+
 ## 0.3.0
 
 #### 🚀 Enhancement

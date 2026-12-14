@@ -31,6 +31,21 @@ forEachViewport(test, "Main page - issue grid", async ({ page }) => {
 
 forEachViewport(test, "Main page - Dandisets", async ({ page }) => {
   await page.goto("/?test&mock_data");
+  await expect(page.locator("#dandisets-grid .dandiset-tile")).toHaveCount(6);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - Dandisets grid settings", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await page.locator("#grid-settings-btn").click();
+  await page.locator("#tile-size").fill("48");
+  await expect(page.locator("#dandisets-grid .tile-label").first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - Dandisets table", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await page.locator("#layout-table-btn").click();
   await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
   await expectNoHorizontalOverflow(page);
 });

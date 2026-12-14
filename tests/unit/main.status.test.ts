@@ -44,7 +44,7 @@ describe("the Status tab", () => {
   it("reads the summary and the newest tag's records once another tab is opened", async () => {
     el("tab-dandisets").click();
     expect(new URLSearchParams(window.location.search).get("view")).toBe(null);
-    await vi.waitFor(() => expect(el("dandisets-table").querySelectorAll("tbody tr")).toHaveLength(6));
+    await vi.waitFor(() => expect(el("dandisets-grid").querySelectorAll(".dandiset-tile")).toHaveLength(6));
     expect(fetchMock.callsTo("summary.tsv")).toHaveLength(1);
     expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`)).toHaveLength(1);
     expect(el("status-view").hidden).toBe(true);

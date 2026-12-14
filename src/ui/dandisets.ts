@@ -1,6 +1,7 @@
-// Every Dandiset validated with the capsule tag: its capsule's status, its results by severity,
-// the share of its files with issues and the peak memory of its run. Sortable, searchable, and each row a
-// link to the Dandiset's own view.
+// Every Dandiset validated with the capsule tag, as a table: its capsule's status, its results by
+// severity, the share of its files with issues and the peak memory of its run. Sortable, searchable, and
+// each row a link to the Dandiset's own view. The grid of the same Dandisets (src/ui/dandisetGrid.ts)
+// shares its search and its order.
 import type { Capsule } from "../lib/capsules";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
@@ -75,7 +76,15 @@ export function matchesDandiset(row: DandisetRow, query: string): boolean {
   return terms.every((term) => text.includes(term));
 }
 
-const COLUMNS: { key: SortKey; label: string; cls?: string; first: boolean }[] = [
+export interface SortColumn {
+  key: SortKey;
+  label: string;
+  cls?: string;
+  /** Whether it sorts descending when first picked. */
+  first: boolean;
+}
+
+export const SORT_COLUMNS: readonly SortColumn[] = [
   { key: "dandiset", label: "Dandiset", first: false },
   { key: "status", label: "Status", first: false },
   { key: "assets", label: "Assets", cls: "num", first: true },
@@ -85,7 +94,20 @@ const COLUMNS: { key: SortKey; label: string; cls?: string; first: boolean }[] =
   { key: "memory", label: "Peak memory", cls: "num", first: true },
 ];
 
-function headerCell(column: (typeof COLUMNS)[number], sort: Sort, onSort: (sort: Sort) => void): HTMLTableCellElement {
+/** The Dandisets the search finds, in order. */
+export function shownRows(rows: readonly DandisetRow[], query: string, sort: Sort): DandisetRow[] {
+  return sortRows(
+    rows.filter((row) => matchesDandiset(row, query)),
+    sort,
+  );
+}
+
+/** What stands in for the Dandisets when none is shown, of `total` the tag has. */
+export function emptyMessage(total: number): string {
+  return total === 0 ? "No Dandiset has been validated with this capsule tag yet." : "No Dandiset matches.";
+}
+
+function headerCell(column: SortColumn, sort: Sort, onSort: (sort: Sort) => void): HTMLTableCellElement {
   const active = sort.key === column.key;
   const sortButton = el(
     "button",
@@ -144,26 +166,18 @@ function rowOf(row: DandisetRow, links: DandisetLinks, tooltip: Tooltip): HTMLTa
   );
 }
 
+/** The table of the Dandisets shown, already searched and ordered by `shownRows`; nothing when there are none. */
 export function renderDandisetsTable(
   table: HTMLTableElement,
-  empty: HTMLParagraphElement,
-  rows: readonly DandisetRow[],
-  query: string,
+  shown: readonly DandisetRow[],
   sort: Sort,
   onSort: (sort: Sort) => void,
   links: DandisetLinks,
   tooltip: Tooltip,
 ): void {
   clear(table);
-  const shown = sortRows(
-    rows.filter((row) => matchesDandiset(row, query)),
-    sort,
-  );
-  empty.hidden = shown.length > 0;
-  empty.textContent =
-    rows.length === 0 ? "No Dandiset has been validated with this capsule tag yet." : "No Dandiset matches.";
   if (shown.length === 0) return;
-  const head = el("tr", null, ...COLUMNS.map((column) => headerCell(column, sort, onSort)));
+  const head = el("tr", null, ...SORT_COLUMNS.map((column) => headerCell(column, sort, onSort)));
   table.append(el("thead", null, head), el("tbody", null, ...shown.map((row) => rowOf(row, links, tooltip))));
   labelColumns(table);
 }
