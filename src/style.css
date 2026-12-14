@@ -15,7 +15,12 @@
 /* Tokens. The two dark blocks must stay identical; update both together.                     */
 /* The data colors are validated sets: the severities a categorical set per theme (adjacent    */
 /* pairs clear the colorblind and normal-vision gates on the surface), the shades of the grid  */
-/* an ordinal ramp of the accent's hue. A label always rides beside a color.                  */
+/* an ordinal ramp of the accent's hue. The statuses, a capsule's and a job's alike, are one   */
+/* set apart from the severities: green for what completed, a warm taupe for what stalled or   */
+/* was cancelled, grey for what waits and violet for a job that runs, every pair of them and   */
+/* each against every severity clearing those same gates in both themes; and for what failed,  */
+/* an error's red struck through with dark bars, the pattern, not the color, setting it apart. */
+/* A label always rides beside a color.                                                         */
 /* ------------------------------------------------------------------------------------------ */
 
 :root {
@@ -55,14 +60,16 @@
   --color-on-header-title: #a0a0b0;
 
   --track: #e3e8ee;
-  --sev-critical: #6a4ce2;
   --sev-error: #d6393a;
   --sev-warning: #f2a600;
   --sev-hint: #257de0;
   --status-good: #0aac23;
-  --status-critical: #dc3c3d;
-  --status-warning: #fbb315;
   --status-neutral: #9aa3b8;
+  --status-running: #9c2fd6;
+  /* A failed capsule or job is an error's red under dark bars, as hazard tape is: the bars tell it apart. */
+  --status-failed: var(--sev-error);
+  --status-failed-bars: #3a0008;
+  --status-stalled: #87784f;
   --heat-0: #78bfca;
   --heat-1: #53a8b6;
   --heat-2: #378895;
@@ -72,8 +79,6 @@
   /* A label set inside a filled mark: white, or near-black on the light warning fill. */
   --on-mark: #ffffff;
   --on-mark-light: #0b0b0b;
-  /* Critical's fill is dark in the light theme and light in the dark one. */
-  --on-sev-critical: var(--on-mark);
 
   /* The tokens the shared What's New modal reads, in this page's palette. */
   --card: var(--color-surface);
@@ -106,11 +111,10 @@
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --con-logo-filter: brightness(0) invert(1);
     --track: #2a3352;
-    --sev-critical: #9887ef;
-    --on-sev-critical: var(--on-mark-light);
     --sev-warning: #c49500;
     --sev-hint: #338ced;
     --status-neutral: #5b6478;
+    --status-stalled: #e5d5a9;
     --heat-0: #1f5a64;
     --heat-1: #2f7f8c;
     --heat-2: #53a8b6;
@@ -137,11 +141,10 @@
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --con-logo-filter: brightness(0) invert(1);
   --track: #2a3352;
-  --sev-critical: #9887ef;
-  --on-sev-critical: var(--on-mark-light);
   --sev-warning: #c49500;
   --sev-hint: #338ced;
   --status-neutral: #5b6478;
+  --status-stalled: #e5d5a9;
   --heat-0: #1f5a64;
   --heat-1: #2f7f8c;
   --heat-2: #53a8b6;
@@ -150,9 +153,6 @@
   --heat-none: #1f2a48;
 }
 
-.sev-critical {
-  --mark: var(--sev-critical);
-}
 .sev-error {
   --mark: var(--sev-error);
 }
@@ -165,21 +165,28 @@
 .status-successful {
   --mark: var(--status-good);
 }
+/* A capsule that stalled is no severity's color, and one that failed is an error's red struck through with
+   dark bars, which every mark that can be failed lays over its color (see --mark-pattern below). Those marks
+   set background-color and background-image apart, never the background shorthand from a var() beside a
+   longhand: the CSSOM writes such a shorthand's longhands out empty, and Chromatic's archive, which keeps
+   the CSSOM's text, then draws them without their color. */
 .status-failed {
-  --mark: var(--status-critical);
+  --mark: var(--status-failed);
+  --mark-pattern: repeating-linear-gradient(135deg, transparent 0 3px, var(--status-failed-bars) 3px 5px);
 }
 .status-stalled {
-  --mark: var(--status-warning);
+  --mark: var(--status-stalled);
 }
 .status-pending,
 .status-unknown {
   --mark: var(--status-neutral);
 }
-/* A job's state: what has ended in the capsule statuses' colors, what runs in the accent. Succeeded
-   and failed are hard to tell apart by color alone, so each ended state is a row of its own in the
-   distribution of run times, and the grid of jobs can be narrowed to any one state. */
+/* A job's state in the capsule statuses' colors: a succeeded job as a successful capsule, a failed one as
+   a failed capsule, a cancelled one as a stalled capsule and a queued one as a pending capsule, and one
+   that runs in a color of its own. Each ended state is a row of its own in the distribution of run
+   times too, and the grid of jobs can be narrowed to any one state. */
 .job-running {
-  --mark: var(--color-accent);
+  --mark: var(--status-running);
 }
 .job-queued {
   --mark: var(--status-neutral);
@@ -188,10 +195,11 @@
   --mark: var(--status-good);
 }
 .job-failed {
-  --mark: var(--status-critical);
+  --mark: var(--status-failed);
+  --mark-pattern: repeating-linear-gradient(135deg, transparent 0 3px, var(--status-failed-bars) 3px 5px);
 }
 .job-cancelled {
-  --mark: var(--status-warning);
+  --mark: var(--status-stalled);
 }
 .heat-0 {
   --mark: var(--heat-0);
@@ -209,6 +217,14 @@
   --mark: var(--heat-4);
 }
 .heat-none {
+  --mark: var(--heat-none);
+}
+/* A tile of the Dandisets' grid with nothing to flag is green, as a successful capsule is; one with no
+   results to color it by is the faintest shade, ringed and hatched (see .dandiset-tile). */
+.tile-clear {
+  --mark: var(--status-good);
+}
+.tile-missing {
   --mark: var(--heat-none);
 }
 
@@ -942,7 +958,8 @@ label,
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--mark, var(--color-text-secondary));
+  background-color: var(--mark, var(--color-text-secondary));
+  background-image: var(--mark-pattern, none);
 }
 
 .legend {
@@ -978,7 +995,8 @@ label,
 .segment {
   flex: 1 1 0;
   min-width: 3px;
-  background: var(--mark);
+  background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .segment:hover {
   filter: brightness(1.12);
@@ -1049,9 +1067,6 @@ label,
 .tallbar-block.sev-warning,
 .tallbar-block.sev-hint {
   color: var(--on-mark-light);
-}
-.tallbar-block.sev-critical {
-  color: var(--on-sev-critical);
 }
 .tallbar + .legend {
   margin: 8px 0 0;
@@ -1243,6 +1258,7 @@ label,
   position: absolute;
   border-radius: 2px;
   background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .job-cell:hover,
 .job-cell:focus-visible {
@@ -1349,7 +1365,8 @@ label,
   width: 100%;
   max-width: 24px;
   border-radius: 4px 4px 0 0;
-  background: var(--mark);
+  background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .runtime-count {
   margin-bottom: 2px;
@@ -1562,6 +1579,185 @@ th[aria-sort="descending"] .sort-btn {
 .dandiset-link {
   font-family: var(--font-mono);
   font-weight: 600;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* The Dandisets as a grid, and the switch and the gear over them */
+/* ------------------------------------------------------------------------------------------ */
+
+/* The gear's settings drop down from under the bar, at its right, over the page. */
+.dandisets-controls {
+  position: relative;
+}
+.layout-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.layout-toggle svg,
+.settings-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.settings-btn svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.3s;
+}
+.settings-btn[aria-expanded="true"] {
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+.settings-btn[aria-expanded="true"] svg {
+  transform: rotate(60deg);
+}
+.settings-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: max-content;
+  max-width: min(26rem, calc(100vw - 20px));
+  padding: 14px 16px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px var(--color-shadow);
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.setting-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* The slider as a meter draws its track, with a handle in the accent. */
+.setting input[type="range"] {
+  appearance: none;
+  width: 12rem;
+  max-width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.setting input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.setting input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.setting input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 1px 3px var(--color-shadow);
+}
+.setting input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 1px 3px var(--color-shadow);
+}
+.setting output {
+  color: var(--color-text);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-count {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A square tile a Dandiset, as many to a row as fit, the rows centered as a block; the gaps between the
+   tiles grow with them. A tile large enough names its Dandiset on a chip of the surface, which reads on
+   any of the colors. */
+.dandiset-grid {
+  --tile: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--tile));
+  grid-auto-rows: var(--tile);
+  justify-content: center;
+  gap: clamp(2px, calc(var(--tile) / 8), 6px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dandiset-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(2px, calc(var(--tile) / 6), 6px);
+  background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
+}
+.dandiset-tile:hover,
+.dandiset-tile:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+  text-decoration: none;
+}
+.swatch.tile-missing,
+.dandiset-tile.tile-missing {
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.swatch.tile-missing,
+.dandiset-tile.tile-missing {
+  background-image: repeating-linear-gradient(135deg, var(--status-neutral) 0 1.5px, transparent 1.5px 4px);
+}
+.tile-label {
+  display: none;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.dandiset-grid.labelled .tile-label {
+  display: block;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -2211,6 +2407,10 @@ details[open] > .issue-summary::before {
   .search-field {
     width: 100%;
   }
+  /* The switch and the gear share a row, over the search. */
+  .dandisets-controls .search-input {
+    order: 1;
+  }
   /* As wide as the search box, which spans the bar, and no wider. */
   .search-suggestions {
     width: 100%;
@@ -2263,5 +2463,8 @@ details[open] > .issue-summary::before {
   }
   .refresh-btn:disabled svg {
     animation: none;
+  }
+  .settings-btn svg {
+    transition: none;
   }
 }

@@ -33,7 +33,7 @@ describe("readResults", () => {
 
   it("keeps every result but INFO as an issue, counting every severity", () => {
     expect(results.issues.length).toBe(38);
-    expect(results.counts).toEqual({ critical: 0, error: 26, warning: 12, hint: 0, info: 2 });
+    expect(results.counts).toEqual({ error: 26, warning: 12, hint: 0, info: 2 });
     expect(results.skipped).toBe(0);
   });
 

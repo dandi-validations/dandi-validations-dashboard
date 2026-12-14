@@ -246,6 +246,62 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
   });
 
+  test("shows the Dandisets as a grid, set up from the gear, or as their table, and keeps the choice", async ({
+    page,
+  }) => {
+    await page.goto("/?test&mock_data");
+    // Six Dandisets open on the table, until the switch picks the grid.
+    await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
+    await expect(page.locator("#layout-table-btn")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#layout-grid-btn").click();
+    const tiles = page.locator("#dandisets-grid .dandiset-tile");
+    await expect(tiles).toHaveCount(6);
+    await expect(page.locator("#dandisets-table")).toBeHidden();
+    await expect(page.locator("#grid-legend .legend-item")).toHaveText(["Error4", "Warning1", "No results1"]);
+    await expect(tiles.first()).toHaveCSS("width", "20px");
+    await expect(tiles.first().locator(".tile-label")).toBeHidden();
+
+    // The gear's settings drop down over the page, and fold away on a click elsewhere.
+    await page.locator("#grid-settings-btn").click();
+    await expect(page.locator("#grid-settings-panel")).toBeVisible();
+    await page.locator("#tile-size").fill("48");
+    await expect(page.locator("#tile-size-value")).toHaveText("48 px");
+    await expect(tiles.first()).toHaveCSS("width", "48px");
+    await expect(tiles.first().locator(".tile-label")).toHaveText("999001");
+    await page.locator("#coloring-status-btn").click();
+    await expect(page.locator("#grid-legend .legend-item")).toHaveText(["Failed1", "Successful5"]);
+    await page.locator("#grid-order").selectOption("issues");
+    await expect(tiles.last()).toHaveText("999005");
+    await page.locator("#dandisets-title").click();
+    await expect(page.locator("#grid-settings-panel")).toBeHidden();
+
+    // Each tile names its Dandiset on hover, and opens it.
+    await tiles.first().hover();
+    await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001");
+    await tiles.nth(4).click();
+    await expect(page).toHaveURL(/dandiset=999004/);
+    await page.goBack();
+    await expect(tiles).toHaveCount(6);
+
+    await page.locator("#layout-table-btn").click();
+    await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
+    await expect(page.locator("#dandisets-grid")).toBeHidden();
+    // The gear stays with the table, for the order they share.
+    await page.locator("#grid-settings-btn").click();
+    await expect(page.locator("#grid-order")).toBeVisible();
+    await expect(page.locator("#tile-size")).toBeHidden();
+    await page.locator("#grid-order").selectOption("memory");
+    await expect(page.locator('#dandisets-table th[aria-sort="descending"]')).toHaveText(/Peak memory/);
+    await page.keyboard.press("Escape");
+
+    // The next visit opens as this one left the tab.
+    await page.reload();
+    await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
+    await page.locator("#layout-grid-btn").click();
+    await expect(tiles.first()).toHaveCSS("width", "48px");
+    await expect(page.locator("#coloring-status-btn")).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("shows the records' counts for a Dandiset whose results are not public", async ({ page }) => {
     await page.goto("/?test&mock_data&dandiset=999006");
     await expect(page.locator("#results-status")).toContainText("not public on GitHub");

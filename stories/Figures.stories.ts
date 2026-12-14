@@ -7,7 +7,9 @@ import { MOCK_CLOCK, MOCK_TAG, mockFiles } from "../src/lib/mockData";
 import { recordsFileUrl, SUMMARY_URL } from "../src/lib/sources";
 import { readSummary } from "../src/lib/summary";
 import { renderCommonIssues } from "../src/ui/commonIssues";
-import { dandisetRows, renderDandisetsTable } from "../src/ui/dandisets";
+import { COLORINGS, COLORING_LABELS, LABELLED_TILE } from "../src/lib/dandisetGrid";
+import { createDandisetGrid } from "../src/ui/dandisetGrid";
+import { dandisetRows, renderDandisetsTable, shownRows } from "../src/ui/dandisets";
 import { el } from "../src/ui/dom";
 import { renderLegend, tallBar } from "../src/ui/marks";
 import { renderMatrix, renderMatrixLegend } from "../src/ui/matrix";
@@ -70,20 +72,25 @@ const FIGURES: Record<string, () => HTMLElement> = {
       severityLegend(capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []))),
     );
     const table = el("table", "data-table dandisets-table");
-    renderDandisetsTable(
-      table,
-      el("p"),
-      dandisetRows(capsules, state),
-      "",
-      { key: "issues", descending: true },
-      () => {},
-      links,
-      tooltip,
-    );
+    const sort = { key: "issues", descending: true } as const;
+    renderDandisetsTable(table, shownRows(dandisetRows(capsules, state), "", sort), sort, () => {}, links, tooltip);
     return card("Dandisets", legend, el("div", "table-scroll", table));
   },
+  // Every coloring of the grid, at the size that labels each tile with its Dandiset.
+  dandisetGrid: () =>
+    card(
+      "Dandisets as a grid",
+      ...COLORINGS.flatMap((coloring) => {
+        const legend = el("div", "legend");
+        const list = el("ul", "dandiset-grid");
+        const grid = createDandisetGrid(list, legend, links, tooltip);
+        grid.render(shownRows(dandisetRows(capsules, state), "", { key: "dandiset", descending: false }), coloring);
+        grid.resize(LABELLED_TILE);
+        return [el("h3", "figure-label", COLORING_LABELS[coloring]), legend, list];
+      }),
+    ),
   severity: () => {
-    const counts = capsules[0].severities ?? { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+    const counts = capsules[0].severities ?? { error: 0, warning: 0, hint: 0, info: 0 };
     const legend = el("div", "legend");
     renderLegend(legend, severityLegend([counts]));
     return card("Issue results by severity", tallBar(severityParts(counts), null, "Issue results"), legend);
@@ -106,5 +113,7 @@ export const MatrixLight = story("Issues across Dandisets (light)", "light", "ma
 export const MatrixDark = story("Issues across Dandisets (dark)", "dark", "matrix");
 export const DandisetsLight = story("Dandisets (light)", "light", "dandisets");
 export const DandisetsDark = story("Dandisets (dark)", "dark", "dandisets");
+export const DandisetGridLight = story("Dandisets as a grid (light)", "light", "dandisetGrid");
+export const DandisetGridDark = story("Dandisets as a grid (dark)", "dark", "dandisetGrid");
 export const SeverityLight = story("Issue results by severity (light)", "light", "severity");
 export const SeverityDark = story("Issue results by severity (dark)", "dark", "severity");

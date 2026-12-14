@@ -23,10 +23,12 @@ Built & maintained by the [Center for Open Neuroscience](https://centerforopenne
 
 ## What it shows
 
-Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv) sits at the top of the page, with each tag's capsules by status, the share without errors, results by severity, and the share of assets with issues; picking a row picks the tag that every tab below is about.
+Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv) sits at the top of the page, with each tag's capsules by status, the share with errors, results by severity, and the share of assets with issues; picking a row picks the tag that every tab below is about.
 The tabs, as on DANDI Compute's page:
 
-- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, assets with issues and memory.
+- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, as a grid of a tile each or as a table, sortable by results, assets with issues and memory.
+  A tag of fewer than 50 Dandisets opens on the table and a larger one on the grid, until the switch picks one; the grid holds the hundreds a tag has on a screen or two, each tile colored by its worst severity, its share of assets with issues or its capsule's status, named on hover and opening the Dandiset.
+  The gear beside the search sets the order, in either layout, and with the grid the tiles' size (labelling each with its Dandiset once there is room) and their coloring; the browser keeps the layout and the grid's settings for the next visit.
 - **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's assets with the issue.
 - **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, searchable with qualifiers such as `validator:pynwb dandisets:>10` (suggested as you type, set by clicking an issue's severity, validator and standard tags, and kept in the URL as `q`), and opening onto the Dandisets that have it.
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.

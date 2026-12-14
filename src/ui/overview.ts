@@ -86,7 +86,7 @@ export function renderTagsTable(
     th("Capsule tag"),
     th("Dandisets", "num"),
     th("Status"),
-    th("Without errors"),
+    th("With errors"),
     th("Error", "num"),
     th("Warning", "num"),
     th("Hint", "num"),
@@ -110,7 +110,7 @@ export function renderTagsTable(
         segmentedBar(statusParts(row.status), tooltip, `Capsules of ${row.tag}`),
         el("span", "cell-sub", describeStatusCounts(row.status)),
       ),
-      shareCell(row.withoutErrors, row.status.successful, "successful capsules without errors"),
+      shareCell(row.status.successful - row.withoutErrors, row.status.successful, "successful capsules with errors"),
       count(row.severities.error),
       count(row.severities.warning),
       count(row.severities.hint),
@@ -159,7 +159,10 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
   if (row) {
     tiles.push(
       statTile("Dandisets scanned", formatCount(row.dandisets)),
-      statTile("Dandisets without errors", formatPercent(row.withoutErrors, row.status.successful)),
+      statTile(
+        "Dandisets with errors",
+        formatPercent(row.status.successful - row.withoutErrors, row.status.successful),
+      ),
       statTile("Assets with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
       statTile("Total errors", formatCompact(errorCount(row.severities))),
       statTile("Total warnings", formatCompact(row.severities.warning)),

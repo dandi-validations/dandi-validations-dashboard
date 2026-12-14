@@ -2,7 +2,7 @@
 import { tagOfCapsule } from "./capsuleTag";
 import { readSha256 } from "./digest";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
-import type { SeverityCounts } from "./severity";
+import { foldCritical, type SeverityCounts } from "./severity";
 import { readStatus, type CapsuleStatus } from "./status";
 
 export interface Capsule {
@@ -30,10 +30,13 @@ export interface Capsule {
 const COLUMNS = ["dandiset_id", "capsule", "status", "created_at"];
 
 function severities(row: Readonly<Record<string, string>>): SeverityCounts | null {
-  const values = [row.critical, row.error, row.warning, row.hint, row.info].map(numberCell);
+  const values = [
+    foldCritical(numberCell(row.critical), numberCell(row.error)),
+    ...[row.warning, row.hint, row.info].map(numberCell),
+  ];
   if (values.every((value) => value === null)) return null;
-  const [critical, error, warning, hint, info] = values.map((value) => value ?? 0);
-  return { critical, error, warning, hint, info };
+  const [error, warning, hint, info] = values.map((value) => value ?? 0);
+  return { error, warning, hint, info };
 }
 
 export function readCapsules(text: string): Capsule[] {
@@ -62,9 +65,7 @@ export function readCapsules(text: string): Capsule[] {
     .sort((a, b) => a.dandisetId.localeCompare(b.dandisetId));
 }
 
-/** Whether a successful capsule found no result of severity CRITICAL or ERROR. */
+/** Whether a successful capsule found no result of severity ERROR. */
 export function isWithoutErrors(capsule: Capsule): boolean {
-  return capsule.status === "successful" && capsule.severities !== null
-    ? capsule.severities.critical + capsule.severities.error === 0
-    : false;
+  return capsule.status === "successful" && capsule.severities !== null ? capsule.severities.error === 0 : false;
 }

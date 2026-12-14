@@ -137,7 +137,7 @@ describe("the tag bar and tiles", () => {
       "Capsule tag",
       "Dandisets",
       "Status",
-      "Without errors",
+      "With errors",
       "Error",
       "Warning",
       "Hint",
@@ -244,7 +244,7 @@ describe("sorting the Dandisets", () => {
 
 describe("legends", () => {
   it("name only the severities and statuses that occur", () => {
-    const none = { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+    const none = { error: 0, warning: 0, hint: 0, info: 0 };
     expect(
       severityLegend([
         { ...none, error: 3, info: 9 },

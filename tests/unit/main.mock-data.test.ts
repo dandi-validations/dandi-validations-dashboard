@@ -92,7 +92,7 @@ describe("the overview of a capsule tag", () => {
     );
     expect(tiles).toMatchObject({
       "Dandisets scanned": "6",
-      "Dandisets without errors": "20.0%",
+      "Dandisets with errors": "80.0%",
       "Distinct issues": "7",
     });
     expect(Object.keys(tiles)).toContain("Total errors");
@@ -129,7 +129,7 @@ describe("the overview of a capsule tag", () => {
   });
 
   it("names in the Dandisets' legend only the severities their results have", () => {
-    expect(texts(el("severity-legend"), ".legend-item")).toEqual(["Critical", "Error", "Warning", "Hint"]);
+    expect(texts(el("severity-legend"), ".legend-item")).toEqual(["Error", "Warning", "Hint"]);
   });
 
   it("lists the common issues, most widespread first, with their share of the Dandisets", () => {
@@ -146,7 +146,7 @@ describe("the overview of a capsule tag", () => {
       ["NWBI.check_electrodes_location_allen_ccf", "pynwb.VectorIndex/description: argument missing"],
     ],
     ["issue-sort-files-btn", ["NWBI.check_subject_age", "pynwb.VectorIndex/description: argument missing"]],
-    ["issue-sort-severity-btn", ["NWBI.check_read_nwb", "NWBI.check_subject_age"]],
+    ["issue-sort-severity-btn", ["NWBI.check_subject_age", "pynwb.VectorIndex/description: argument missing"]],
     ["issue-sort-dandisets-btn", ["NWBI.check_subject_age", "NWBI.check_units_resolution_is_set"]],
   ])("sorts the common issues from %s, leaving the grid's rows as they were", (button, first) => {
     const grid = texts(el("matrix"), ".row-name");
@@ -185,10 +185,10 @@ describe("the overview of a capsule tag", () => {
   });
 
   it("filters the issues by severity, search and validator, and counts what is shown", () => {
-    clickText(el("issue-severity-filter"), "button", "Error2");
-    expect(el("issues-count").textContent).toBe("5 of 7 issues");
-    expect(el("issue-severity-filter").querySelector("[aria-pressed='false']")?.textContent).toBe("Error2");
-    clickText(el("issue-severity-filter"), "button", "Error2");
+    clickText(el("issue-severity-filter"), "button", "Error3");
+    expect(el("issues-count").textContent).toBe("4 of 7 issues");
+    expect(el("issue-severity-filter").querySelector("[aria-pressed='false']")?.textContent).toBe("Error3");
+    clickText(el("issue-severity-filter"), "button", "Error3");
 
     const search = el<HTMLInputElement>("issue-search");
     search.value = "ALLEN";
@@ -237,7 +237,7 @@ describe("the overview of a capsule tag", () => {
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_subject_age"]);
     expect(note.hidden).toBe(false);
     expect(texts(note, "code")).toEqual(["severity:info", "dandiset:x"]);
-    expect(note.textContent).toContain("as a severity is critical, error, warning or hint.");
+    expect(note.textContent).toContain("as a severity is error, warning or hint.");
     type("");
     expect(note.hidden).toBe(true);
     expect(el("issues-count").textContent).toBe("7 issues");

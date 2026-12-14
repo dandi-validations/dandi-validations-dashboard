@@ -69,7 +69,7 @@ export interface QueryTerm {
   value: string;
 }
 
-const SEVERITY_REASON = "a severity is critical, error, warning or hint";
+const SEVERITY_REASON = "a severity is error, warning or hint";
 const COUNT_REASON = "a count is a number, a comparison such as >10, or a range such as 5..20";
 const DANDISET_REASON = "a Dandiset is its ID, such as 000020 (dandisets: counts them)";
 

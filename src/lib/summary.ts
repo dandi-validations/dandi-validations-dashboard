@@ -7,13 +7,13 @@ export interface TagSummary {
   tag: string;
   dandisets: number;
   status: StatusCounts;
-  /** Successful capsules with no result of severity CRITICAL or ERROR. */
+  /** Successful capsules with no result of severity ERROR. */
   withoutErrors: number;
   severities: SeverityCounts;
   assets: number;
   filesStreamed: number;
   filesMissingContent: number;
-  /** Files with at least one result of severity CRITICAL, ERROR or WARNING. */
+  /** Files with at least one result of severity ERROR or WARNING. */
   filesWithIssues: number;
   wallClockSeconds: number;
   peakRssBytes: number;
@@ -41,8 +41,7 @@ export function readSummary(text: string): TagSummary[] {
       },
       withoutErrors: count(row.without_errors),
       severities: {
-        critical: count(row.critical),
-        error: count(row.error),
+        error: count(row.critical) + count(row.error),
         warning: count(row.warning),
         hint: count(row.hint),
         info: count(row.info),

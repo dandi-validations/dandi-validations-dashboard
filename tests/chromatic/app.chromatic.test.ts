@@ -55,6 +55,22 @@ forEachViewport(test, "Main page - Dandisets", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+forEachViewport(test, "Main page - Dandisets grid", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await page.locator("#layout-grid-btn").click();
+  await expect(page.locator("#dandisets-grid .dandiset-tile")).toHaveCount(6);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - Dandisets grid settings", async ({ page }) => {
+  await page.goto("/?test&mock_data");
+  await page.locator("#layout-grid-btn").click();
+  await page.locator("#grid-settings-btn").click();
+  await page.locator("#tile-size").fill("48");
+  await expect(page.locator("#dandisets-grid .tile-label").first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
 forEachViewport(test, "Main page - all capsule tags", async ({ page }) => {
   await page.goto("/?test&mock_data");
   await page.locator("#tags-toggle").click();

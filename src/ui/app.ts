@@ -17,7 +17,8 @@ import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
 import { renderCommonIssues, renderQueryNotes, type DandisetLinks, type IssueTags } from "./commonIssues";
 import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
-import { dandisetRows, renderDandisetsTable, type Sort } from "./dandisets";
+import { dandisetRows } from "./dandisets";
+import { createDandisetsView } from "./dandisetsView";
 import type { AppElements } from "./elements";
 import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
@@ -63,11 +64,9 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let issueDandisets: Map<string, ReadonlySet<string>> | null = null;
   let shownTag: string | null = null;
   let issuesShown = ISSUES_SHOWN;
-  let sort: Sort = { key: "dandiset", descending: false };
   let matrixOrder: MatrixOrder = "id";
   let issueOrder: IssueOrder = "dandisets";
   let issuesAscending = false;
-  let dandisetQuery = "";
   /** Whether every tag of the summary is shown, or only the versions of the one picked. */
   let tagsExpanded = false;
   /** The tag the issue filters were last set up for: a refresh of the same tag keeps them. */
@@ -121,6 +120,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     href: (dandiset, issue) => href(dandisetRoute(dandiset, issue)),
     open: (dandiset, issue) => navigate(dandisetRoute(dandiset, issue)),
   };
+  const dandisetsView = createDandisetsView(els.dandisets, dandisetLinks, tooltip, win);
 
   const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock);
 
@@ -200,10 +200,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     issuesShown = Infinity;
     renderIssues();
   });
-  els.dandisetSearch.addEventListener("input", () => {
-    dandisetQuery = els.dandisetSearch.value;
-    renderDandisets();
-  });
   renderMatrixLegend(els.matrixLegend);
   for (const [order, button] of Object.entries(els.matrixSort) as [MatrixOrder, HTMLButtonElement][]) {
     button.addEventListener("click", () => {
@@ -266,23 +262,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderMatrix(els.matrix, els.matrixEmpty, els.matrixCount, matrix, issues.length, dandisetLinks, tooltip);
   }
 
-  function renderDandisets(): void {
-    if (!records) return;
-    renderDandisetsTable(
-      els.dandisetsTable,
-      els.dandisetsEmpty,
-      dandisetRows(records.capsules, records.state),
-      dandisetQuery,
-      sort,
-      (next) => {
-        sort = next;
-        renderDandisets();
-      },
-      dandisetLinks,
-      tooltip,
-    );
-  }
-
   function renderTagsBar(): void {
     els.tagsCard.classList.toggle("collapsed", !tagsExpanded);
     els.tagsToggle.setAttribute("aria-expanded", String(tagsExpanded));
@@ -323,7 +302,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderStatusLegend(els.statusLegend, summary);
     renderKpis(els.kpis, row, loaded);
     const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
-    renderLegend(els.severityLegend, severityLegend(severities));
+    renderLegend(els.dandisets.severityLegend, severityLegend(severities));
     const issues = loaded.commonIssues ?? [];
     const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<
       IssueSeverity,
@@ -333,7 +312,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     issueControls.setCounts(counts);
     issueControls.setValidators(validatorsOf(issues));
     renderIssues();
-    renderDandisets();
+    dandisetsView.render(dandisetRows(loaded.capsules, loaded.state));
     els.dashboardNote.hidden = row !== null;
     els.dashboardNote.textContent = row === null ? `Capsule tag ${tag} is not in the summary of the records.` : "";
   }

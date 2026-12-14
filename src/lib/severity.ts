@@ -1,15 +1,16 @@
 // The severities `dandi validate` reports, most severe first. INFO records what a validation did
-// (such as streaming a file) rather than a problem, so it is not an issue.
+// (such as streaming a file) rather than a problem, so it is not an issue. It also defines CRITICAL
+// but never reports it (the NWB Inspector's own CRITICAL arrives as ERROR), so the records' critical
+// columns are always zero: a CRITICAL that did arrive is read as the ERROR it would mean.
 
-export const SEVERITIES = ["CRITICAL", "ERROR", "WARNING", "HINT", "INFO"] as const;
+export const SEVERITIES = ["ERROR", "WARNING", "HINT", "INFO"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
-export const ISSUE_SEVERITIES = ["CRITICAL", "ERROR", "WARNING", "HINT"] as const;
+export const ISSUE_SEVERITIES = ["ERROR", "WARNING", "HINT"] as const;
 export type IssueSeverity = (typeof ISSUE_SEVERITIES)[number];
 
 /** Counts of results by severity, keyed by the lower-case names the records' columns use. */
 export interface SeverityCounts {
-  critical: number;
   error: number;
   warning: number;
   hint: number;
@@ -19,6 +20,7 @@ export interface SeverityCounts {
 export function readSeverity(value: unknown): Severity | null {
   if (typeof value !== "string") return null;
   const upper = value.toUpperCase();
+  if (upper === "CRITICAL") return "ERROR";
   return (SEVERITIES as readonly string[]).includes(upper) ? (upper as Severity) : null;
 }
 
@@ -42,15 +44,20 @@ export function severityRank(severity: Severity): number {
 }
 
 export function emptySeverityCounts(): SeverityCounts {
-  return { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+  return { error: 0, warning: 0, hint: 0, info: 0 };
 }
 
-/** Results of severity CRITICAL or ERROR: what keeps a capsule from counting as without errors. */
+/** Results of severity ERROR: what keeps a capsule from counting as without errors. */
 export function errorCount(counts: SeverityCounts): number {
-  return counts.critical + counts.error;
+  return counts.error;
 }
 
 /** Results that are issues, that is, of every severity but INFO. */
 export function issueCount(counts: SeverityCounts): number {
-  return counts.critical + counts.error + counts.warning + counts.hint;
+  return counts.error + counts.warning + counts.hint;
+}
+
+/** A row's counts by severity from the records' columns, a CRITICAL count (always zero) read as errors. */
+export function foldCritical(critical: number | null, error: number | null): number | null {
+  return critical === null && error === null ? null : (critical ?? 0) + (error ?? 0);
 }
