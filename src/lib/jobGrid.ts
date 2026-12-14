@@ -105,22 +105,60 @@ export function buildJobGrid(
   return { unit, start, times, dandisets, cells };
 }
 
-/** The steps a plot's ticks are counted in. */
-const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+/**
+ * How a grid's cells are laid out: a block for each column of time, every Dandiset a square cell in
+ * every block, at the same place in each, as many side by side as the block has room for and then on
+ * in another band under them.
+ */
+export interface GridLayout {
+  /** How many Dandisets each band of a block holds, side by side, and how many bands there are. */
+  across: number;
+  bands: number;
+  /** A cell's width and height, a block's width, and how far each block begins from the one before. */
+  cellWidth: number;
+  cellHeight: number;
+  blockWidth: number;
+  pitch: number;
+}
+
+/** The narrowest a cell is drawn, its gap included, when blocks are too many for the width. */
+const NARROWEST_CELL = 3;
 
 /**
- * The rows of a grid to tick, as a plot ticks its axis: the first, then every so many in a round step
- * (the 10th, 20th, ... or the 50th, 100th, ...), far enough apart that their labels do not meet.
+ * The layout of `count` Dandisets in `columns` blocks across `width` pixels, `gutter` apart, in cells
+ * `cell` pixels square: narrower only when a block has no room for one. Where the width is not known,
+ * each band holds one Dandiset.
  */
-export function rankTicks(count: number, pitch: number, spacing: number): number[] {
-  const size = Math.max(pitch, 1);
-  const step = NICE_STEPS.find((each) => each * size >= spacing) ?? NICE_STEPS[NICE_STEPS.length - 1];
-  const ticks = count > 0 ? [0] : [];
-  for (let rank = step; rank <= count; rank += step) {
-    // The first round step can fall too near the first row (the 2nd after the 1st) to name both.
-    if ((rank - 1 - ticks[ticks.length - 1]) * size >= spacing) ticks.push(rank - 1);
-  }
-  return ticks;
+export function layoutGrid({
+  count,
+  columns,
+  width,
+  cell,
+  gutter,
+}: {
+  count: number;
+  columns: number;
+  width: number;
+  cell: number;
+  gutter: number;
+}): GridLayout {
+  const room = width > 0 ? Math.max(NARROWEST_CELL, Math.floor(width / Math.max(columns, 1)) - gutter) : cell;
+  const cellWidth = Math.min(cell, room);
+  const across = Math.max(1, Math.min(count, Math.floor(room / cellWidth)));
+  const blockWidth = across * cellWidth;
+  return {
+    across,
+    bands: Math.ceil(count / across),
+    cellWidth,
+    cellHeight: cell,
+    blockWidth,
+    pitch: blockWidth + gutter,
+  };
+}
+
+/** Where a Dandiset's cell is in a block: its band, and how many cells along the band it is. */
+export function placeInBlock(dandiset: number, layout: GridLayout): { band: number; along: number } {
+  return { band: Math.floor(dandiset / layout.across), along: dandiset % layout.across };
 }
 
 /**

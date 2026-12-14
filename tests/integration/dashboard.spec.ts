@@ -153,17 +153,16 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
     await expect(page.locator("#runtimes .runtime-marker.median")).toHaveCount(3);
     await expect(page.locator("#status-view button", { hasText: "Refresh" })).toHaveCount(0);
-    // A row per Dandiset, by identifier, and a column per day: the 30 jobs fill 12 cells.
+    // A block per day, and every Dandiset a square in each, 6 across, by identifier, with no names beside
+    // them: the 30 jobs fill 12 cells. Blocks 40 pixels apart name every other day.
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
-    await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1", "Jan 2"]);
-    await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("999001");
-    // In any other order, the rows are ticked by rank: 999004's job is the latest, so its row is the first.
+    await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1"]);
+    await expect(page.locator("#jobs-grid .jobs-dandisets")).toHaveCount(0);
+    const firstOfJan2 = page.locator('#jobs-grid .job-cell[style*="left: 41px"][style*="top: 1px"]');
+    await expect(firstOfJan2).toHaveAttribute("aria-label", /^Dandiset 999001,/);
+    // In another order, 999004's job is the latest, so its square is the first.
     await page.locator("#jobs-sort-latest-btn").click();
-    await expect(page.locator("#jobs-grid .jobs-dandisets span").first()).toHaveText("1");
-    await expect(page.locator('#jobs-grid .job-cell[style*="top: 1px"]').first()).toHaveAttribute(
-      "aria-label",
-      /^Dandiset 999004,/,
-    );
+    await expect(firstOfJan2).toHaveAttribute("aria-label", /^Dandiset 999004,/);
     await page.locator("#jobs-sort-id-btn").click();
     await expect(page.locator("#jobs-more-btn")).toBeHidden();
     const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');
@@ -175,6 +174,10 @@ test.describe("the dashboard", () => {
     await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
     await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
+    // The wheel over the grid zooms its squares in.
+    await expect(running).toHaveCSS("height", "5px");
+    await page.mouse.wheel(0, -100);
+    await expect(running).toHaveCSS("height", "7px");
 
     await page.locator("#jobs-day-btn").click();
     await expect(page.locator("#jobs-count")).toHaveText("26 jobs");

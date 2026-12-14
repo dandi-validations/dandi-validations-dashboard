@@ -128,7 +128,6 @@ export function getElements() {
         latest: required<HTMLButtonElement>("jobs-sort-latest-btn"),
         failures: required<HTMLButtonElement>("jobs-sort-failures-btn"),
       },
-      zoom: required<HTMLInputElement>("jobs-zoom"),
     },
 
     tooltip: required<HTMLDivElement>("tooltip"),

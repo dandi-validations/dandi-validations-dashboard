@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildJobGrid, floorTo, gridSince, gridUnit, rankTicks, timeLabel, timeTicks } from "../../src/lib/jobGrid";
+import {
+  buildJobGrid,
+  floorTo,
+  gridSince,
+  gridUnit,
+  layoutGrid,
+  placeInBlock,
+  timeLabel,
+  timeTicks,
+} from "../../src/lib/jobGrid";
 import type { Job } from "../../src/lib/jobs";
 
 const at = (iso: string): Date => new Date(iso);
@@ -114,6 +123,58 @@ describe("buildJobGrid", () => {
       dandisets: [],
       cells: [],
     });
+  });
+});
+
+describe("the layout of a grid", () => {
+  it.each([
+    // 3 days in 1,152 pixels: blocks of 63 Dandisets across, 6 pixels each, 12 bands of them.
+    [
+      "every Dandiset in a few wide blocks",
+      { count: 713, columns: 3, width: 1152, cell: 6 },
+      { across: 63, bands: 12, cellWidth: 6, cellHeight: 6, blockWidth: 378, pitch: 382 },
+    ],
+    // No more across than there are Dandisets.
+    [
+      "a few Dandisets",
+      { count: 6, columns: 2, width: 600, cell: 6 },
+      { across: 6, bands: 1, cellWidth: 6, cellHeight: 6, blockWidth: 36, pitch: 40 },
+    ],
+    // Blocks too narrow for a square: one Dandiset across, as wide as there is room for.
+    [
+      "narrow blocks",
+      { count: 10, columns: 30, width: 290, cell: 6 },
+      { across: 1, bands: 10, cellWidth: 5, cellHeight: 6, blockWidth: 5, pitch: 9 },
+    ],
+    // Never narrower than 3 pixels, the page scrolling sideways past that.
+    [
+      "too many blocks",
+      { count: 10, columns: 200, width: 290, cell: 6 },
+      { across: 1, bands: 10, cellWidth: 3, cellHeight: 6, blockWidth: 3, pitch: 7 },
+    ],
+    // Where the width is not known, one Dandiset across.
+    [
+      "an unknown width",
+      { count: 10, columns: 2, width: 0, cell: 8 },
+      { across: 1, bands: 10, cellWidth: 8, cellHeight: 8, blockWidth: 8, pitch: 12 },
+    ],
+    [
+      "no Dandisets",
+      { count: 0, columns: 1, width: 600, cell: 6 },
+      { across: 1, bands: 0, cellWidth: 6, cellHeight: 6, blockWidth: 6, pitch: 10 },
+    ],
+  ])("lays out %s", (_, place, expected) => {
+    expect(layoutGrid({ ...place, gutter: 4 })).toEqual(expected);
+  });
+
+  it("places every Dandiset at the same place in every block: along a band, then on in the next", () => {
+    const layout = layoutGrid({ count: 713, columns: 3, width: 1152, cell: 6, gutter: 4 });
+    expect([0, 62, 63, 712].map((dandiset) => placeInBlock(dandiset, layout))).toEqual([
+      { band: 0, along: 0 },
+      { band: 0, along: 62 },
+      { band: 1, along: 0 },
+      { band: 11, along: 19 },
+    ]);
   });
 });
 
@@ -261,18 +322,6 @@ describe("the axes of a grid", () => {
       expect(ticks.map((tick) => [tick.time, tick.label])).toEqual(expected);
     },
   );
-
-  it("tick rows as a plot does: the first, then every round step, as far apart as their labels need", () => {
-    // 3-pixel rows 18 pixels apart: the 1st, then every 10th.
-    expect(rankTicks(35, 3, 18)).toEqual([0, 9, 19, 29]);
-    // 16-pixel rows: every 2nd, less the 2nd, too near the 1st.
-    expect(rankTicks(7, 16, 18)).toEqual([0, 3, 5]);
-    // 1-pixel rows: every 20th. Labels further apart than the largest step allows: only the first.
-    expect(rankTicks(41, 1, 18)).toEqual([0, 19, 39]);
-    expect(rankTicks(41, 0.5, 18)).toEqual([0, 19, 39]);
-    expect(rankTicks(2500, 1, 5000)).toEqual([0]);
-    expect(rankTicks(0, 3, 18)).toEqual([]);
-  });
 
   it("tick time by years at the most, however far apart its labels need to be", () => {
     const weeks = buildJobGrid([], { unit: "week", now: NOW, since: at("2024-01-01T00:00:00Z") });

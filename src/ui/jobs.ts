@@ -30,10 +30,12 @@ import {
   buildJobGrid,
   gridSince,
   gridUnit,
-  rankTicks,
+  layoutGrid,
+  placeInBlock,
   timeLabel,
   timeTicks,
   type GridCell,
+  type GridLayout,
   type GridOrder,
 } from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
@@ -45,22 +47,21 @@ import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
-/** The grid's columns of time: as wide as fits them into the width there is, within these, wide while
- * there are few so that each can be labelled. Its rows, every Dandiset always drawn, are as thin as
- * can be told apart until zoomed in, up to the thickest. */
-const MIN_COLUMN = 3;
-const MAX_COLUMN = 56;
-export const THINNEST_ROW = 3;
-export const THICKEST_ROW = 16;
-/** The columns' width where the grid's own width is not known (in a document that is not laid out). */
-const FALLBACK_COLUMN = 12;
+/** The grid's cells: square, as small as can be told apart until the wheel zooms them in, up to the
+ * largest, from a size that shows a few weeks of every Dandiset at a glance. */
+const SMALLEST_CELL = 3;
+const LARGEST_CELL = 16;
+const FIRST_CELL = 6;
+/** How far apart the blocks of the grid's columns of time are. */
+const BLOCK_GUTTER = 4;
+/** How far the wheel turns, in pixels, for each pixel the grid's cells grow or shrink, and how many
+ * pixels a line of a wheel that turns by lines is taken as. */
+const WHEEL_STEP = 40;
+const WHEEL_LINE = 16;
 /** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
 const TIME_STEP = 30;
-/** The width of the Dandisets beside the grid, and how far apart the times over it and the Dandisets
- * beside it are named. */
-const Y_AXIS_WIDTH = 52;
+/** How far apart the times over the grid are named: the room either side of it is half that. */
 const TIME_LABEL_SPACING = 48;
-const DANDISET_LABEL_SPACING = 18;
 /** A column of the distribution of this many jobs or fewer names each with its run time on hover; past
  * that, it names this many of their Dandisets. */
 const RUNTIME_TIP_JOBS = 6;
@@ -90,7 +91,6 @@ export interface JobsElements {
   empty: HTMLParagraphElement;
   moreBtn: HTMLButtonElement;
   order: Record<GridOrder, HTMLButtonElement>;
-  zoom: HTMLInputElement;
 }
 
 export interface JobsView {
@@ -165,7 +165,9 @@ export function createJobsView(
   /** How many of the latest hours, days or weeks the grid shows, and how it orders the Dandisets. */
   let timesShown = TIME_STEP;
   let order: GridOrder = "id";
-  let rowHeight = THINNEST_ROW;
+  let cellSize = FIRST_CELL;
+  /** The grid as last drawn, for the wheel to zoom it about the Dandiset under the pointer. */
+  let drawn: { layout: GridLayout; count: number } | null = null;
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -200,18 +202,13 @@ export function createJobsView(
     clear(els.kpis);
     const times = endedRunTimes(jobs);
     const median = quantile(times, 0.5);
-    const p90 = quantile(times, 0.9);
     els.kpis.append(
       stateTile("running", counts.running),
       stateTile("queued", counts.queued),
       stateTile("succeeded", counts.succeeded),
       stateTile("failed", counts.failed),
       stateTile("cancelled", counts.cancelled),
-      statTile(
-        "Median run time",
-        median === null ? "–" : formatDuration(median),
-        p90 === null ? undefined : `90th percentile ${formatDuration(p90)}`,
-      ),
+      statTile("Median run time", median === null ? "–" : formatDuration(median)),
       statTile("Total run time", formatDuration(times.reduce((sum, time) => sum + time, 0))),
     );
   }
@@ -376,9 +373,10 @@ export function createJobsView(
   }
 
   /**
-   * The jobs as a grid of every Dandiset (down, in the order picked) by time (across, the oldest on
-   * the left), its columns as wide as fits them into the width there is. Only the latest columns are
-   * shown until earlier ones are asked for.
+   * The jobs as a grid of every Dandiset by time: a block for each hour, day or week, the oldest on the
+   * left, and every Dandiset a square in every block, at the same place in each, in the order picked,
+   * as many across as the block has room for. Only the latest blocks are shown until earlier ones are
+   * asked for.
    */
   function renderMatrix(jobs: readonly Job[]): void {
     const at = now();
@@ -391,70 +389,75 @@ export function createJobsView(
     });
     const first = Math.max(0, grid.times - timesShown);
     const columns = grid.times - first;
-    const width = els.grid.clientWidth - Y_AXIS_WIDTH;
-    const pitch = width > 0 ? Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.floor(width / columns))) : FALLBACK_COLUMN;
+    const count = grid.dandisets.length;
+    const layout = layoutGrid({
+      count,
+      columns,
+      width: els.grid.clientWidth - TIME_LABEL_SPACING,
+      cell: cellSize,
+      gutter: BLOCK_GUTTER,
+    });
     const gap = 1;
-    const rows = grid.dandisets.length;
-    const plotWidth = columns * pitch;
-    const plotHeight = rows * rowHeight;
-    // Both axes are ticked as a plot ticks its axes. The rows: by identifier, each named; in any other
-    // order, by rank. The columns: at round steps of time.
-    const rowTicks = rankTicks(rows, rowHeight, DANDISET_LABEL_SPACING);
-    const columnTicks = timeTicks(grid, { first, pitch, spacing: TIME_LABEL_SPACING, locale: clock.locale });
-    const rowAt = (row: number): number => row * rowHeight + Math.floor(rowHeight / 2);
-    const columnAt = (time: number): number => (time - first) * pitch + Math.floor(pitch / 2);
+    const plotWidth = columns * layout.pitch - BLOCK_GUTTER;
+    drawn = { layout, count };
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
     plot.style.width = `${plotWidth}px`;
-    plot.style.height = `${plotHeight}px`;
-    plot.style.setProperty("--column", `${pitch}px`);
-    plot.style.setProperty("--row", `${rowHeight}px`);
+    plot.style.height = `${layout.bands * layout.cellHeight}px`;
+    plot.style.setProperty("--column", `${layout.cellWidth}px`);
+    plot.style.setProperty("--row", `${layout.cellHeight}px`);
     plot.style.setProperty("--gap", `${gap}px`);
-    // The gridlines of the ticked rows and columns, under the squares: they show through the empty ones.
-    for (const row of rowTicks) {
-      const line = el("span", "jobs-gridline dandiset");
-      line.style.top = `${rowAt(row)}px`;
-      line.setAttribute("aria-hidden", "true");
-      plot.append(line);
-    }
-    for (const tick of columnTicks) {
-      const line = el("span", "jobs-gridline time");
-      line.style.left = `${columnAt(tick.time)}px`;
-      line.setAttribute("aria-hidden", "true");
-      plot.append(line);
+    // Every block's empty squares, the last band only as far as it has Dandisets.
+    const full = Math.floor(count / layout.across);
+    const rest = count % layout.across;
+    for (let time = first; time < grid.times; time += 1) {
+      const x = (time - first) * layout.pitch;
+      if (full > 0) plot.append(blockOf(x, 0, layout.blockWidth, full * layout.cellHeight));
+      if (rest > 0) plot.append(blockOf(x, full * layout.cellHeight, rest * layout.cellWidth, layout.cellHeight));
     }
     for (const cell of grid.cells) {
       if (cell.time < first) continue;
+      const { band, along } = placeInBlock(cell.dandiset, layout);
       plot.append(
         squareOf(cell, timeLabel(grid, cell.time, clock.locale), {
-          left: (cell.time - first) * pitch + gap,
-          top: cell.dandiset * rowHeight + gap,
-          width: pitch - gap,
-          height: rowHeight - gap,
+          left: (cell.time - first) * layout.pitch + along * layout.cellWidth + gap,
+          top: band * layout.cellHeight + gap,
+          width: layout.cellWidth - gap,
+          height: layout.cellHeight - gap,
         }),
       );
     }
 
+    // The times over the blocks, ticked as a plot ticks its axis, at round steps of time.
     const times = el("div", "jobs-times");
     times.style.width = `${plotWidth}px`;
-    for (const tick of columnTicks) {
+    for (const tick of timeTicks(grid, {
+      first,
+      pitch: layout.pitch,
+      spacing: TIME_LABEL_SPACING,
+      locale: clock.locale,
+    })) {
       const label = el("span", null, tick.label);
-      label.style.left = `${columnAt(tick.time) + 0.5}px`;
+      label.style.left = `${(tick.time - first) * layout.pitch + Math.floor(layout.blockWidth / 2) + 0.5}px`;
       times.append(label);
     }
-    const names = el("div", "jobs-dandisets");
-    names.style.height = `${plotHeight}px`;
-    for (const row of rowTicks) {
-      const label = el("span", null, order === "id" ? grid.dandisets[row] : String(row + 1));
-      label.style.top = `${rowAt(row) + 0.5}px`;
-      names.append(label);
-    }
-    const matrix = el("div", "jobs-matrix", el("span", "jobs-corner"), times, names, plot);
-    matrix.setAttribute("aria-label", `The jobs of ${plural(rows, "Dandiset")}, by ${unit}`);
-    els.grid.replaceChildren(rows > 0 ? matrix : "");
+    const matrix = el("div", "jobs-matrix", times, plot);
+    matrix.setAttribute("aria-label", `The jobs of ${plural(count, "Dandiset")}, by ${unit}`);
+    els.grid.replaceChildren(count > 0 ? matrix : "");
     els.moreBtn.hidden = first === 0;
     els.moreBtn.textContent = `Show ${plural(Math.min(TIME_STEP, first), `earlier ${unit}`)}`;
+  }
+
+  /** A block's empty squares, or some of them. */
+  function blockOf(left: number, top: number, width: number, height: number): HTMLElement {
+    const block = el("span", "jobs-block");
+    block.style.left = `${left}px`;
+    block.style.top = `${top}px`;
+    block.style.width = `${width}px`;
+    block.style.height = `${height}px`;
+    block.setAttribute("aria-hidden", "true");
+    return block;
   }
 
   function renderGrid(jobs: readonly Job[], counts: JobStateCounts): void {
@@ -482,10 +485,21 @@ export function createJobsView(
         : `The runs of ${plural(unchecked.length, "repository", "repositories")} could not be listed at the last check, so they show what was found before: ${unchecked.join(", ")}.`;
   }
 
+  function jobsShown(all: readonly Job[], at: Date): Job[] {
+    return all.filter((job) => inWindow(job, at, RANGE_HOURS[range]) && matchesJob(job, query));
+  }
+
+  function drawGrid(): void {
+    if (snapshot === null) return;
+    const jobs = jobsShown(snapshot.jobs, now());
+    renderGrid(jobs, countStates(jobs));
+  }
+
   function draw(): void {
     if (snapshot === null) return;
+    anchor = null;
     const at = now();
-    const jobs = snapshot.jobs.filter((job) => inWindow(job, at, RANGE_HOURS[range]) && matchesJob(job, query));
+    const jobs = jobsShown(snapshot.jobs, at);
     const counts = countStates(jobs);
     renderKpis(jobs, counts);
     renderRuntimes(jobs);
@@ -550,13 +564,51 @@ export function createJobsView(
     timesShown += TIME_STEP;
     draw();
   });
-  els.zoom.min = String(THINNEST_ROW);
-  els.zoom.max = String(THICKEST_ROW);
-  els.zoom.value = String(rowHeight);
-  els.zoom.addEventListener("input", () => {
-    rowHeight = Math.max(THINNEST_ROW, Math.min(THICKEST_ROW, Number(els.zoom.value) || THINNEST_ROW));
-    draw();
-  });
+  // The wheel over the grid zooms its cells in (turned away) or out, about the Dandiset under the
+  // pointer, and scrolls the page as ever once they are as large, or as small, as they go.
+  let wheeled = 0;
+  els.grid.addEventListener(
+    "wheel",
+    (event) => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const scale = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? win.innerHeight : 1;
+      const pixels = event.deltaY * scale;
+      if (pixels < 0 ? cellSize >= LARGEST_CELL : cellSize <= SMALLEST_CELL) {
+        wheeled = 0;
+        return;
+      }
+      event.preventDefault();
+      wheeled = Math.sign(wheeled) === -Math.sign(pixels) ? pixels : wheeled + pixels;
+      const steps = Math.trunc(wheeled / WHEEL_STEP);
+      wheeled -= steps * WHEEL_STEP;
+      if (steps !== 0) zoomTo(cellSize - steps, event.clientX, event.clientY);
+    },
+    { passive: false },
+  );
+  /** The Dandiset the wheel zooms about, and where on its square: the same one until the pointer moves. */
+  let anchor: { x: number; y: number; dandiset: number; into: number } | null = null;
+  function zoomTo(size: number, pointerX: number, pointerY: number): void {
+    const next = Math.max(SMALLEST_CELL, Math.min(LARGEST_CELL, size));
+    const box = els.grid.querySelector(".jobs-plot")?.getBoundingClientRect();
+    if (next === cellSize || box === undefined || drawn === null) return;
+    const y = Math.max(0, pointerY - box.top);
+    if (anchor?.x !== pointerX || anchor.y !== pointerY) {
+      const { layout, count } = drawn;
+      const band = Math.min(Math.floor(y / layout.cellHeight), layout.bands - 1);
+      const along = Math.min(
+        Math.floor((Math.max(0, pointerX - box.left) % layout.pitch) / layout.cellWidth),
+        layout.across - 1,
+      );
+      const into = Math.min(1, (y - band * layout.cellHeight) / layout.cellHeight);
+      anchor = { x: pointerX, y: pointerY, dandiset: Math.min(band * layout.across + along, count - 1), into };
+    }
+    cellSize = next;
+    drawGrid();
+    // The Dandiset moves to another band as the blocks hold more or fewer across: the page scrolls by as
+    // much as it moved, to keep it under the pointer.
+    const { layout } = drawn;
+    win.scrollBy(0, (placeInBlock(anchor.dandiset, layout).band + anchor.into) * layout.cellHeight - y);
+  }
   function pressOrder(): void {
     for (const [name, button] of Object.entries(els.order)) button.setAttribute("aria-pressed", String(name === order));
   }

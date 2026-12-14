@@ -37,7 +37,6 @@ function elements(): JobsElements {
     empty: el("p"),
     moreBtn: el("button"),
     order: { id: el("button"), latest: el("button"), failures: el("button") },
-    zoom: Object.assign(el("input"), { type: "range" }),
   };
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
   return els;
@@ -117,7 +116,7 @@ describe("the Status tab", () => {
       "Succeeded | 21",
       "Failed | 4",
       "Cancelled | 1",
-      "Median run time | 6 min 50 s | 90th percentile 2 h 9 min",
+      "Median run time | 6 min 50 s",
       "Total run time | 18 h 21 min",
     ]);
 
@@ -169,30 +168,29 @@ describe("the Status tab", () => {
     );
     expect(running.target).toBe("_blank");
     expect(running.href).toBe("https://github.com/dandi-validations/999001/actions/runs/9000026");
-    // A row per Dandiset, by identifier (999001 the first), 3 pixels tall; a column per day, the oldest on
-    // the left, 12 pixels wide where the page is not laid out.
+    // A block per day, the oldest on the left, 4 pixels apart, and every Dandiset a 6-pixel square in each,
+    // by identifier (999001 the first), one across where the page is not laid out.
     expect([running.style.left, running.style.top, running.style.width, running.style.height]).toEqual([
-      "13px",
-      "1px",
       "11px",
-      "2px",
+      "1px",
+      "5px",
+      "5px",
     ]);
     const older = square(els, "999001", "Jan 1") as HTMLAnchorElement;
     expect([older.style.left, older.style.top]).toEqual(["1px", "1px"]);
-    expect(square(els, "999006", "Jan 1")?.style.top).toBe("16px");
+    expect(square(els, "999006", "Jan 1")?.style.top).toBe("31px");
     expect(square(els, "999003", "Jan 2")?.getAttribute("aria-label")).toBe(
       "Dandiset 999003, run 5, Jan 2: Queued, 2 min ago queued, 2 min 26 s waiting for a runner",
     );
     expect(square(els, "999005", "Jan 2")?.getAttribute("aria-label")).toMatch(
       /: Failed at Validate Dandiset 999005, .* ran$/,
     );
-    // Rows 3 pixels tall are named every sixth, the first here.
-    const names = [...els.grid.querySelectorAll<HTMLElement>(".jobs-dandisets span")];
-    expect(names.map((label) => [label.textContent, label.style.top])).toEqual([["999001", "1.5px"]]);
-    // Columns 12 pixels wide are too narrow for a label each: only the first day is named.
+    // The Dandisets are not named beside the grid: each square names its own. Blocks 10 pixels apart are
+    // too near for a label each: only the first day is named.
+    expect(els.grid.querySelector(".jobs-dandisets")).toBe(null);
     expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual(["Jan 1"]);
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
-    expect([plot?.style.width, plot?.style.height]).toEqual(["24px", "18px"]);
+    expect([plot?.style.width, plot?.style.height]).toEqual(["16px", "36px"]);
     expect(els.moreBtn.hidden).toBe(true);
     expect([...els.stateFilter.querySelectorAll(".chip")].map((chip) => [chip.textContent, chip.className])).toEqual([
       ["Running2", "chip"],
@@ -426,39 +424,32 @@ describe("the Status tab", () => {
       const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
       return [plot?.style.width ?? "", plot?.style.height ?? ""];
     };
-    expect(plotSize()).toEqual(["24px", "18px"]);
-    // 2 days in 52 + 60 pixels: 30 each. In 52 + 6, the narrowest, 3. In much more, the widest, 56. The 6
-    // Dandisets' rows stay 3 pixels tall whatever the width.
+    expect(plotSize()).toEqual(["16px", "36px"]);
+    // 2 days in 112 pixels, 24 kept for the labels either side: a block of 4 Dandisets across in each, 2
+    // bands of them. In 58, the narrowest, a Dandiset 3 pixels wide in each. In much more, all 6 across.
     Object.defineProperty(els.grid, "clientWidth", { value: 112, configurable: true });
     window.dispatchEvent(new Event("resize"));
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["60px", "18px"]);
+    expect(plotSize()).toEqual(["52px", "12px"]);
     Object.defineProperty(els.grid, "clientWidth", { value: 58, configurable: true });
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["6px", "18px"]);
+    expect(plotSize()).toEqual(["10px", "36px"]);
     Object.defineProperty(els.grid, "clientWidth", { value: 2000, configurable: true });
     view.hide();
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(150);
-    expect(plotSize()).toEqual(["6px", "18px"]);
+    expect(plotSize()).toEqual(["10px", "36px"]);
     view.show();
-    expect(plotSize()).toEqual(["112px", "18px"]);
-    // Wide enough, every day is named over its column, ticked at its middle, its gridline down it.
+    expect(plotSize()).toEqual(["76px", "6px"]);
+    // Blocks 40 pixels apart: every other day is named, over the middle of its block.
     expect(
       [...els.grid.querySelectorAll<HTMLElement>(".jobs-times span")].map((label) => [
         label.textContent,
         label.style.left,
       ]),
-    ).toEqual([
-      ["Jan 1", "28.5px"],
-      ["Jan 2", "84.5px"],
-    ]);
-    expect([...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline.time")].map((line) => line.style.left)).toEqual([
-      "28px",
-      "84px",
-    ]);
+    ).toEqual([["Jan 1", "18.5px"]]);
     view.hide();
   });
 
@@ -474,46 +465,59 @@ describe("the Status tab", () => {
     view.show();
     await flush();
     const plotSize = (): string | undefined => els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.width;
-    // Every Dandiset has its row, but only the jobs of the latest 30 days are drawn.
-    expect(els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe(`${40 * 3}px`);
+    // Every Dandiset has its square in every block, but only the jobs of the latest 30 days are drawn.
+    expect(els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe(`${40 * 6}px`);
     expect(cells(els)).toHaveLength(30);
-    expect(plotSize()).toBe(`${30 * 12}px`);
+    expect(plotSize()).toBe(`${30 * 10 - 4}px`);
     expect(els.moreBtn.hidden).toBe(false);
     expect(els.moreBtn.textContent).toBe("Show 10 earlier days");
     els.moreBtn.click();
     expect(cells(els)).toHaveLength(40);
-    expect(plotSize()).toBe(`${40 * 12}px`);
+    expect(plotSize()).toBe(`${40 * 10 - 4}px`);
     expect(els.moreBtn.hidden).toBe(true);
     els.range.all.click();
     expect(cells(els)).toHaveLength(30);
     view.hide();
   });
 
-  it("zooms its rows in, thicker, ticking them as a plot does, by identifier or else by rank", async () => {
+  it("zooms its squares in or out on the wheel over the grid, about the Dandiset under the pointer, and lets the page scroll past the sizes they go to", async () => {
     const els = elements();
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
     view.show();
     await flush();
-    const labels = (): string[] =>
-      [...els.grid.querySelectorAll(".jobs-dandisets span")].map((label) => label.textContent ?? "");
-    expect([els.zoom.min, els.zoom.max, els.zoom.value]).toEqual(["3", "16", "3"]);
-    expect(els.grid.querySelectorAll(".jobs-gridline.dandiset")).toHaveLength(1);
-    expect(els.grid.querySelectorAll(".jobs-gridline.time")).toHaveLength(1);
-    els.zoom.value = "16";
-    els.zoom.dispatchEvent(new Event("input"));
-    const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
-    expect(plot?.style.height).toBe("96px");
-    expect(square(els, "999001", "Jan 2")?.style.height).toBe("15px");
-    expect(labels()).toEqual(["999001", "999004", "999006"]);
-    expect(
-      [...els.grid.querySelectorAll<HTMLElement>(".jobs-gridline.dandiset")].map((line) => line.style.top),
-    ).toEqual(["8px", "56px", "88px"]);
-    // In any order but by identifier, the rows are ticked by rank.
+    /** Whether a turn of the wheel, 20 pixels down the grid, zoomed it rather than scroll the page. */
+    const wheel = (deltaY: number, init: WheelEventInit = {}): boolean =>
+      !els.grid.dispatchEvent(
+        new WheelEvent("wheel", { deltaY, clientX: 0, clientY: 20, cancelable: true, bubbles: true, ...init }),
+      );
+    const size = (): string | undefined => square(els, "999001", "Jan 2")?.style.height;
+    expect(size()).toBe("5px");
+    // A notch away (100 pixels) is 2 pixels larger, about the 4th Dandiset, a third of the way into its
+    // square: from 18 + 2 pixels down to 24 + 2.67, the page scrolls by the difference.
+    expect(wheel(-100)).toBe(true);
+    expect(size()).toBe("7px");
+    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(20 / 3));
+    // What is left of a turn adds to the next, about the same Dandiset while the pointer stays.
+    expect(wheel(-20)).toBe(true);
+    expect(size()).toBe("8px");
+    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(10));
+    // Turned the other way, the grid zooms out, but no further than its smallest; there, and at its
+    // largest, the wheel scrolls the page instead.
+    expect(wheel(1000)).toBe(true);
+    expect(size()).toBe("2px");
+    expect(wheel(100)).toBe(false);
+    expect(wheel(-1000, { clientY: 2 })).toBe(true);
+    expect(size()).toBe("15px");
+    expect(wheel(-100)).toBe(false);
+    // A sideways turn scrolls the page; a turn by lines counts each as 16 pixels.
+    expect(wheel(10, { deltaX: 100 })).toBe(false);
+    expect(wheel(3, { deltaMode: 1 })).toBe(true);
+    expect(size()).toBe("14px");
+    // The squares keep their size whatever else is picked.
     els.order.latest.click();
-    expect(labels()).toEqual(["1", "4", "6"]);
-    els.zoom.value = "3";
-    els.zoom.dispatchEvent(new Event("input"));
-    expect(els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe("18px");
+    expect(size()).toBe("14px");
+    scrollBy.mockRestore();
     view.hide();
   });
 

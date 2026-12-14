@@ -29,10 +29,11 @@ describe("the Status tab", () => {
     expect(el("tab-status").getAttribute("aria-current")).toBe("page");
     expect(el("tab-dandisets").getAttribute("aria-current")).toBe(null);
     expect(document.title).toBe("Status · DANDI Validations");
-    // The tab opens on all time, a column a week since the jobs go back years, every Dandiset a row: the
-    // latest 30 weeks hold none of the mock's jobs of 2000, which are a click away. Over the last week,
-    // only the jobs that have yet to end are left, drawn in its first day.
-    expect(el("jobs-grid").querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe("18px");
+    // The tab opens on all time, a block a week since the jobs go back years, every Dandiset a square in
+    // each (one across, where the page is not laid out): the latest 30 weeks hold none of the mock's jobs
+    // of 2000, which are a click away. Over the last week, only the jobs that have yet to end are left,
+    // drawn in its first day.
+    expect(el("jobs-grid").querySelector<HTMLElement>(".jobs-plot")?.style.height).toBe("36px");
     expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(0);
     expect(el("jobs-more-btn").hidden).toBe(false);
     expect(el("jobs-more-btn").textContent).toBe("Show 30 earlier weeks");

@@ -1064,28 +1064,22 @@ label,
   margin-top: 30px;
 }
 
-/* The grid of jobs: a row per Dandiset, in the order picked, and a column per hour, day
-   or week, the oldest on the left, as GitHub draws its calendar. Every square is drawn, an empty one in
-   the faintest shade; a cell with jobs is a square laid over it. */
+/* The grid of jobs: a block for each hour, day or week, the oldest on the left, and every Dandiset a
+   square at the same place in every block, as GitHub draws its calendar. Every square is drawn, an
+   empty one in the faintest shade; a cell with jobs is a square laid over it. Half a label's room is
+   kept either side, for the first and last times named over the blocks. */
 .jobs-matrix {
   display: grid;
-  grid-template-columns: 52px auto;
   justify-content: center;
   max-width: 100%;
+  padding: 0 24px;
   overflow-x: auto;
 }
-/* Both axes are drawn as a plot draws them: a line along the grid, a tick at each label, and the
-   ticked rows' and columns' gridlines across the grid, under its squares. The corner joins the lines. */
-.jobs-corner {
-  align-self: end;
-  justify-self: end;
-  width: 1px;
-  height: 1px;
-  background: var(--color-text-secondary);
-}
+/* The time axis is drawn as a plot draws one: a line along the grid and a tick at each label. */
 .jobs-times {
   position: relative;
   height: 24px;
+  margin-bottom: 4px;
   border-bottom: 1px solid var(--color-text-secondary);
   color: var(--color-text-secondary);
   font-size: 0.72rem;
@@ -1105,50 +1099,11 @@ label,
   height: 4px;
   background: var(--color-text-secondary);
 }
-.jobs-dandisets {
-  position: relative;
-  border-right: 1px solid var(--color-text-secondary);
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-.jobs-dandisets span {
-  position: absolute;
-  right: 8px;
-  transform: translateY(-50%);
-  white-space: nowrap;
-}
-.jobs-dandisets span::after {
-  content: "";
-  position: absolute;
-  top: calc(50% - 0.5px);
-  right: -8px;
-  width: 4px;
-  height: 1px;
-  background: var(--color-text-secondary);
-}
-.jobs-gridline {
-  position: absolute;
-  background: var(--color-text-secondary);
-  opacity: 0.35;
-  pointer-events: none;
-}
-.jobs-gridline.dandiset {
-  left: 0;
-  right: 0;
-  height: 1px;
-}
-.jobs-gridline.time {
-  top: 0;
-  bottom: 0;
-  width: 1px;
-}
-.zoom-control input {
-  width: 8rem;
-  accent-color: var(--color-accent);
-}
 .jobs-plot {
   position: relative;
+}
+.jobs-block {
+  position: absolute;
   background-color: var(--heat-none);
   background-image:
     linear-gradient(to right, var(--color-bg) var(--gap), transparent var(--gap)),
