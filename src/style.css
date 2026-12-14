@@ -15,10 +15,11 @@
 /* Tokens. The two dark blocks must stay identical; update both together.                     */
 /* The data colors are validated sets: the severities a categorical set per theme (adjacent    */
 /* pairs clear the colorblind and normal-vision gates on the surface), the shades of the grid  */
-/* an ordinal ramp of the accent's hue, and a failed or stalled capsule (or a failed or         */
-/* cancelled job) a step of a neutral ladder, failed the furthest from the surface, clear of    */
-/* every severity, of green, of a pending capsule's grey and of a running job's accent by those */
-/* same gates. A label always rides beside a color.                                             */
+/* an ordinal ramp of the accent's hue. The statuses, a capsule's and a job's alike, are one   */
+/* set: green for what completed, a neutral ladder for what failed, stalled (or was cancelled) */
+/* or waits, failed the furthest from the surface, and orchid for a job that runs, every pair  */
+/* of them and each against every severity clearing those same gates in both themes. A label   */
+/* always rides beside a color.                                                                 */
 /* ------------------------------------------------------------------------------------------ */
 
 :root {
@@ -64,6 +65,7 @@
   --sev-hint: #257de0;
   --status-good: #0aac23;
   --status-neutral: #9aa3b8;
+  --status-running: #be47b8;
   --status-failed: #2f3a4f;
   --status-stalled: #5c6478;
   --heat-0: #78bfca;
@@ -183,12 +185,12 @@
 .status-unknown {
   --mark: var(--status-neutral);
 }
-/* A job's state in the capsule statuses' colors, a failed job as a failed capsule and a cancelled one as
-   a stalled capsule, and what runs in the accent. Running and queued (and, without full color vision,
-   running and succeeded) are hard to tell apart by color alone, so each ended state is a row of its own
-   in the distribution of run times, and the grid of jobs can be narrowed to any one state. */
+/* A job's state in the capsule statuses' colors: a succeeded job as a successful capsule, a failed one as
+   a failed capsule, a cancelled one as a stalled capsule and a queued one as a pending capsule, and one
+   that runs in a color of its own. Each ended state is a row of its own in the distribution of run
+   times too, and the grid of jobs can be narrowed to any one state. */
 .job-running {
-  --mark: var(--color-accent);
+  --mark: var(--status-running);
 }
 .job-queued {
   --mark: var(--status-neutral);
