@@ -74,6 +74,18 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#matrix tbody tr")).toHaveCount(1);
   });
 
+  test("narrows the common issues by qualifiers, and names one it cannot read", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=issues");
+    await page.locator("#issue-search").fill("severity:warning dandisets:>=2");
+    await expect(page.locator("#issues-list > li")).toHaveCount(2);
+    await expect(page.locator("#issue-search-note")).toBeHidden();
+    await page.locator("#issue-search").fill("-validator:nwbinspector severity:nope");
+    await expect(page.locator("#issues-list > li")).toHaveCount(1);
+    await expect(page.locator("#issue-search-note")).toContainText("Ignored severity:nope");
+    await page.locator("#issue-search-help > summary").click();
+    await expect(page.locator("#issue-search-help tbody tr")).toHaveCount(8);
+  });
+
   test("switches capsule tag from a row of the tags, keeping the tab", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
     await page.locator("#tags-toggle").click();

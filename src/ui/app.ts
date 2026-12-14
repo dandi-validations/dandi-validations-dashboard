@@ -4,15 +4,16 @@
 // Following a link changes the query string in place, so every view can be linked to and the
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
-import { matchesIssue } from "../lib/filters";
+import { matchesControls } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
-import { orderIssues, validatorsOf, type IssueOrder } from "../lib/issues";
+import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
+import { issueKey, orderIssues, validatorsOf, type CommonIssue, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
-import { renderCommonIssues, type DandisetLinks } from "./commonIssues";
+import { renderCommonIssues, renderIgnoredQualifiers, type DandisetLinks } from "./commonIssues";
 import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
 import { dandisetRows, renderDandisetsTable, type Sort } from "./dandisets";
 import type { AppElements } from "./elements";
@@ -26,6 +27,7 @@ import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
 const ISSUES_SHOWN = 12;
+const NO_DANDISETS: ReadonlySet<string> = new Set();
 const MATRIX_ROWS = 15;
 const TITLE = "DANDI Validations";
 const TAB_TITLES: Record<View, string> = {
@@ -52,6 +54,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   const tags = new Map<string, Promise<TagRecords>>();
   const results = new Map<string, ResultsState>();
   let records: TagRecords | null = null;
+  /** The Dandisets with each issue of the records shown, worked out the first time a search asks. */
+  let issueDandisets: Map<string, ReadonlySet<string>> | null = null;
   let shownTag: string | null = null;
   let issuesShown = ISSUES_SHOWN;
   let sort: Sort = { key: "dandiset", descending: false };
@@ -165,10 +169,20 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     });
   }
 
+  function dandisetsOf(issue: CommonIssue): ReadonlySet<string> {
+    issueDandisets ??= dandisetsByIssue(records?.commonIssues ?? [], records?.state ?? null);
+    return issueDandisets.get(issueKey(issue)) ?? NO_DANDISETS;
+  }
+
   function renderIssues(): void {
     if (!records) return;
     const all = records.commonIssues ?? [];
-    const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
+    const filter = issueControls.filter;
+    const query = parseIssueQuery(filter.query);
+    renderIgnoredQualifiers(els.issueSearchNote, query.ignored);
+    const issues = all.filter(
+      (issue) => matchesControls(issue, filter) && matchesIssueQuery(issue, query, dandisetsOf),
+    );
     renderCommonIssues(
       { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
       orderIssues(issues, issueOrder, issuesAscending),
@@ -226,6 +240,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   function renderTag(tag: string, loaded: TagRecords): void {
     records = loaded;
+    issueDandisets = null;
     shownTag = tag;
     if (tag !== controlsTag) {
       // A tag just picked folds the list back up, and starts its issues unfiltered.
@@ -394,6 +409,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     els.overviewView.hidden = one;
     els.dandisetView.hidden = !one;
     els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
+    els.issueSearchHelp.hidden = els.issueFilters.hidden;
+    els.issueSearchNote.hidden = els.issueFilters.hidden || els.issueSearchNote.childElementCount === 0;
     els.issuesCard.hidden = tab !== "issues";
     els.matrixCard.hidden = tab !== "grid";
     els.dandisetsCard.hidden = tab !== "dandisets";

@@ -611,6 +611,47 @@ label,
 .issue-filters {
   margin-top: 22px;
 }
+.issue-filters .search-input {
+  width: 20rem;
+}
+
+/* What the issue search could not read, and how to write a qualifier, just under its bar. */
+.search-note {
+  max-width: 48rem;
+  margin: -6px auto 12px;
+  text-align: center;
+}
+.search-help {
+  width: fit-content;
+  max-width: 100%;
+  margin: -6px auto 16px;
+  font-size: 0.85em;
+}
+.search-help > summary {
+  width: fit-content;
+  margin: 0 auto;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.search-help > summary:hover {
+  color: var(--color-accent);
+}
+.search-help[open] {
+  padding: 10px 16px 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.search-help .mini-table {
+  margin: 10px auto 0;
+}
+.search-help code {
+  white-space: nowrap;
+}
+.search-help .hint {
+  max-width: 40rem;
+  font-size: 1em;
+}
 
 /* Each version as a small stat tile, so the tag's versions read like the totals row below them. */
 .version-chips {
@@ -2032,7 +2073,8 @@ details[open] > .issue-summary::before {
     height: 30px;
     width: 30px;
   }
-  .search-input {
+  .search-input,
+  .issue-filters .search-input {
     width: 100%;
   }
   /* A row's figures over its columns, two to a line. */

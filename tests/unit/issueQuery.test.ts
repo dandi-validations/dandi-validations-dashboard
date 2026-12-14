@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import {
+  dandisetsByIssue,
+  matchesIssueQuery,
+  parseIssueQuery,
+  readCountRange,
+  type IssueQuery,
+} from "../../src/lib/issueQuery";
+import { issueKey, readCapsuleIssues, readCommonIssues, type CommonIssue } from "../../src/lib/issues";
+import { fixture } from "./helpers/fixtures";
+
+const ISSUES = readCommonIssues(fixture("common_issues.tsv"));
+const STATE = readCapsuleIssues(fixture("capsule_issues.jsonl"));
+const BY_ISSUE = dandisetsByIssue(ISSUES, STATE);
+const dandisetsOf = (issue: CommonIssue): ReadonlySet<string> => BY_ISSUE.get(issueKey(issue)) ?? new Set();
+
+/** The issues a search finds in the fixture, in its order. */
+const find = (query: string): string[] =>
+  ISSUES.filter((issue) => matchesIssueQuery(issue, parseIssueQuery(query), dandisetsOf)).map((issue) => issue.issue);
+
+const SUBJECT_AGE = "NWBI.check_subject_age";
+const DESCRIPTION = "pynwb.VectorIndex/description: argument missing";
+const DURATION =
+  "NWBI.During evaluation of 'check_units_table_duration' - <class 'TypeError'>: Indexing arrays must have integer dtypes";
+const RESOLUTION = "NWBI.check_units_resolution_is_set";
+const INCORRECT_TYPE = "pynwb.VectorIndex: incorrect type - expected 'uint8', got 'int32'";
+const ALL = [SUBJECT_AGE, DESCRIPTION, DURATION, RESOLUTION, INCORRECT_TYPE];
+
+describe("parseIssueQuery", () => {
+  it("reads words, phrases and qualifiers, each of which may be excluded", () => {
+    expect(parseIssueQuery('Subject -"argument missing" severity:Error,warn -validator:PyNWB dandisets:>5')).toEqual({
+      conditions: [
+        { kind: "text", text: "subject", negated: false },
+        { kind: "text", text: "argument missing", negated: true },
+        { kind: "severity", severities: ["ERROR", "WARNING"], negated: false },
+        { kind: "validator", values: ["pynwb"], negated: true },
+        { kind: "count", field: "dandisets", range: { min: 6, max: Infinity }, negated: false },
+      ],
+      ignored: [],
+    } satisfies IssueQuery);
+  });
+
+  it.each([
+    ["an unknown name", "description: argument", ["description:", "argument"]],
+    ["a quoted qualifier", '"severity:error"', ["severity:error"]],
+    ["a lone dash", "- check", ["check"]],
+    ["a quote not yet closed", 'check "argument miss', ["check", "argument miss"]],
+  ])("reads %s as text", (_, query, texts) => {
+    const { conditions } = parseIssueQuery(query);
+    expect(conditions.map((each) => (each.kind === "text" ? each.text : each.kind))).toEqual(texts);
+  });
+
+  it("calls assets files, and reads a Dandiset with or without its leading zeros", () => {
+    expect(parseIssueQuery("assets:3 dandiset:4,000005").conditions).toEqual([
+      { kind: "count", field: "files", range: { min: 3, max: 3 }, negated: false },
+      { kind: "dandiset", dandisets: ["000004", "000005"], negated: false },
+    ]);
+  });
+
+  it("leaves out a qualifier with no value yet, as while it is typed", () => {
+    expect(parseIssueQuery('severity: validator:, dandisets: ""')).toEqual({ conditions: [], ignored: [] });
+  });
+
+  it.each([
+    ["severity:info", "a severity is critical, error, warning or hint"],
+    ["-results:lots", "a count is a number, a comparison such as >10, or a range such as 5..20"],
+    ["ids:>=x", "a count is a number, a comparison such as >10, or a range such as 5..20"],
+    ["dandiset:>3", "a Dandiset is its ID, such as 000020 (dandisets: counts them)"],
+  ])("names %s, which it cannot read, and leaves it out", (token, reason) => {
+    expect(parseIssueQuery(`check ${token}`)).toEqual({
+      conditions: [{ kind: "text", text: "check", negated: false }],
+      ignored: [{ token, reason }],
+    });
+  });
+});
+
+describe("readCountRange", () => {
+  it.each([
+    ["12", { min: 12, max: 12 }],
+    ["1,000", { min: 1000, max: 1000 }],
+    [">10", { min: 11, max: Infinity }],
+    [">=10", { min: 10, max: Infinity }],
+    ["<10", { min: 0, max: 9 }],
+    ["<=10", { min: 0, max: 10 }],
+    ["5..20", { min: 5, max: 20 }],
+    ["5..*", { min: 5, max: Infinity }],
+    ["*..20", { min: 0, max: 20 }],
+  ])("reads %s", (text, range) => {
+    expect(readCountRange(text)).toEqual(range);
+  });
+
+  it.each(["", ">", "1.5", "-3", "1,00", "a..b", "5..", "=5"])("cannot read %j", (text) => {
+    expect(readCountRange(text)).toBe(null);
+  });
+});
+
+describe("matchesIssueQuery", () => {
+  it.each([
+    ["", ALL],
+    ["SUBJECT age", [SUBJECT_AGE]],
+    ["-check", [DESCRIPTION, INCORRECT_TYPE]],
+    ['"incorrect type"', [INCORRECT_TYPE]],
+    ["severity:warning", [RESOLUTION]],
+    ["severity:w,e -validator:nwbinspector", [DESCRIPTION, INCORRECT_TYPE]],
+    ["validator:nwb standard:nwb", [DESCRIPTION, INCORRECT_TYPE]],
+    ["dandisets:>8", [SUBJECT_AGE, DESCRIPTION]],
+    ["dandisets:6..8 -severity:warning", [DURATION, INCORRECT_TYPE]],
+    ["results:>=1,000 assets:<1000", [DESCRIPTION, INCORRECT_TYPE]],
+    ["ids:>1", [DESCRIPTION, INCORRECT_TYPE]],
+    // The ID with the most results is searched as well as the issue.
+    ["electrodes_index -incorrect", [DESCRIPTION]],
+    ["dandiset:4 -validator:pynwb", [SUBJECT_AGE, DURATION, RESOLUTION]],
+    ["-dandiset:000004", []],
+    ["dandiset:999999", []],
+    ["severity:nonsense check_subject", [SUBJECT_AGE]],
+  ])("finds what %j asks for", (query, found) => {
+    expect(find(query)).toEqual(found);
+  });
+});
+
+describe("dandisetsByIssue", () => {
+  it("takes every Dandiset with an issue from the state", () => {
+    const [subjectAge] = ISSUES;
+    expect([...(BY_ISSUE.get(issueKey(subjectAge)) ?? [])]).toEqual(["000004", "000005"]);
+  });
+
+  it("falls back on the examples without the state", () => {
+    const [subjectAge] = ISSUES;
+    expect([...(dandisetsByIssue(ISSUES, null).get(issueKey(subjectAge)) ?? [])]).toEqual(subjectAge.exampleDandisets);
+  });
+});

@@ -56,6 +56,8 @@ export function getElements() {
     },
     issuesCount: required<HTMLSpanElement>("issues-count"),
     issueSearch: required<HTMLInputElement>("issue-search"),
+    issueSearchNote: required<HTMLParagraphElement>("issue-search-note"),
+    issueSearchHelp: required<HTMLDetailsElement>("issue-search-help"),
     issueSeverityFilter: required<HTMLDivElement>("issue-severity-filter"),
     issueValidatorFilter: required<HTMLSelectElement>("issue-validator-filter"),
     issuesList: required<HTMLOListElement>("issues-list"),
