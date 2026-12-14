@@ -1,10 +1,16 @@
 # Changelog
 
-## 0.5.0
+## 0.6.0
 
 #### 🚀 Enhancement
 
 - Downloaded the records and results gzipped where they are published so, and kept them in the browser between visits, so a return visit downloads only what changed ([#16](https://github.com/dandi-validations/dandi-validations-dashboard/pull/16))
+
+## 0.5.0
+
+#### 🚀 Enhancement
+
+- Added a hint under the common issues' search suggestions on excluding a term, quoting a phrase, taking several values or typing a count ([#18](https://github.com/dandi-validations/dandi-validations-dashboard/pull/18))
 
 ## 0.4.1
 

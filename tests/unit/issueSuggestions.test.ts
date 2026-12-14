@@ -4,6 +4,7 @@ import {
   applySuggestion,
   formatTerm,
   hasTag,
+  suggestionTip,
   toggleTag,
   suggestIssueTerms,
   type Suggestion,
@@ -167,5 +168,40 @@ describe("hasTag and toggleTag", () => {
   it("quotes a value with a space", () => {
     expect(toggleTag("", "standard", "DANDI LAYOUT")).toBe('standard:"DANDI LAYOUT"');
     expect(toggleTag('standard:"DANDI LAYOUT"', "standard", "DANDI LAYOUT")).toBe("");
+  });
+});
+
+describe("suggestionTip", () => {
+  /** A hint as it reads, its code in backticks. */
+  const read = (query: string, caret = query.length): string | null =>
+    suggestionTip(query, caret)
+      ?.map((part) => (typeof part === "string" ? part : `\`${part.code}\``))
+      .join("") ?? null;
+
+  it.each([
+    ["", 0],
+    ["severity:error ", 15],
+    ["-", 1],
+  ])("tells a new term in %j how to leave one out and quote a phrase", (query, caret) => {
+    expect(read(query, caret)).toBe(
+      'Every term must match. Put `-` in front to leave a term out, as in `-severity:hint`, and quotes around words to find them together, as in `"argument missing"`.',
+    );
+  });
+
+  it.each([
+    ["severity:", "severity:error,warning"],
+    ["-validator:py", "validator:pynwb,nwbinspector"],
+    ["standard:", "standard:NWB,BIDS"],
+    ["dandiset:20", "dandiset:000020,000021"],
+  ])("tells a value of %j that it takes several", (query, example) => {
+    expect(read(query)).toBe(`Commas take any of several, as in \`${example}\`.`);
+  });
+
+  it.each(["dandisets:", "results:>1", "assets:", "files:", "ids:"])("tells a count of %j it may be typed", (query) => {
+    expect(read(query)).toBe("Or type your own: `12`, `<=5`, or a range such as `5..20` or `10..*`.");
+  });
+
+  it.each(["subject", "validatr:", "description:x"])("says nothing while %j is typed", (query) => {
+    expect(read(query)).toBe(null);
   });
 });
