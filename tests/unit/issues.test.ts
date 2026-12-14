@@ -6,6 +6,7 @@ import {
   orderIssues,
   readCapsuleIssues,
   readCommonIssues,
+  standardOf,
   validatorCounts,
 } from "../../src/lib/issues";
 import { fixture } from "./helpers/fixtures";
@@ -18,7 +19,7 @@ describe("readCommonIssues", () => {
       issue: "NWBI.check_subject_age",
       severity: "ERROR",
       validator: "nwbinspector",
-      standard: "",
+      standard: "NWB",
       dandisets: 11,
       shareOfDandisets: 0.7857,
       results: 1219,
@@ -54,6 +55,18 @@ describe("readCommonIssues", () => {
   });
 });
 
+describe("standardOf", () => {
+  it.each([
+    ["pynwb", "NWB", "NWB"],
+    ["nwbinspector", "", "NWB"],
+    ["nwbinspector", "BIDS", "BIDS"],
+    ["dandi", "", ""],
+    ["constructor", "", ""],
+  ])("gives %s's result naming %j the standard %j", (validator, named, standard) => {
+    expect(standardOf(validator, named)).toBe(standard);
+  });
+});
+
 describe("readCapsuleIssues", () => {
   it("reads each line of the state, the most severe issues first", () => {
     const state = readCapsuleIssues(fixture("capsule_issues.jsonl"));
@@ -65,7 +78,7 @@ describe("readCapsuleIssues", () => {
       issue: "NWBI.check_subject_age",
       severity: "ERROR",
       validator: "nwbinspector",
-      standard: "",
+      standard: "NWB",
       results: 87,
       files: 87,
       ids: { "NWBI.check_subject_age": 87 },

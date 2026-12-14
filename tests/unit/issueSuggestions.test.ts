@@ -61,7 +61,7 @@ describe("suggestIssueTerms", () => {
           "Matching values",
           "validator:nwbinspector (3 issues)",
           "validator:pynwb (2 issues)",
-          "standard:NWB (2 issues)",
+          "standard:NWB (5 issues)",
         ],
       ],
     ],
@@ -82,7 +82,7 @@ describe("suggestIssueTerms", () => {
       "validator:",
       [["Validators", "validator:nwbinspector (3 issues)", "validator:pynwb (2 issues)"]],
     ],
-    ["the standards", "standard:n", [["Standards", "standard:NWB (2 issues)"]]],
+    ["the standards", "standard:n", [["Standards", "standard:NWB (5 issues)"]]],
     [
       "the Dandisets with the most of the issues",
       "dandiset:",

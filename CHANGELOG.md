@@ -1,10 +1,16 @@
 # Changelog
 
-## 0.12.0
+## 0.13.0
 
 #### 🚀 Enhancement
 
 - Replaced the validator dropdown with a row of validator toggles like the severities', each with its count, on the issue filters and a Dandiset's page ([#26](https://github.com/dandi-validations/dandi-validations-dashboard/pull/26))
+
+## 0.12.0
+
+#### 🚀 Enhancement
+
+- Counted nwbinspector's issues as the NWB standard's, so they carry its tag and `standard:NWB` finds them ([#24](https://github.com/dandi-validations/dandi-validations-dashboard/pull/24))
 
 ## 0.11.0
 
