@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { defaultFilter, isDefaultFilter, matchesIssue, matchesTerms, searchTerms } from "../../src/lib/filters";
+import {
+  defaultFilter,
+  isDefaultFilter,
+  matchesControls,
+  matchesIssue,
+  matchesTerms,
+  searchTerms,
+} from "../../src/lib/filters";
 import type { IssueIdentity } from "../../src/lib/issues";
 
 const ISSUE: IssueIdentity = {
@@ -20,6 +27,12 @@ describe("filters", () => {
     expect(matchesIssue(ISSUE, { ...defaultFilter(), validator: "pynwb" })).toBe(false);
     expect(matchesIssue(ISSUE, { ...defaultFilter(), validator: "nwbinspector" })).toBe(true);
     expect(isDefaultFilter({ ...defaultFilter(), validator: "pynwb" })).toBe(false);
+  });
+
+  it("checks the severities and the validator alone, whatever the search", () => {
+    expect(matchesControls(ISSUE, { ...defaultFilter(), query: "nothing like it" })).toBe(true);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), severities: new Set(["WARNING"]) })).toBe(false);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), validator: "pynwb" })).toBe(false);
   });
 
   it("searches every word, in any case, in the issue and any other text given", () => {

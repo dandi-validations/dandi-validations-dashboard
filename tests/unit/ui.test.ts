@@ -160,21 +160,55 @@ describe("issues counted before the records kept each Dandiset's", () => {
     const els = { list: el("ol"), empty: el("p"), more: el("button"), count: el("span") };
     const issues = readCommonIssues(fixture("common_issues.tsv"));
     const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
-    renderCommonIssues(els, issues, issues.length, null, 2, links);
+    const tags = { has: () => false, toggle: vi.fn() };
+    renderCommonIssues(els, issues, issues.length, null, 2, links, tags);
     expect(els.list.children.length).toBe(2);
     expect(els.more.hidden).toBe(false);
     expect(els.more.textContent).toBe("Show all 5 issues");
     expect(els.list.querySelector(".meter-figure")?.textContent).toBe("11 of 14");
-    const details = els.list.querySelector("details")!;
+    const row = els.list.querySelector("li")!;
+    const details = row.querySelector("details")!;
     details.open = true;
     details.dispatchEvent(new Event("toggle"));
-    expect([...details.querySelectorAll(".dandiset-link")].map((link) => link.textContent)).toEqual(
-      issue0Examples(issues),
-    );
-    renderCommonIssues(els, [], 0, null, 2, links);
+    expect([...row.querySelectorAll(".dandiset-link")].map((link) => link.textContent)).toEqual(issue0Examples(issues));
+    renderCommonIssues(els, [], 0, null, 2, links, tags);
     expect(els.empty.textContent).toBe("No issues were found in the results of this capsule tag.");
-    renderCommonIssues(els, [{ ...issues[0], shareOfDandisets: 0 }], 1, null, 2, links);
+    renderCommonIssues(els, [{ ...issues[0], shareOfDandisets: 0 }], 1, null, 2, links, tags);
     expect(els.list.querySelector(".meter-figure")?.textContent).toBe("11 of 11");
+  });
+
+  it("carry tags under each header, pressed while their terms are in the search", () => {
+    const els = { list: el("ol"), empty: el("p"), more: el("button"), count: el("span") };
+    const issues = readCommonIssues(fixture("common_issues.tsv"));
+    const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
+    const tags = { has: (key: string, value: string) => key === "validator" && value === "pynwb", toggle: vi.fn() };
+    renderCommonIssues(els, issues, issues.length, null, 5, links, tags);
+    const rows = [...els.list.querySelectorAll("li")];
+    const read = (row: Element): string[] =>
+      [...row.querySelectorAll(".issue-tag")].map(
+        (tag) => `${tag.textContent}${tag.getAttribute("aria-pressed") === "true" ? "*" : ""}`,
+      );
+    expect(read(rows[0])).toEqual(["severityerror", "validatornwbinspector"]);
+    expect(read(rows[1])).toEqual(["severityerror", "validatorpynwb*", "standardNWB"]);
+    expect(rows[1].querySelector(".issue-tags-counts")?.textContent).toBe("1,540 results in 600 assets");
+    const pressed = rows[1].querySelector<HTMLButtonElement>(".issue-tag[aria-pressed='true']")!;
+    expect(pressed.title).toBe("Take validator:pynwb out of the search");
+    expect(rows[0].querySelector<HTMLButtonElement>(".issue-tag")?.title).toBe("Search for severity:error");
+    pressed.click();
+    expect(tags.toggle).toHaveBeenCalledWith("validator", "pynwb");
+    // The tags stay out of the header that opens the issue, and the body opens under them.
+    const summary = rows[1].querySelector("summary")!;
+    expect(summary.querySelector("button")).toBe(null);
+    const body = rows[1].querySelector<HTMLElement>(".issue-body")!;
+    expect(summary.getAttribute("aria-controls")).toBe(body.id);
+    expect(body.hidden).toBe(true);
+    const details = rows[1].querySelector("details")!;
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+    expect(body.hidden).toBe(false);
+    details.open = false;
+    details.dispatchEvent(new Event("toggle"));
+    expect(body.hidden).toBe(true);
   });
 
   it("leave the grid empty, saying why", () => {

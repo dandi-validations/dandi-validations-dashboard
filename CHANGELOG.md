@@ -1,10 +1,22 @@
 # Changelog
 
-## 0.4.0
+## 0.5.0
 
 #### 🚀 Enhancement
 
 - Downloaded the records and results gzipped where they are published so, and kept them in the browser between visits, so a return visit downloads only what changed ([#16](https://github.com/dandi-validations/dandi-validations-dashboard/pull/16))
+
+## 0.4.1
+
+#### 🐛 Bug Fix
+
+- Raised the contrast of links, pressed buttons, the severity bar's labels and empty severity filters to at least 4.5:1 in both themes ([#17](https://github.com/dandi-validations/dandi-validations-dashboard/pull/17))
+
+## 0.4.0
+
+#### 🚀 Enhancement
+
+- Added qualifiers such as `severity:error` or `dandisets:>10` to the common issues' search, suggested as you type, set by clicking an issue's tags, and kept in the URL ([#13](https://github.com/dandi-validations/dandi-validations-dashboard/pull/13))
 
 ## 0.3.0
 

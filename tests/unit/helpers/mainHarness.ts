@@ -30,6 +30,8 @@ export function githubFetch(files: Map<string, string> = mockFiles()): FetchRout
 /** jsdom draws nothing, so scrolling to the top of a new view is a no-op here. */
 export function stubScrolling(): void {
   window.scrollTo = () => {};
+  // jsdom lays nothing out, so it has no scrollIntoView for the search's suggestions to call.
+  Element.prototype.scrollIntoView = () => {};
 }
 
 /** Clicks the link or button whose text is `text`, inside `root`. */
