@@ -621,7 +621,89 @@ label,
 .issue-filters {
   margin-top: 22px;
 }
+/* The issue search and its dropdown of suggestions: qualifiers, then the values of the one typed. */
+.search-field {
+  position: relative;
+  width: 20rem;
+  max-width: 100%;
+}
+.search-field .search-input {
+  width: 100%;
+}
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 24px));
+  max-height: 340px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  text-align: left;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px var(--color-shadow);
+}
+.search-group-label {
+  padding: 6px 10px 2px;
+  color: var(--color-text-secondary);
+  font-size: 0.68em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.search-option {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.search-option[aria-selected="true"] {
+  background: var(--color-accent-subtle);
+}
+.search-option-term {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.search-option-key {
+  color: var(--color-link);
+}
+.search-option-value {
+  font-weight: 600;
+  color: var(--color-text);
+}
+/* A qualifier's description lines up in a column beside its key. */
+.search-option-qualifier .search-option-term {
+  flex: 0 0 auto;
+  min-width: 11ch;
+}
+.search-option-hint,
+.search-option-count {
+  color: var(--color-text-secondary);
+}
+.search-option-count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 
+/* What the issue search could not read, just under its bar. */
+.search-note {
+  max-width: 48rem;
+  margin: -6px auto 12px;
+  text-align: center;
+}
 /* Each version as a small stat tile, so the tag's versions read like the totals row below them. */
 .version-chips {
   display: flex;
@@ -1539,6 +1621,64 @@ details[open] > .issue-summary::before {
 .issue-summary > .segbar {
   width: 120px;
 }
+/* A common issue's header has no meta line: its tags, under it, say where it comes from. */
+.issue-summary-tagged {
+  grid-template-areas: "head share";
+  padding-bottom: 6px;
+}
+
+/* Tags reading `key | value`, as on CodyCBakerPhD/website's records: each puts its term in the search. */
+.issue-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 10px 28px;
+}
+.issue-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 1px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.76em;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.issue-tag:hover {
+  border-color: var(--color-accent);
+}
+.issue-tag:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.issue-tag[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+.issue-tag-key {
+  color: var(--color-text-secondary);
+}
+.issue-tag-key::after {
+  content: "|";
+  margin-left: 5px;
+  color: var(--color-border);
+}
+.issue-tag-value {
+  font-weight: 600;
+}
+.issue-tags-counts {
+  margin-left: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.82em;
+}
 
 .issue-body {
   padding: 4px 12px 16px 28px;
@@ -2051,7 +2191,8 @@ details[open] > .issue-summary::before {
     height: 30px;
     width: 30px;
   }
-  .search-input {
+  .search-input,
+  .search-field {
     width: 100%;
   }
   /* A row's figures over its columns, two to a line. */
@@ -2074,6 +2215,11 @@ details[open] > .issue-summary::before {
       "meta"
       "share";
   }
+  .issue-summary-tagged {
+    grid-template-areas:
+      "head"
+      "share";
+  }
   .site-footer {
     flex-direction: column;
     align-items: center;
@@ -2090,7 +2236,8 @@ details[open] > .issue-summary::before {
     opacity: 0.4;
   }
   .dashboard,
-  .issue-summary::before {
+  .issue-summary::before,
+  .issue-tag {
     transition: none;
   }
   .refresh-btn:disabled svg {

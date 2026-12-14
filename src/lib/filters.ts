@@ -24,11 +24,17 @@ export function matchesTerms(terms: readonly string[], ...haystacks: (string | n
   return terms.every((term) => text.includes(term));
 }
 
+/** Whether an issue is of a severity toggled on and from the validator picked, whatever the search. */
+export function matchesControls(issue: IssueIdentity, filter: IssueFilter): boolean {
+  return filter.severities.has(issue.severity) && (filter.validator === "" || issue.validator === filter.validator);
+}
+
 /** Whether an issue passes the filter, searching its name and any other text given. */
 export function matchesIssue(issue: IssueIdentity, filter: IssueFilter, ...extra: (string | null)[]): boolean {
-  if (!filter.severities.has(issue.severity)) return false;
-  if (filter.validator !== "" && issue.validator !== filter.validator) return false;
-  return matchesTerms(searchTerms(filter.query), issue.issue, issue.validator, issue.standard, ...extra);
+  return (
+    matchesControls(issue, filter) &&
+    matchesTerms(searchTerms(filter.query), issue.issue, issue.validator, issue.standard, ...extra)
+  );
 }
 
 export function isDefaultFilter(filter: IssueFilter): boolean {

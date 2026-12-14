@@ -1,6 +1,9 @@
 // The common issues of a capsule tag: one row per issue, the most widespread first, each with the
-// share of the Dandisets that have it; open one to see which, and follow one to its results.
+// share of the Dandisets that have it; open one to see which, and follow one to its results. Under
+// each, tags reading `key | value` (its severity, validator and standard) put their term in the
+// search, or take it out, as the tags on CodyCBakerPhD/website's records and DANDI Compute's jobs do.
 import { formatCount, formatPercent, plural } from "../lib/format";
+import type { QueryNote } from "../lib/issueQuery";
 import { occurrencesOf, type CommonIssue, type DandisetIssues } from "../lib/issues";
 import { clear, el, followInPlace } from "./dom";
 import { meter } from "./marks";
@@ -9,6 +12,14 @@ import { severityTag } from "./palette";
 export interface DandisetLinks {
   href(dandisetId: string, issue?: string): string;
   open(dandisetId: string, issue?: string): void;
+}
+
+/** The issue search, as an issue's tags read and change it. */
+export interface IssueTags {
+  /** Whether the search has the tag `key:value` in it. */
+  has(key: string, value: string): boolean;
+  /** Puts the tag in the search, or takes it out. */
+  toggle(key: string, value: string): void;
 }
 
 export interface CommonIssuesElements {
@@ -37,8 +48,13 @@ function dandisetsRead(issue: CommonIssue, state: readonly DandisetIssues[] | nu
   return issue.shareOfDandisets > 0 ? Math.round(issue.dandisets / issue.shareOfDandisets) : issue.dandisets;
 }
 
-function issueBody(issue: CommonIssue, state: readonly DandisetIssues[] | null, links: DandisetLinks): HTMLElement {
-  const body = el("div", "issue-body");
+/** Fills an issue's body the first time it is opened. */
+function fillIssueBody(
+  body: HTMLElement,
+  issue: CommonIssue,
+  state: readonly DandisetIssues[] | null,
+  links: DandisetLinks,
+): void {
   if (state === null) {
     body.append(
       el("p", "hint", "The Dandisets with the most results of it:"),
@@ -48,7 +64,7 @@ function issueBody(issue: CommonIssue, state: readonly DandisetIssues[] | null, 
         ...issue.exampleDandisets.flatMap((id, index) => [index ? ", " : "", dandisetLink(links, id, issue.issue)]),
       ),
     );
-    return body;
+    return;
   }
   const rows = occurrencesOf(issue, state).map((found) =>
     el(
@@ -72,23 +88,34 @@ function issueBody(issue: CommonIssue, state: readonly DandisetIssues[] | null, 
       ),
     );
   }
-  return body;
 }
 
-function issueRow(issue: CommonIssue, state: readonly DandisetIssues[] | null, links: DandisetLinks): HTMLLIElement {
+/** A tag reading `key | value`, pressed while its term is in the search. */
+function tagButton(tags: IssueTags, key: string, value: string): HTMLButtonElement {
+  const pressed = tags.has(key, value);
+  const button = el("button", "issue-tag", el("span", "issue-tag-key", key), el("span", "issue-tag-value", value));
+  button.type = "button";
+  button.setAttribute("aria-pressed", String(pressed));
+  button.title = pressed ? `Take ${key}:${value} out of the search` : `Search for ${key}:${value}`;
+  button.addEventListener("click", () => tags.toggle(key, value));
+  return button;
+}
+
+// The tags sit between the header that opens an issue and its body, so they stay in view while it is
+// closed, and the body is a sibling of the <details> rather than inside it; the header is the
+// <summary>, which would hide buttons nested in it from assistive technology.
+function issueRow(
+  issue: CommonIssue,
+  index: number,
+  state: readonly DandisetIssues[] | null,
+  links: DandisetLinks,
+  tags: IssueTags,
+): HTMLLIElement {
   const read = dandisetsRead(issue, state);
-  const meta = [
-    issue.validator,
-    issue.standard,
-    `${plural(issue.results, "result")} in ${plural(issue.files, "asset")}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const summary = el(
     "summary",
-    "issue-summary",
+    "issue-summary issue-summary-tagged",
     el("span", "issue-head", severityTag(issue.severity), el("code", "issue-name", issue.issue)),
-    el("span", "issue-meta", meta),
     meter(
       issue.dandisets,
       read,
@@ -97,10 +124,23 @@ function issueRow(issue: CommonIssue, state: readonly DandisetIssues[] | null, l
     ),
   );
   const details = el("details", "issue-row", summary);
+  const tagRow = el(
+    "div",
+    "issue-tags",
+    tagButton(tags, "severity", issue.severity.toLowerCase()),
+    issue.validator ? tagButton(tags, "validator", issue.validator) : null,
+    issue.standard ? tagButton(tags, "standard", issue.standard) : null,
+    el("span", "issue-tags-counts", `${plural(issue.results, "result")} in ${plural(issue.files, "asset")}`),
+  );
+  const body = el("div", "issue-body");
+  body.id = `common-issue-${index}`;
+  body.hidden = true;
+  summary.setAttribute("aria-controls", body.id);
   details.addEventListener("toggle", () => {
-    if (details.open && details.childElementCount === 1) details.append(issueBody(issue, state, links));
+    if (details.open && body.childElementCount === 0) fillIssueBody(body, issue, state, links);
+    body.hidden = !details.open;
   });
-  return el("li", null, details);
+  return el("li", null, details, tagRow, body);
 }
 
 /** Draws the first `limit` of the issues that pass the filters, out of `total` issues in all. */
@@ -111,6 +151,7 @@ export function renderCommonIssues(
   state: readonly DandisetIssues[] | null,
   limit: number,
   links: DandisetLinks,
+  tags: IssueTags,
 ): void {
   clear(els.list);
   els.count.textContent =
@@ -118,7 +159,15 @@ export function renderCommonIssues(
   els.empty.hidden = issues.length > 0;
   els.empty.textContent =
     total === 0 ? "No issues were found in the results of this capsule tag." : "No issue matches the filters.";
-  els.list.append(...issues.slice(0, limit).map((issue) => issueRow(issue, state, links)));
+  els.list.append(...issues.slice(0, limit).map((issue, index) => issueRow(issue, index, state, links, tags)));
   els.more.hidden = issues.length <= limit;
   els.more.textContent = `Show all ${plural(issues.length, "issue")}`;
+}
+
+/** Says what became of each term of the search that could not be used as typed. */
+export function renderQueryNotes(note: HTMLParagraphElement, notes: readonly QueryNote[]): void {
+  note.replaceChildren(
+    ...notes.flatMap((each, index) => [index ? " " : "", each.lead, el("code", null, each.token), each.rest]),
+  );
+  note.hidden = notes.length === 0;
 }

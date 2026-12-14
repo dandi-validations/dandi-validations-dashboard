@@ -146,17 +146,35 @@
         <div id="overview-view" class="view">
           <!-- The issue filters scope both the Common Issues and the Issue Grid tabs. -->
           <div id="issue-filters" class="ControllerContainer issue-filters" role="group" aria-label="Filter the issues">
-            <input
-              type="search"
-              id="issue-search"
-              class="search-input"
-              placeholder="Search issues"
-              aria-label="Search issues"
-              autocomplete="off"
-            />
+            <div class="search-field">
+              <input
+                type="search"
+                id="issue-search"
+                class="search-input"
+                placeholder="Search, e.g. validator:pynwb dandisets:>5"
+                aria-label="Search issues"
+                aria-describedby="issue-search-note"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="issue-search-suggestions"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <!-- Out of the tab order (as a scrolling box it would be in it), since the arrow keys move through it. -->
+              <ul
+                id="issue-search-suggestions"
+                class="search-suggestions"
+                role="listbox"
+                aria-label="Suggestions"
+                tabindex="-1"
+                hidden
+              ></ul>
+            </div>
             <div id="issue-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
             <select id="issue-validator-filter" aria-label="Validator"></select>
           </div>
+          <p id="issue-search-note" class="search-note hint err" aria-live="polite" hidden></p>
 
           <section class="view-section" id="issues-card" aria-labelledby="issues-title">
             <h2 id="issues-title" class="section-title">
