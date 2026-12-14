@@ -38,6 +38,17 @@ export interface DandisetIssues {
   issues: DandisetIssue[];
 }
 
+/**
+ * The standard each validator checks against, for its results that `dandi validate` names none for:
+ * nwbinspector's are NWB's best practices, as pynwb's are NWB's schema.
+ */
+const VALIDATOR_STANDARDS = new Map([["nwbinspector", "NWB"]]);
+
+/** The standard a result was reported against: the one it names, or else its validator's, or "". */
+export function standardOf(validator: string, standard: string): string {
+  return standard || (VALIDATOR_STANDARDS.get(validator) ?? "");
+}
+
 /** One key per issue, the same for a row of the table and an entry of the state. */
 export function issueKey(issue: IssueIdentity): string {
   return [issue.issue, issue.severity, issue.validator, issue.standard].join("\u001f");
@@ -58,11 +69,12 @@ export function readCommonIssues(text: string): CommonIssue[] {
     const severity = readIssueSeverity(row.severity);
     const issue = textCell(row.issue);
     if (severity === null || issue === null) continue;
+    const validator = textCell(row.validator) ?? "";
     issues.push({
       issue,
       severity,
-      validator: textCell(row.validator) ?? "",
-      standard: textCell(row.standard) ?? "",
+      validator,
+      standard: standardOf(validator, textCell(row.standard) ?? ""),
       dandisets: numberCell(row.dandisets) ?? 0,
       shareOfDandisets: numberCell(row.share_of_dandisets) ?? 0,
       results: numberCell(row.results) ?? 0,
@@ -92,11 +104,12 @@ function readDandisetIssue(value: unknown): DandisetIssue | null {
       if (typeof count === "number") ids[id] = count;
     }
   }
+  const validator = typeof value.validator === "string" ? value.validator : "";
   return {
     issue: value.issue,
     severity,
-    validator: typeof value.validator === "string" ? value.validator : "",
-    standard: typeof value.standard === "string" ? value.standard : "",
+    validator,
+    standard: standardOf(validator, typeof value.standard === "string" ? value.standard : ""),
     results: typeof value.results === "number" ? value.results : 0,
     files: typeof value.files === "number" ? value.files : 0,
     ids,
