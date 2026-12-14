@@ -2,10 +2,11 @@
 // share of the Dandisets that have it; open one to see which, and follow one to its results. Under
 // each, tags reading `key | value` (its severity, validator and standard) put their term in the
 // search, or take it out, as the tags on CodyCBakerPhD/website's records and DANDI Compute's jobs do.
+// The issues open are the tab's to keep, so that a link to it opens them again.
 import { formatCount, formatPercent, plural } from "../lib/format";
 import type { QueryNote } from "../lib/issueQuery";
 import { occurrencesOf, type CommonIssue, type DandisetIssues } from "../lib/issues";
-import { clear, el, followInPlace } from "./dom";
+import { clear, disclose, el, followInPlace } from "./dom";
 import { meter } from "./marks";
 import { severityTag } from "./palette";
 
@@ -20,6 +21,13 @@ export interface IssueTags {
   has(key: string, value: string): boolean;
   /** Puts the tag in the search, or takes it out. */
   toggle(key: string, value: string): void;
+}
+
+/** The rows a page has open, by name, which a link to it opens again. */
+export interface OpenRows {
+  has(key: string): boolean;
+  /** Notes a row a person opened or closed. */
+  set(key: string, open: boolean): void;
 }
 
 export interface CommonIssuesElements {
@@ -110,6 +118,7 @@ function issueRow(
   state: readonly DandisetIssues[] | null,
   links: DandisetLinks,
   tags: IssueTags,
+  open: OpenRows,
 ): HTMLLIElement {
   const read = dandisetsRead(issue, state);
   const summary = el(
@@ -136,10 +145,13 @@ function issueRow(
   body.id = `common-issue-${index}`;
   body.hidden = true;
   summary.setAttribute("aria-controls", body.id);
-  details.addEventListener("toggle", () => {
+  const reveal = (): void => {
     if (details.open && body.childElementCount === 0) fillIssueBody(body, issue, state, links);
     body.hidden = !details.open;
-  });
+  };
+  details.addEventListener("toggle", reveal);
+  disclose(details, open.has(issue.issue), (opened) => open.set(issue.issue, opened));
+  reveal();
   return el("li", null, details, tagRow, body);
 }
 
@@ -152,6 +164,7 @@ export function renderCommonIssues(
   limit: number,
   links: DandisetLinks,
   tags: IssueTags,
+  open: OpenRows,
 ): void {
   clear(els.list);
   els.count.textContent =
@@ -159,7 +172,7 @@ export function renderCommonIssues(
   els.empty.hidden = issues.length > 0;
   els.empty.textContent =
     total === 0 ? "No issues were found in the results of this capsule tag." : "No issue matches the filters.";
-  els.list.append(...issues.slice(0, limit).map((issue, index) => issueRow(issue, index, state, links, tags)));
+  els.list.append(...issues.slice(0, limit).map((issue, index) => issueRow(issue, index, state, links, tags, open)));
   els.more.hidden = issues.length <= limit;
   els.more.textContent = `Show all ${plural(issues.length, "issue")}`;
 }

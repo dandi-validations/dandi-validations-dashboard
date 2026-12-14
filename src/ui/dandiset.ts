@@ -1,15 +1,19 @@
 // One Dandiset's capsule: what the run was, its results by severity, and every issue in them,
 // grouped by issue or by file, with the messages and the files of each. The counts the records keep
 // (capsule_issues.jsonl) are drawn at once; the full results (validation.jsonl) replace them once
-// read, and stay the only place messages and files come from.
+// read, and stay the only place messages and files come from. How the issues are grouped, filtered,
+// how many are shown and which are open are the page's state, which its URL holds.
 import type { Capsule } from "../lib/capsules";
 import { matchesIssue, matchesTerms, searchTerms, type IssueFilter } from "../lib/filters";
 import { formatCount, formatDuration, formatPercent, formatSize, plural } from "../lib/format";
 import { compareIssues, validatorsOf, type DandisetIssue, type DandisetIssues } from "../lib/issues";
+import { DEFAULT_DANDISET_PAGE, type DandisetPageState } from "../lib/pageState";
 import {
+  RESULTS_PAGE,
   groupByFile,
   groupByIssue,
   type FileGroup,
+  type Grouping,
   type IssueGroup,
   type Results,
   type ValidationResult,
@@ -18,7 +22,7 @@ import { ISSUE_SEVERITIES, issueCount, type IssueSeverity } from "../lib/severit
 import { archiveUrl, capsuleUrl, neurosiftDandisetUrl, neurosiftUrl, resultsPageUrl } from "../lib/sources";
 import { STATUS_DESCRIPTIONS } from "../lib/status";
 import { button } from "@brain-bbqs/ui";
-import { clear, el, externalLink, followInPlace } from "./dom";
+import { clear, disclose, el, externalLink, followInPlace, press } from "./dom";
 import { createFilterControls } from "./filterControls";
 import { fitTallBarLabels, meter, renderLegend, segmentedBar, statTile, tallBar } from "./marks";
 import { severityParts, severityTag, statusTag } from "./palette";
@@ -44,24 +48,28 @@ export interface DandisetContext {
 }
 
 export interface DandisetViewLinks {
-  /** The view of this Dandiset with only `issue`, or every issue for null. */
-  issueHref(issue: string | null): string;
+  /** Shows only `issue`, or every issue for null. */
   pin(issue: string | null): void;
   retryResults(): void;
 }
 
 export interface DandisetView {
-  show(context: DandisetContext): void;
+  /**
+   * Draws a Dandiset, set up as `state` says (as its URL does), or else as it was if it is the one
+   * shown, or as it starts if it is another.
+   */
+  show(context: DandisetContext, state?: DandisetPageState): void;
   /** Redraws only where the issues come from, for the progress of reading the results. */
   showProgress(context: DandisetContext): void;
+  /** How the page is set up, as its URL holds it. */
+  readonly state: DandisetPageState;
 }
 
-const PAGE = 50;
 const MESSAGES = 5;
 const FILES = 20;
 const RESULTS = 50;
-
-type Grouping = "issue" | "file";
+/** How the rows grouped by asset name the results about the Dandiset as a whole, which have no path. */
+const WHOLE_DANDISET = ".";
 
 /** Opens an NWB file in Neurosift, when the results say where its content was streamed from. */
 function fileLinks(
@@ -136,10 +144,18 @@ function capsuleNote(ctx: DandisetContext): string | null {
   return `${STATUS_DESCRIPTIONS[capsule.status]} This capsule is ${capsule.status}${exit}${time}, so it has no results.`;
 }
 
-export function createDandisetView(els: AppElements, tooltip: Tooltip, links: DandisetViewLinks): DandisetView {
+export function createDandisetView(
+  els: AppElements,
+  tooltip: Tooltip,
+  links: DandisetViewLinks,
+  onChange: (typing: boolean) => void,
+): DandisetView {
   let context: DandisetContext | null = null;
-  let grouping: Grouping = "issue";
-  let limit = PAGE;
+  let grouping: Grouping = DEFAULT_DANDISET_PAGE.grouping;
+  let limit = DEFAULT_DANDISET_PAGE.shown;
+  /** The rows open: issues by name, or assets by path, as they are grouped. */
+  let open = new Set<string>();
+  const groupButtons: Record<Grouping, HTMLButtonElement> = { issue: els.groupIssuesBtn, file: els.groupFilesBtn };
 
   const controls = createFilterControls(
     {
@@ -147,24 +163,27 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
       severities: els.resultSeverityFilter,
       validator: els.resultValidatorFilter,
     },
-    () => {
-      limit = PAGE;
+    (_filter, typing) => {
+      limit = RESULTS_PAGE;
       renderList();
+      onChange(typing);
     },
   );
 
   function setGrouping(next: Grouping): void {
     grouping = next;
-    limit = PAGE;
-    els.groupIssuesBtn.setAttribute("aria-pressed", String(next === "issue"));
-    els.groupFilesBtn.setAttribute("aria-pressed", String(next === "file"));
+    limit = RESULTS_PAGE;
+    open = new Set();
+    press(groupButtons, grouping);
     renderList();
+    onChange(false);
   }
   els.groupIssuesBtn.addEventListener("click", () => setGrouping("issue"));
   els.groupFilesBtn.addEventListener("click", () => setGrouping("file"));
   els.dandisetMoreBtn.addEventListener("click", () => {
-    limit += PAGE;
+    limit += RESULTS_PAGE;
     renderList();
+    onChange(false);
   });
   followInPlace(els.unpinIssueLink, () => links.pin(null));
 
@@ -174,6 +193,24 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
 
   function loadedResults(): Results | null {
     return context?.results.kind === "loaded" ? context.results.results : null;
+  }
+
+  /**
+   * Opens a row if the page has it open, or it is the issue pinned (which is open whatever the page
+   * has), filling its body the first time it is open, and notes it as a person opens and closes it.
+   */
+  function openRow(details: HTMLDetailsElement, key: string, pinned: boolean, body?: () => HTMLElement): void {
+    const fill = (): void => {
+      if (body && details.open && details.childElementCount === 1) details.append(body());
+    };
+    details.addEventListener("toggle", fill);
+    disclose(details, pinned || open.has(key), (opened) => {
+      if (pinned) return;
+      if (opened) open.add(key);
+      else open.delete(key);
+      onChange(false);
+    });
+    fill();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -294,10 +331,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
       ),
     );
     const details = el("details", "issue-row", summary);
-    details.addEventListener("toggle", () => {
-      if (details.open && details.childElementCount === 1) details.append(issueGroupBody(group, ctx, results));
-    });
-    if (ctx.pinnedIssue === group.issue) details.open = true;
+    openRow(details, group.issue, ctx.pinnedIssue === group.issue, () => issueGroupBody(group, ctx, results));
     return el("li", null, details);
   }
 
@@ -391,9 +425,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
       segmentedBar(severityParts(group.counts), tooltip, name),
     );
     const details = el("details", "issue-row", summary);
-    details.addEventListener("toggle", () => {
-      if (details.open && details.childElementCount === 1) details.append(fileGroupBody(group, ctx, results));
-    });
+    openRow(details, group.path ?? WHOLE_DANDISET, false, () => fileGroupBody(group, ctx, results));
     return el("li", null, details);
   }
 
@@ -468,7 +500,7 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
       ),
     );
     const details = el("details", "issue-row", summary, body);
-    if (ctx.pinnedIssue === issue.issue) details.open = true;
+    openRow(details, issue.issue, ctx.pinnedIssue === issue.issue);
     return el("li", null, details);
   }
 
@@ -520,33 +552,33 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
         ? "No issues were found."
         : `No ${noun} matches the filters.`;
     els.dandisetMoreBtn.hidden = total <= limit;
-    els.dandisetMoreBtn.textContent = `Show ${formatCount(Math.min(PAGE, total - limit))} more of ${plural(total, noun)}`;
+    els.dandisetMoreBtn.textContent = `Show ${formatCount(Math.min(RESULTS_PAGE, total - limit))} more of ${plural(total, noun)}`;
   }
 
-  function show(next: DandisetContext): void {
+  function show(next: DandisetContext, state?: DandisetPageState): void {
     const fresh = context === null || context.dandisetId !== next.dandisetId || context.tag !== next.tag;
-    const pinChanged = context?.pinnedIssue !== next.pinnedIssue;
     context = next;
-    if (fresh) {
-      controls.reset();
-      grouping = "issue";
-      els.groupIssuesBtn.setAttribute("aria-pressed", "true");
-      els.groupFilesBtn.setAttribute("aria-pressed", "false");
+    const setUp = state ?? (fresh ? DEFAULT_DANDISET_PAGE : null);
+    if (setUp !== null) {
+      grouping = setUp.grouping;
+      limit = setUp.shown;
+      open = new Set(setUp.open);
+      press(groupButtons, grouping);
     }
-    if (fresh || pinChanged) limit = PAGE;
     renderHeader(next);
 
     const hasIssues = next.results.kind !== "none" || next.line !== null;
     els.dandisetIssuesCard.hidden = !hasIssues;
     els.pinnedIssue.hidden = next.pinnedIssue === null;
     els.pinnedIssueName.textContent = next.pinnedIssue ?? "";
-    els.unpinIssueLink.href = links.issueHref(null);
     renderStatus(next);
 
     const results = loadedResults();
     const identities = results ? groupByIssue(results.issues) : (next.line?.issues ?? []);
     controls.setCounts(severityCounts(identities));
     controls.setValidators(validatorsOf(identities));
+    // After the validators, which a filter's validator must be one of.
+    if (setUp !== null) controls.set(setUp.filter);
     renderList();
   }
 
@@ -556,5 +588,11 @@ export function createDandisetView(els: AppElements, tooltip: Tooltip, links: Da
     renderStatus(next);
   }
 
-  return { show, showProgress };
+  return {
+    show,
+    showProgress,
+    get state() {
+      return { grouping, filter: controls.filter, shown: limit, open: new Set(open) };
+    },
+  };
 }

@@ -2,11 +2,12 @@
 // has on a screen or two) or as the table of their figures, swapped by the switch beside the search: a
 // tag of fewer than GRID_FROM Dandisets opens on the table, and a larger one on the grid, until the switch
 // picks one. The gear beside them sets their order, in either layout (the table's headers set it too), and
-// with the grid how large its tiles are and what their color says. The switch's pick and the grid's size
-// and coloring are kept in the browser between visits; the search and the order are not, as the table's
-// never were.
+// with the grid how large its tiles are and what their color says. All of it is the tab's state, which
+// its URL holds; the switch's pick and the grid's size and coloring are also kept in the browser between
+// visits, for a URL that leaves them out.
 import {
   COLORINGS,
+  DEFAULT_SORT,
   LAYOUTS,
   clampTileSize,
   layoutFor,
@@ -15,12 +16,14 @@ import {
   type Coloring,
   type GridSettings,
   type Layout,
+  type Sort,
 } from "../lib/dandisetGrid";
+import type { DandisetsTabState } from "../lib/pageState";
 import { DANDISETS_KEY } from "../lib/settings";
 import type { DandisetLinks } from "./commonIssues";
 import { createDandisetGrid } from "./dandisetGrid";
-import { SORT_COLUMNS, emptyMessage, renderDandisetsTable, shownRows, type DandisetRow, type Sort } from "./dandisets";
-import { clear, el } from "./dom";
+import { SORT_COLUMNS, emptyMessage, renderDandisetsTable, shownRows, type DandisetRow } from "./dandisets";
+import { clear, el, press } from "./dom";
 import { createSettingsMenu } from "./settingsMenu";
 import type { Tooltip } from "./tooltip";
 
@@ -49,12 +52,12 @@ export interface DandisetsElements {
 export interface DandisetsView {
   /** Draws these Dandisets, every one of the tag's, as the switch, the search and the gear say. */
   render(rows: readonly DandisetRow[]): void;
-}
-
-function press<K extends string>(buttons: Record<K, HTMLButtonElement>, chosen: K): void {
-  for (const [name, button] of Object.entries(buttons) as [K, HTMLButtonElement][]) {
-    button.setAttribute("aria-pressed", String(name === chosen));
-  }
+  /** How the tab is set up, as its URL holds it. */
+  readonly state: DandisetsTabState;
+  /** The layout and grid settings the browser keeps, which a URL that leaves them out takes. */
+  readonly kept: GridSettings;
+  /** Sets the tab up as a URL says, redrawing it if that changes it, without calling back. */
+  set(state: DandisetsTabState): void;
 }
 
 export function createDandisetsView(
@@ -62,9 +65,11 @@ export function createDandisetsView(
   links: DandisetLinks,
   tooltip: Tooltip,
   win: Window = window,
+  onChange: (typing: boolean) => void = () => {},
 ): DandisetsView {
-  let settings: GridSettings = load();
-  let sort: Sort = { key: "dandiset", descending: false };
+  let kept: GridSettings = load();
+  let settings: GridSettings = kept;
+  let sort: Sort = DEFAULT_SORT;
   let query = "";
   let rows: readonly DandisetRow[] = [];
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
@@ -78,9 +83,11 @@ export function createDandisetsView(
     }
   }
 
-  function save(): void {
+  /** Keeps a setting a person changed, and only that one: not those a link set. */
+  function keep(next: Partial<GridSettings>): void {
+    kept = { ...kept, ...next };
     try {
-      win.localStorage.setItem(DANDISETS_KEY, writeGridSettings(settings));
+      win.localStorage.setItem(DANDISETS_KEY, writeGridSettings(kept));
     } catch {
       // A browser that refuses storage keeps the settings for this visit alone.
     }
@@ -134,13 +141,15 @@ export function createDandisetsView(
     sort = next;
     renderControls();
     draw();
+    onChange(false);
   }
 
   function change(next: Partial<GridSettings>): void {
     settings = { ...settings, ...next };
-    save();
+    keep(next);
     renderControls();
     draw();
+    onChange(false);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -152,6 +161,7 @@ export function createDandisetsView(
   els.search.addEventListener("input", () => {
     query = els.search.value;
     draw();
+    onChange(true);
   });
 
   // The tiles grow or shrink as the slider moves, without being drawn again; the size is kept once let go.
@@ -160,7 +170,10 @@ export function createDandisetsView(
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
     grid.resize(settings.tileSize);
   });
-  els.tileSize.addEventListener("change", save);
+  els.tileSize.addEventListener("change", () => {
+    keep({ tileSize: settings.tileSize });
+    onChange(false);
+  });
 
   els.order.addEventListener("change", () => {
     const column = SORT_COLUMNS.find((each) => each.key === els.order.value) ?? SORT_COLUMNS[0];
@@ -178,6 +191,30 @@ export function createDandisetsView(
     render(next) {
       rows = next;
       // A tag's count picks its layout until the switch is used, so another tag can call for the other.
+      renderControls();
+      draw();
+    },
+    get state() {
+      return { ...settings, sort, query };
+    },
+    get kept() {
+      return kept;
+    },
+    set(next) {
+      // A search as typed stays as it is where the URL has it without spaces at its ends.
+      const nextQuery = query.trim() === next.query.trim() ? query : next.query;
+      const same =
+        settings.layout === next.layout &&
+        settings.tileSize === next.tileSize &&
+        settings.coloring === next.coloring &&
+        sort.key === next.sort.key &&
+        sort.descending === next.sort.descending &&
+        query === nextQuery;
+      settings = { layout: next.layout, tileSize: next.tileSize, coloring: next.coloring };
+      sort = next.sort;
+      query = nextQuery;
+      els.search.value = query;
+      if (same) return;
       renderControls();
       draw();
     },

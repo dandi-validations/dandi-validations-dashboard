@@ -40,7 +40,21 @@ The tabs, as on DANDI Compute's page:
   A column of the run times names its Dandisets on hover, and stays open on a click, to be copied.
   It reads the jobs again every 5 minutes while it is open; each square gives its jobs' times on hover and opens its run on GitHub.
 
-Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.
+Every view is a URL that holds where it is and how it is set up, so that it can be reloaded, bookmarked or linked to as it stands:
+
+| View                            | Its parameters                                                                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any view of a capsule tag       | `tag`, or the newest when left out                                                                                                                                                      |
+| Dandisets, where the page opens | `layout` (`grid` or `table`), `tile` (the tiles' size in pixels), `color` (`share` or `status`), `sort` (a column, after a `-` for the greatest first, as in `sort=-assets`) and `find` |
+| Issue Grid (`view=grid`)        | the issue filters, `q` (the search), `severity` (those shown, as in `error,warning`, or `none`) and `validator`, and `sort` (`issues` or `results`)                                     |
+| Common Issues (`view=issues`)   | the issue filters, `sort` (`results`, `files`, `severity` or `dandisets`, after a `-` for the most first), `shown=all`, and `open` once for each issue open                             |
+| One Dandiset (`dandiset=…`)     | `issue` (the one issue shown), `group=file`, the issue filters, `shown` (how many rows) and `open` once for each issue, or asset by its path, open (`.` for the Dandiset as a whole)    |
+| Status (`view=status`)          | `range` (`day` or `week`), `find`, `state` (those shown, as in `failed,running`, or `none`), `cell` (the cells' size in pixels) and `shown` (how many hours, days or weeks)             |
+
+A URL leaves out every setting at its default, and anything it holds that a view cannot use is dropped from it.
+Setting a control rewrites the URL in place, while following a link to another view adds that view to the browser's history, set up as it was last left.
+The Dandisets' layout, tile size and coloring and the Status tab's cell size are also kept in the browser: a URL without one shows the one kept, and a URL with one shows it without keeping it.
+Menus, tooltips and the search's suggestions, which close at the next click, are not kept.
 
 ## Where the data comes from
 

@@ -1,6 +1,6 @@
 // The Dandisets of a capsule tag as a grid of tiles, one each, for when they are too many to read down
-// a table: what each tile is colored by, and how the grid is set up. A Dandiset with nothing to flag is
-// green, and one without results a hatched tile.
+// a table: what each tile is colored by, and how the grid is set up, and the order it shares with the
+// table. A Dandiset with nothing to flag is green, and one without results a hatched tile.
 import type { Capsule } from "./capsules";
 import { SHARE_BINS, SHARE_BIN_LABELS, shareBin } from "./matrix";
 import { errorCount } from "./severity";
@@ -13,6 +13,18 @@ export type Layout = (typeof LAYOUTS)[number];
 /** What a tile's color says: its worst severity, its share of assets with issues, or its capsule's status. */
 export const COLORINGS = ["severity", "share", "status"] as const;
 export type Coloring = (typeof COLORINGS)[number];
+
+/** What the Dandisets can be ordered by, in either layout: the table's columns. */
+export const SORT_KEYS = ["dandiset", "status", "assets", "issues", "files", "distinct", "memory"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
+export interface Sort {
+  key: SortKey;
+  descending: boolean;
+}
+
+/** The order the Dandisets open in: by identifier. */
+export const DEFAULT_SORT: Readonly<Sort> = { key: "dandiset", descending: false };
 
 export const COLORING_LABELS: Readonly<Record<Coloring, string>> = {
   severity: "Worst severity",

@@ -39,8 +39,15 @@ export function floorTo(time: number, unit: GridUnit): number {
   return Math.floor((time - offset) / UNIT_MS[unit]) * UNIT_MS[unit] + offset;
 }
 
+/** How far back the jobs shown were queued: the last 24 hours, the last 7 days, or all time. */
+export const JOBS_RANGES = ["day", "week", "all"] as const;
+export type JobsRange = (typeof JOBS_RANGES)[number];
+
+/** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
+export const TIME_STEP = 30;
+
 /** A column an hour for the last day, a day for the last week, and a day or a week for every job. */
-export function gridUnit(range: "day" | "week" | "all", jobs: readonly Job[], now: Date): GridUnit {
+export function gridUnit(range: JobsRange, jobs: readonly Job[], now: Date): GridUnit {
   if (range === "day") return "hour";
   if (range === "week") return "day";
   const oldest = jobs.reduce((min, job) => Math.min(min, job.createdAt.getTime()), now.getTime());

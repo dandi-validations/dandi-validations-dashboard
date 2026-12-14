@@ -13,6 +13,7 @@ import { el } from "../../src/ui/dom";
 import { POLL_MS, createJobsView, describeJob, jobName, type JobsElements } from "../../src/ui/jobs";
 import { createTooltip } from "../../src/ui/tooltip";
 import { parseJobs } from "../../src/lib/jobs";
+import type { StatusTabState } from "../../src/lib/pageState";
 
 const MOCK_JOBS = mockFiles().get(JOBS_URL) ?? "";
 const NOW = MOCK_CLOCK.now().getTime();
@@ -717,6 +718,85 @@ describe("the gear", () => {
       slide(els, 9);
       expect(size(els)).toBe("8px");
     });
+  });
+});
+
+describe("the tab's state, as its URL holds it", () => {
+  const chips = (els: JobsElements): string[] =>
+    [...els.stateFilter.querySelectorAll(".chip")].map((chip) => chip.getAttribute("aria-pressed") ?? "");
+
+  it("starts on all time, every state, the cell size kept and the latest 30 blocks", () => {
+    localStorage.setItem(JOBS_KEY, writeJobGridSettings({ cellSize: 9 }));
+    const view = createJobsView(elements(), serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
+    expect(view.keptCellSize).toBe(9);
+    expect(view.state).toEqual({
+      range: "all",
+      query: "",
+      states: new Set(["running", "queued", "succeeded", "failed", "cancelled"]),
+      cellSize: 9,
+      shown: 30,
+    });
+  });
+
+  it("sets up as a URL says, keeping none of it and telling of nothing, and redraws once shown", async () => {
+    const els = elements();
+    const onChange = vi.fn();
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock, onChange);
+    const state: StatusTabState = {
+      range: "day",
+      query: "999005",
+      states: new Set(["failed"]),
+      cellSize: 12,
+      shown: 60,
+    };
+    view.set(state);
+    expect(els.range.day.getAttribute("aria-pressed")).toBe("true");
+    expect(els.search.value).toBe("999005");
+    expect(chips(els)).toEqual(["false", "false", "false", "true", "false"]);
+    expect(els.cellSize.value).toBe("12");
+    expect(els.cellSizeValue.textContent).toBe("12 px");
+    view.show();
+    await flush();
+    expect(tiles(els)[0]).toBe("Total jobs | 4");
+    expect(els.grid.querySelector<HTMLElement>(".jobs-plot")?.style.getPropertyValue("--row")).toBe("12px");
+    expect(view.state).toEqual(state);
+    // Set again while shown, it redraws at once.
+    view.set({ ...state, range: "all", query: "" });
+    expect(tiles(els)[0]).toBe("Total jobs | 30");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(localStorage.getItem(JOBS_KEY)).toBe(null);
+    expect(view.keptCellSize).toBe(6);
+    view.hide();
+  });
+
+  it("leaves a search as typed where the URL has it without spaces at its ends", () => {
+    const els = elements();
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
+    els.search.value = "999005 ";
+    els.search.dispatchEvent(new Event("input"));
+    view.set({ ...view.state, query: "999005" });
+    expect(els.search.value).toBe("999005 ");
+  });
+
+  it("tells of each change a person makes, typing or not", async () => {
+    const els = elements();
+    const onChange = vi.fn();
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock, onChange);
+    view.show();
+    await flush();
+    els.range.week.click();
+    els.search.value = "9";
+    els.search.dispatchEvent(new Event("input"));
+    els.stateFilter.querySelector<HTMLButtonElement>(".chip")?.click();
+    els.moreBtn.click();
+    els.cellSize.value = "10";
+    els.cellSize.dispatchEvent(new Event("input"));
+    els.cellSize.dispatchEvent(new Event("change"));
+    expect(onChange.mock.calls).toEqual([[false], [true], [false], [false], [false]]);
+    expect(view.state).toMatchObject({ range: "week", query: "9", cellSize: 10, shown: 60 });
+    expect(view.state.states.has("running")).toBe(false);
+    expect(view.keptCellSize).toBe(10);
+    view.hide();
   });
 });
 

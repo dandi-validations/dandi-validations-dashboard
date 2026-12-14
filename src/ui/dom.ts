@@ -51,6 +51,27 @@ export function followInPlace(link: HTMLAnchorElement, open: () => void): HTMLAn
   return link;
 }
 
+/** Presses the chosen button of a group of which one is pressed at a time, and releases the others. */
+export function press<K extends string>(buttons: Record<K, HTMLButtonElement>, chosen: K): void {
+  for (const [name, button] of Object.entries(buttons) as [K, HTMLButtonElement][]) {
+    button.setAttribute("aria-pressed", String(name === chosen));
+  }
+}
+
+/**
+ * Opens a disclosure or leaves it closed, as the page's state has it, and tells `onToggle` each time a
+ * person opens or closes it: not of the toggle event that opening it here fires, a moment later.
+ */
+export function disclose(details: HTMLDetailsElement, open: boolean, onToggle: (open: boolean) => void): void {
+  let shown = open;
+  details.open = open;
+  details.addEventListener("toggle", () => {
+    if (details.open === shown) return;
+    shown = details.open;
+    onToggle(shown);
+  });
+}
+
 /** Names each cell by its column's header, which a narrow screen shows beside the value once the
  * table's rows are stacked (see .data-table in src/style.css). */
 export function labelColumns(table: HTMLTableElement): void {

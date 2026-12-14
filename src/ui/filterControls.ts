@@ -12,7 +12,13 @@ export interface FilterControls {
   /** How many issues of each severity there are, shown on its toggle. */
   setCounts(counts: Readonly<Record<IssueSeverity, number>>): void;
   setValidators(validators: readonly string[]): void;
-  /** Puts a search in the box, as a link or the Back button brings one, without calling back. */
+  /**
+   * Puts a filter in the controls, as a link or the Back button brings one, without calling back: its
+   * validator only if it is one of those offered, and its search kept as typed where the two differ
+   * only in spaces at their ends (which the URL leaves out).
+   */
+  set(filter: IssueFilter): void;
+  /** Puts a search in the box, without calling back. */
   setQuery(query: string): void;
   reset(): void;
 }
@@ -23,8 +29,13 @@ export interface FilterElements {
   validator: HTMLSelectElement;
 }
 
-export function createFilterControls(els: FilterElements, onChange: (filter: IssueFilter) => void): FilterControls {
+/** Called back with the filter as a person changes it, `typing` in the search or not. */
+export type FilterChange = (filter: IssueFilter, typing: boolean) => void;
+
+export function createFilterControls(els: FilterElements, onChange: FilterChange): FilterControls {
   let filter = defaultFilter();
+  /** The validators offered, or null until they are known. */
+  let offered: readonly string[] | null = null;
   const counts = new Map<IssueSeverity, HTMLSpanElement>();
   const toggles = new Map<IssueSeverity, HTMLButtonElement>();
 
@@ -38,7 +49,7 @@ export function createFilterControls(els: FilterElements, onChange: (filter: Iss
       const severities = new Set(filter.severities);
       if (severities.has(severity)) severities.delete(severity);
       else severities.add(severity);
-      update({ ...filter, severities });
+      update({ ...filter, severities }, false);
     });
     counts.set(severity, count);
     toggles.set(severity, toggle);
@@ -53,14 +64,14 @@ export function createFilterControls(els: FilterElements, onChange: (filter: Iss
     els.validator.value = filter.validator;
   }
 
-  function update(next: IssueFilter): void {
+  function update(next: IssueFilter, typing: boolean): void {
     filter = next;
     sync();
-    onChange(filter);
+    onChange(filter, typing);
   }
 
-  els.search.addEventListener("input", () => update({ ...filter, query: els.search.value }));
-  els.validator.addEventListener("change", () => update({ ...filter, validator: els.validator.value }));
+  els.search.addEventListener("input", () => update({ ...filter, query: els.search.value }, true));
+  els.validator.addEventListener("change", () => update({ ...filter, validator: els.validator.value }, false));
 
   return {
     get filter() {
@@ -73,6 +84,7 @@ export function createFilterControls(els: FilterElements, onChange: (filter: Iss
       }
     },
     setValidators(validators) {
+      offered = validators;
       const options = [el("option", null, "All validators"), ...validators.map((name) => el("option", null, name))];
       options[0].value = "";
       validators.forEach((name, index) => {
@@ -81,6 +93,14 @@ export function createFilterControls(els: FilterElements, onChange: (filter: Iss
       els.validator.replaceChildren(...options);
       if (filter.validator !== "" && !validators.includes(filter.validator)) filter = { ...filter, validator: "" };
       els.validator.value = filter.validator;
+    },
+    set(next) {
+      filter = {
+        query: filter.query.trim() === next.query.trim() ? filter.query : next.query,
+        severities: new Set(next.severities),
+        validator: offered === null || offered.includes(next.validator) ? next.validator : "",
+      };
+      sync();
     },
     setQuery(query) {
       filter = { ...filter, query };

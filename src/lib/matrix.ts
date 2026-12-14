@@ -22,7 +22,8 @@ export interface Matrix {
 }
 
 /** How the grid orders its Dandisets: by ID, or by how many of its issues, or of their results, each has. */
-export type MatrixOrder = "id" | "issues" | "results";
+export const MATRIX_ORDERS = ["id", "issues", "results"] as const;
+export type MatrixOrder = (typeof MATRIX_ORDERS)[number];
 
 /** The upper bounds of the shade bins, as shares of a Dandiset's files. */
 export const SHARE_BINS = [0.1, 0.25, 0.5, 0.9, 1] as const;

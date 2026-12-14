@@ -157,7 +157,8 @@ export function occurrencesOf(issue: IssueIdentity, state: readonly DandisetIssu
 }
 
 /** The orders the common issues can be listed in. */
-export type IssueOrder = "dandisets" | "results" | "files" | "severity";
+export const ISSUE_ORDERS = ["dandisets", "results", "files", "severity"] as const;
+export type IssueOrder = (typeof ISSUE_ORDERS)[number];
 
 /** What each order ranks an issue by, the more severe the greater. */
 const KEYS: Record<IssueOrder, (issue: CommonIssue) => number> = {

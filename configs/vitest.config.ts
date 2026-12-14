@@ -11,10 +11,10 @@ export default defineConfig(
     // locally (and in CI) before the Codecov upload. Raise these as coverage improves; they are
     // not a target, only a floor.
     thresholds: {
-      statements: 98.8,
-      branches: 94.0,
-      functions: 98.9,
-      lines: 99.4,
+      statements: 99.0,
+      branches: 94.5,
+      functions: 99.2,
+      lines: 99.6,
     },
     overrides: {
       test: {

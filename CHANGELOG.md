@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+#### 🚀 Enhancement
+
+- Kept every view's filters, order, layout, grid settings and open rows in its URL, so a reload or a shared link shows it as it was ([#22](https://github.com/dandi-validations/dandi-validations-dashboard/pull/22))
+
 ## 0.8.0
 
 #### 🚀 Enhancement

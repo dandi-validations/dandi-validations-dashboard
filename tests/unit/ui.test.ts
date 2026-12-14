@@ -9,7 +9,7 @@ import { readSummary } from "../../src/lib/summary";
 import { buildMatrix } from "../../src/lib/matrix";
 import { renderCommonIssues } from "../../src/ui/commonIssues";
 import { dandisetRows, sortRows } from "../../src/ui/dandisets";
-import { el, followInPlace } from "../../src/ui/dom";
+import { disclose, el, followInPlace, press } from "../../src/ui/dom";
 import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
 import { severityLegend, statusLegend } from "../../src/ui/palette";
@@ -26,6 +26,9 @@ const parts = [
 beforeEach(() => {
   document.body.replaceChildren();
 });
+
+/** No row open, and a person's opening one noted nowhere. */
+const NONE_OPEN = { has: () => false, set: vi.fn() };
 
 describe("marks", () => {
   it("draws a segmented bar's parts but those at zero, and names them all", () => {
@@ -161,7 +164,7 @@ describe("issues counted before the records kept each Dandiset's", () => {
     const issues = readCommonIssues(fixture("common_issues.tsv"));
     const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
     const tags = { has: () => false, toggle: vi.fn() };
-    renderCommonIssues(els, issues, issues.length, null, 2, links, tags);
+    renderCommonIssues(els, issues, issues.length, null, 2, links, tags, NONE_OPEN);
     expect(els.list.children.length).toBe(2);
     expect(els.more.hidden).toBe(false);
     expect(els.more.textContent).toBe("Show all 5 issues");
@@ -171,9 +174,9 @@ describe("issues counted before the records kept each Dandiset's", () => {
     details.open = true;
     details.dispatchEvent(new Event("toggle"));
     expect([...row.querySelectorAll(".dandiset-link")].map((link) => link.textContent)).toEqual(issue0Examples(issues));
-    renderCommonIssues(els, [], 0, null, 2, links, tags);
+    renderCommonIssues(els, [], 0, null, 2, links, tags, NONE_OPEN);
     expect(els.empty.textContent).toBe("No issues were found in the results of this capsule tag.");
-    renderCommonIssues(els, [{ ...issues[0], shareOfDandisets: 0 }], 1, null, 2, links, tags);
+    renderCommonIssues(els, [{ ...issues[0], shareOfDandisets: 0 }], 1, null, 2, links, tags, NONE_OPEN);
     expect(els.list.querySelector(".meter-figure")?.textContent).toBe("11 of 11");
   });
 
@@ -182,7 +185,7 @@ describe("issues counted before the records kept each Dandiset's", () => {
     const issues = readCommonIssues(fixture("common_issues.tsv"));
     const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
     const tags = { has: (key: string, value: string) => key === "validator" && value === "pynwb", toggle: vi.fn() };
-    renderCommonIssues(els, issues, issues.length, null, 5, links, tags);
+    renderCommonIssues(els, issues, issues.length, null, 5, links, tags, NONE_OPEN);
     const rows = [...els.list.querySelectorAll("li")];
     const read = (row: Element): string[] =>
       [...row.querySelectorAll(".issue-tag")].map(
@@ -220,6 +223,57 @@ describe("issues counted before the records kept each Dandiset's", () => {
     expect(empty.hidden).toBe(false);
     expect(empty.textContent).toBe("No Dandiset's results have been read for this capsule tag.");
     expect(count.textContent).toBe("");
+  });
+});
+
+describe("the issues a page keeps open", () => {
+  it("opens those the page has open, filled, and notes those a person opens and closes", async () => {
+    const els = { list: el("ol"), empty: el("p"), more: el("button"), count: el("span") };
+    const issues = readCommonIssues(fixture("common_issues.tsv"));
+    const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
+    const tags = { has: () => false, toggle: vi.fn() };
+    const open = { has: (key: string) => key === issues[1].issue, set: vi.fn() };
+    renderCommonIssues(els, issues, issues.length, null, 5, links, tags, open);
+    document.body.append(els.list);
+    const rows = [...els.list.querySelectorAll("li")];
+    const details = rows.map((row) => row.querySelector("details")!);
+    expect(details.map((each) => each.open)).toEqual([false, true, false, false, false]);
+    expect(rows[1].querySelector<HTMLElement>(".issue-body")?.hidden).toBe(false);
+    expect(rows[1].querySelectorAll(".dandiset-link").length).toBe(issues[1].exampleDandisets.length);
+    // The toggle event that opening it fires, a moment later, is not a person's.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(open.set).not.toHaveBeenCalled();
+    details[0].open = true;
+    details[0].dispatchEvent(new Event("toggle"));
+    expect(open.set).toHaveBeenLastCalledWith(issues[0].issue, true);
+    details[1].open = false;
+    details[1].dispatchEvent(new Event("toggle"));
+    expect(open.set).toHaveBeenLastCalledWith(issues[1].issue, false);
+    expect(open.set).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("controls", () => {
+  it("presses the button chosen of a group, and releases the others", () => {
+    const buttons = { a: el("button"), b: el("button") };
+    press(buttons, "b");
+    expect([buttons.a, buttons.b].map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    press(buttons, "a");
+    expect([buttons.a, buttons.b].map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+  });
+
+  it("tells of a disclosure a person opens or closes, and of nothing else", () => {
+    const details = el("details", null, el("summary", null, "More"));
+    const onToggle = vi.fn();
+    disclose(details, true, onToggle);
+    expect(details.open).toBe(true);
+    details.dispatchEvent(new Event("toggle"));
+    expect(onToggle).not.toHaveBeenCalled();
+    details.open = false;
+    details.dispatchEvent(new Event("toggle"));
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+    expect(onToggle.mock.calls).toEqual([[false], [true]]);
   });
 });
 

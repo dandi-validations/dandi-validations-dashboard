@@ -2,7 +2,7 @@
 // Status page shows its queue, each a square of a grid. The jobs are read from the records'
 // jobs.json, which their Watch jobs workflow replaces every 6 hours, and read again every 5 minutes
 // while the tab is open. The gear beside the states sets the size of the grid's cells, which is kept in the
-// browser between visits.
+// browser between visits. How the tab is set up is its state, which its URL holds.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
 import {
@@ -29,6 +29,8 @@ import {
 } from "../lib/jobs";
 import {
   CELL_SIZE,
+  JOBS_RANGES,
+  TIME_STEP,
   buildJobGrid,
   clampCellSize,
   gridSince,
@@ -40,10 +42,12 @@ import {
   timeTicks,
   writeJobGridSettings,
   type GridCell,
+  type JobsRange,
 } from "../lib/jobGrid";
+import type { StatusTabState } from "../lib/pageState";
 import { JOBS_KEY } from "../lib/settings";
 import { JOBS_URL, runUrl } from "../lib/sources";
-import { clear, el, externalLink } from "./dom";
+import { clear, el, externalLink, press } from "./dom";
 import { statTile, swatch } from "./marks";
 import { createSettingsMenu } from "./settingsMenu";
 import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
@@ -54,8 +58,6 @@ const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
 /** How far apart the blocks of the grid's columns of time are. */
 const BLOCK_GUTTER = 4;
-/** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
-const TIME_STEP = 30;
 /** How far apart the times over the grid are named: the room either side of it is half that. */
 const TIME_LABEL_SPACING = 48;
 /** A column of the distribution of this many jobs or fewer names each with its run time on hover; past
@@ -65,7 +67,6 @@ const RUNTIME_TIP_DANDISETS = 12;
 /** The tallest bar of a distribution, in pixels: every other bar of its row is drawn to its scale. */
 const BAR_HEIGHT = 72;
 
-export type JobsRange = "day" | "week" | "all";
 const RANGE_HOURS: Record<JobsRange, number> = { day: 24, week: 24 * 7, all: Infinity };
 
 export interface JobsElements {
@@ -96,6 +97,12 @@ export interface JobsView {
   show(): void;
   /** Stops reading and ticking: the tab is not on screen. */
   hide(): void;
+  /** How the tab is set up, as its URL holds it. */
+  readonly state: StatusTabState;
+  /** The size of the grid's cells the browser keeps, which a URL that leaves it out takes. */
+  readonly keptCellSize: number;
+  /** Sets the tab up as a URL says, redrawing it if it is shown, without calling back. */
+  set(state: StatusTabState): void;
 }
 
 export function jobStateClass(state: JobState): string {
@@ -152,6 +159,7 @@ export function createJobsView(
   tooltip: Tooltip,
   win: Window = window,
   clock: Clock = {},
+  onChange: (typing: boolean) => void = () => {},
 ): JobsView {
   let snapshot: JobsSnapshot | null = null;
   /** The message of the last read that failed, while the jobs read before it are still shown. */
@@ -162,7 +170,8 @@ export function createJobsView(
   let query = "";
   /** How many of the latest hours, days or weeks the grid shows. */
   let timesShown = TIME_STEP;
-  let cellSize = loadCellSize();
+  let keptCellSize = loadCellSize();
+  let cellSize = keptCellSize;
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -178,6 +187,7 @@ export function createJobsView(
   }
 
   function saveCellSize(): void {
+    keptCellSize = cellSize;
     try {
       win.localStorage.setItem(JOBS_KEY, writeJobGridSettings({ cellSize }));
     } catch {
@@ -345,11 +355,18 @@ export function createJobsView(
     button.addEventListener("click", () => {
       if (shownStates.has(state)) shownStates.delete(state);
       else shownStates.add(state);
-      button.setAttribute("aria-pressed", String(shownStates.has(state)));
+      pressStates();
       draw();
+      onChange(false);
     });
     stateToggles.set(state, { button, count });
     els.stateFilter.append(button);
+  }
+
+  function pressStates(): void {
+    for (const [state, toggle] of stateToggles) {
+      toggle.button.setAttribute("aria-pressed", String(shownStates.has(state)));
+    }
   }
 
   /** The cell of each square, for the one tooltip the grid's squares share. */
@@ -561,25 +578,25 @@ export function createJobsView(
   // Controls
   // -------------------------------------------------------------------------------------------
 
-  function pressRange(): void {
-    for (const [name, button] of Object.entries(els.range)) button.setAttribute("aria-pressed", String(name === range));
-  }
-  pressRange();
-  for (const [name, button] of Object.entries(els.range) as [JobsRange, HTMLButtonElement][]) {
-    button.addEventListener("click", () => {
+  press(els.range, range);
+  for (const name of JOBS_RANGES) {
+    els.range[name].addEventListener("click", () => {
       range = name;
-      pressRange();
+      press(els.range, range);
       timesShown = TIME_STEP;
       draw();
+      onChange(false);
     });
   }
   els.search.addEventListener("input", () => {
     query = els.search.value;
     draw();
+    onChange(true);
   });
   els.moreBtn.addEventListener("click", () => {
     timesShown += TIME_STEP;
     draw();
+    onChange(false);
   });
   // The slider redraws the grid as it moves, and the size is kept once let go.
   createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
@@ -591,7 +608,10 @@ export function createJobsView(
     renderCellSize();
     drawGrid();
   });
-  els.cellSize.addEventListener("change", saveCellSize);
+  els.cellSize.addEventListener("change", () => {
+    saveCellSize();
+    onChange(false);
+  });
   els.retryBtn.addEventListener("click", () => void read());
   // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -625,6 +645,26 @@ export function createJobsView(
       clearInterval(pollTimer);
       clearInterval(tickTimer);
       tooltip.hide();
+    },
+    get state() {
+      return { range, query, states: new Set(shownStates), cellSize, shown: timesShown };
+    },
+    get keptCellSize() {
+      return keptCellSize;
+    },
+    set(next) {
+      range = next.range;
+      press(els.range, range);
+      // A search as typed stays as it is where the URL has it without spaces at its ends.
+      if (query.trim() !== next.query.trim()) query = next.query;
+      els.search.value = query;
+      shownStates.clear();
+      for (const state of next.states) shownStates.add(state);
+      pressStates();
+      cellSize = next.cellSize;
+      renderCellSize();
+      timesShown = next.shown;
+      if (visible) draw();
     },
   };
 }
