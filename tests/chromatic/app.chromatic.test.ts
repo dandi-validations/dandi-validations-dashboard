@@ -28,7 +28,8 @@ forEachViewport(test, "Main page - common issues searched with qualifiers", asyn
     "/?test&mock_data&view=issues&q=severity:warning,error+dandisets:>=2+results:lots+validator:nwbinspector",
   );
   await expect(page.locator("#issues-list > li")).toHaveCount(3);
-  await expect(page.locator("#issues-list .issue-tag[aria-pressed='true']")).toHaveCount(3);
+  await expect(page.locator("#issues-list .issue-tag[aria-pressed='true']")).toHaveCount(6);
+  await expect(page.locator("#issue-severity-filter .chip[aria-pressed='true']")).toHaveCount(2);
   await expect(page.locator("#issue-search-note")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

@@ -248,6 +248,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   const issueControls = createFilterControls(
     { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
     (_filter, typing) => onIssueFilter(typing),
+    { severityTags: true },
   );
 
   const issueTags: IssueTags = {

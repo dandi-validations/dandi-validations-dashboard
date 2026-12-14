@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Boots on a link to the Common Issues set up in full (`?test&mock_data&view=issues&severity=...`), then
+// Boots on a link to the Common Issues set up in full (`?test&mock_data&view=issues&q=...`), then
 // goes to every other view by its URL: each is set up as its URL says, writes its controls back into it in
 // place as they are set, and links to every other view as that view was last left.
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -36,7 +36,7 @@ function click(id: string): void {
 
 beforeAll(async () => {
   await bootMain({
-    url: `?test&mock_data&view=issues&severity=warning&sort=-results&open=${OPEN}`,
+    url: `?test&mock_data&view=issues&q=severity:warning&sort=-results&open=${OPEN}`,
     beforeImport: () => {
       stubScrolling();
       // A cell size this browser kept, which a URL that says none takes.
@@ -58,17 +58,18 @@ describe("every view's state in its URL", () => {
     ]);
     const open = [...el("issues-list").querySelectorAll("details")].map((details) => details.open);
     expect(open).toEqual([false, true, false]);
-    expect(url()).toBe(`/?test&mock_data&view=issues&severity=warning&sort=-results&open=${OPEN}`);
+    expect(url()).toBe(`/?test&mock_data&view=issues&q=severity:warning&sort=-results&open=${OPEN}`);
   });
 
   it("writes each control set into the URL in place, adding nothing to the history", async () => {
     const entries = window.history.length;
     click("issue-sort-ascending-btn");
-    expect(url()).toBe(`/?test&mock_data&view=issues&severity=warning&sort=results&open=${OPEN}`);
+    expect(url()).toBe(`/?test&mock_data&view=issues&q=severity:warning&sort=results&open=${OPEN}`);
     const severities = [...el("issue-severity-filter").querySelectorAll<HTMLButtonElement>(".chip")];
     severities[0].click();
-    expect(new URLSearchParams(window.location.search).get("severity")).toBe("error,warning");
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning,error");
     severities[0].click();
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning");
     // An issue opened and closed by hand.
     const details = el("issues-list").querySelectorAll("details")[0];
     details.open = true;
@@ -81,30 +82,30 @@ describe("every view's state in its URL", () => {
     details.dispatchEvent(new Event("toggle"));
     // A search, once typing pauses.
     const search = el<HTMLInputElement>("issue-search");
-    search.value = "units";
+    search.value = "severity:warning units";
     search.dispatchEvent(new Event("input"));
-    expect(new URLSearchParams(window.location.search).get("q")).toBe(null);
-    await vi.waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBe("units"));
-    search.value = "";
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning");
+    await vi.waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning units"));
+    search.value = "severity:warning";
     search.dispatchEvent(new Event("input"));
-    await vi.waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBe(null));
+    await vi.waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning"));
     expect(window.history.length).toBe(entries);
   });
 
   it("carries the filters to the Issue Grid, which keeps its own order, and back", async () => {
-    expect(href("tab-grid")).toBe("/?test&mock_data&view=grid&severity=warning");
+    expect(href("tab-grid")).toBe("/?test&mock_data&view=grid&q=severity:warning");
     click("tab-grid");
     await vi.waitFor(() => expect(el("matrix-card").hidden).toBe(false));
     expect(el("matrix").querySelectorAll("tbody tr").length).toBe(3);
     click("matrix-sort-issues-btn");
-    expect(url()).toBe("/?test&mock_data&view=grid&severity=warning&sort=issues");
-    expect(href("tab-issues")).toBe(`/?test&mock_data&view=issues&severity=warning&sort=results&open=${OPEN}`);
+    expect(url()).toBe("/?test&mock_data&view=grid&q=severity:warning&sort=issues");
+    expect(href("tab-issues")).toBe(`/?test&mock_data&view=issues&q=severity:warning&sort=results&open=${OPEN}`);
     click("tab-issues");
     await vi.waitFor(() => expect(el("issues-card").hidden).toBe(false));
     expect(pressed("issue-sort-ascending-btn")).toBe("true");
-    expect(href("tab-grid")).toBe("/?test&mock_data&view=grid&severity=warning&sort=issues");
+    expect(href("tab-grid")).toBe("/?test&mock_data&view=grid&q=severity:warning&sort=issues");
     el("issues-more-btn").click();
-    expect(url()).toBe(`/?test&mock_data&view=issues&severity=warning&sort=results&shown=all&open=${OPEN}`);
+    expect(url()).toBe(`/?test&mock_data&view=issues&q=severity:warning&sort=results&shown=all&open=${OPEN}`);
     // Back to the grid as it was left.
     window.history.back();
     await vi.waitFor(() => expect(el("matrix-card").hidden).toBe(false));
@@ -112,7 +113,7 @@ describe("every view's state in its URL", () => {
   });
 
   it("starts another tag's issues unfiltered, all of them closed, in the order they were in", async () => {
-    expect(href("tab-issues")).toContain("severity=warning");
+    expect(href("tab-issues")).toContain("q=severity:warning");
     click("tab-issues");
     await vi.waitFor(() => expect(el("issues-card").hidden).toBe(false));
     el("tags-toggle").click();
@@ -122,8 +123,17 @@ describe("every view's state in its URL", () => {
     expect(older.getAttribute("href")).toBe(`/?test&mock_data&tag=${MOCK_OLDER_TAG}&view=issues&sort=results`);
     older.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     await vi.waitFor(() => expect(url()).toBe(`/?test&mock_data&tag=${MOCK_OLDER_TAG}&view=issues&sort=results`));
-    await vi.waitFor(() => expect(chips("issue-severity-filter")).toEqual(["Error:true", "Warning:true", "Hint:true"]));
+    await vi.waitFor(() => expect(el<HTMLInputElement>("issue-search").value).toBe(""));
+    expect(chips("issue-severity-filter")).toEqual(["Error:false", "Warning:false", "Hint:false"]);
     expect(pressed("issue-sort-ascending-btn")).toBe("true");
+  });
+
+  it("puts the severities an older link to the issues keeps apart from its search in it", async () => {
+    go("?test&mock_data&view=issues&q=units&severity=warning");
+    await vi.waitFor(() => expect(url()).toBe("/?test&mock_data&view=issues&q=units+severity:warning"));
+    expect(el<HTMLInputElement>("issue-search").value).toBe("units severity:warning");
+    expect(chips("issue-severity-filter")).toEqual(["Error:false", "Warning:true", "Hint:false"]);
+    expect(names()).toEqual(["NWBI.check_units_resolution_is_set"]);
   });
 
   it("sets the Dandisets up as their URL says, keeping none of it in the browser", async () => {
