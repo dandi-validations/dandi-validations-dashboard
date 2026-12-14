@@ -13,8 +13,11 @@ import { toolIcon } from "./toolIcons";
 
 export interface FilterControls {
   readonly filter: IssueFilter;
-  /** How many issues of each severity and from each validator there are, shown on its toggle. */
-  setCounts(counts: FacetCounts): void;
+  /**
+   * How many issues of each severity and from each validator there are, shown on its toggle, and the
+   * most each can count whatever the filter (what it counts with none), whose width its count keeps.
+   */
+  setCounts(counts: FacetCounts, most?: FacetCounts): void;
   /** The validators to offer a toggle for, in order. */
   setValidators(validators: readonly string[]): void;
   /**
@@ -49,6 +52,15 @@ export interface FilterOptions {
 const NONE_LEFT = "None left with the other filters";
 
 /** A toggle, with the count after its words, that does nothing while it is disabled. */
+/**
+ * A toggle's count, which keeps the width of the most it can show (drawn unseen beneath it, see
+ * .chip-count), so that the toggles, and the rows they wrap into, stay put as the filters recount them.
+ */
+function showCount(count: HTMLSpanElement, value: number, most: number): void {
+  count.textContent = formatCount(value);
+  count.dataset.most = formatCount(Math.max(value, most));
+}
+
 function chip(onClick: () => void, ...words: Child[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
   const count = el("span", "chip-count");
   const toggle = el("button", "chip", ...words, count);
@@ -150,14 +162,14 @@ export function createFilterControls(
     get filter() {
       return filter;
     },
-    setCounts(values) {
+    setCounts(values, most = values) {
       for (const [severity, count] of counts) {
-        count.textContent = formatCount(values.severities[severity]);
+        showCount(count, values.severities[severity], most.severities[severity]);
         toggles.get(severity)?.classList.toggle("none", values.severities[severity] === 0);
       }
       for (const [validator, { toggle, count }] of validatorToggles) {
         const value = values.validators.get(validator) ?? 0;
-        count.textContent = formatCount(value);
+        showCount(count, value, most.validators.get(validator) ?? 0);
         toggle.classList.toggle("none", value === 0);
       }
       pressToggles();

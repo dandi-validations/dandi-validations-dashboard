@@ -119,6 +119,23 @@ describe("validator toggles that show or hide a validator", () => {
     expect(pressed(els.validators)).toEqual(["dandi:true", "nwbinspector:true", "pynwb:true"]);
   });
 
+  it("keep each count as wide as the most it can show, so the toggles stay put as it is recounted", () => {
+    const controls = create();
+    controls.setValidators(VALIDATORS);
+    const most = (group?: HTMLElement): (string | undefined)[] =>
+      chips(group).map((chip) => chip.querySelector<HTMLElement>(".chip-count")?.dataset.most);
+    controls.setCounts(COUNTS);
+    expect(most()).toEqual(["3", "0", "1"]);
+    expect(most(els.validators)).toEqual(["0", "1,234", "5"]);
+    controls.setCounts(
+      { severities: { ERROR: 1, WARNING: 0, HINT: 0 }, validators: new Map([["pynwb", 5]]) },
+      { severities: { ERROR: 2037, WARNING: 36, HINT: 11 }, validators: COUNTS.validators },
+    );
+    expect(chips().map((chip) => chip.textContent)).toEqual(["Error1", "Warning0", "Hint0"]);
+    expect(most()).toEqual(["2,037", "36", "11"]);
+    expect(most(els.validators)).toEqual(["0", "1,234", "5"]);
+  });
+
   it("show each severity's and validator's count, fading and disabling those with none", () => {
     const controls = create();
     controls.setValidators(VALIDATORS);

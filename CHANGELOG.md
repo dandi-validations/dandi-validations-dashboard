@@ -4,7 +4,11 @@
 
 #### 🚀 Enhancement
 
-- Led each validator's and tool's name with its project's icon, on the tag's versions, the validator toggles and the issues' tags ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
+- Led each validator's, tool's and standard's name with its project's icon, and each severity tag with its color, on the toggles, tags and versions ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
+
+#### 🐛 Bug Fix
+
+- Kept the severity and validator toggles from jumping between one row and two as filtering changes their counts ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
 
 ## 0.13.0
 

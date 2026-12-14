@@ -850,8 +850,18 @@ label,
   cursor: not-allowed;
 }
 .chip-count {
+  display: inline-flex;
+  flex-direction: column;
   color: var(--color-text-secondary);
+  text-align: start;
   font-variant-numeric: tabular-nums;
+}
+/* The most the count can show (see showCount in ui/filterControls.ts), unseen, to hold its width. */
+.chip-count::after {
+  content: attr(data-most);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 /* Severity and validator toggles that are the search's tags: off leaves the search alone, so it is plain,
    and on is an issue's tag pressed. */
@@ -2027,6 +2037,11 @@ details[open] > .issue-summary::before {
 }
 .chip .tool-icon {
   margin-right: 0;
+}
+.issue-tag-value .swatch {
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
 }
 .version-name .tool-icon {
   width: 1.7em;
