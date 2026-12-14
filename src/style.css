@@ -27,10 +27,11 @@
   --color-text: #1a1a2e;
   --color-text-secondary: #5a6580;
   --color-accent: #53a8b6;
-  --color-accent-strong: #3d8a97;
+  /* Text in the accent: at least 4.5:1 on the page, the cards and a selected row. */
+  --color-accent-strong: #287380;
   --color-accent-subtle: rgba(83, 168, 182, 0.1);
   --color-accent-shadow: rgba(83, 168, 182, 0.35);
-  --color-link: #2f7f8c;
+  --color-link: #287380;
   --color-warn-subtle: rgba(242, 166, 0, 0.14);
   --color-error-text: #b42318;
   --color-on-header: rgba(255, 255, 255, 0.55);
@@ -41,6 +42,11 @@
   --color-tab-active: rgba(83, 168, 182, 0.3);
   --color-tab-active-ring: rgba(83, 168, 182, 0.8);
   --color-on-accent: #ffffff;
+  /* The accent behind white text (a pressed toggle, a primary button): 4.5:1 or more in both themes. */
+  --color-accent-fill: #2a7a87;
+  --color-accent-fill-strong: #22646f;
+  /* The accent on the header, which is dark in both themes. */
+  --color-on-header-accent: #79c7d4;
   --color-shadow: rgba(0, 0, 0, 0.18);
   --color-scrollbar-thumb: rgba(83, 168, 182, 0.45);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%231a1a2e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -50,7 +56,7 @@
 
   --track: #e3e8ee;
   --sev-critical: #6a4ce2;
-  --sev-error: #dc3c3d;
+  --sev-error: #d6393a;
   --sev-warning: #f2a600;
   --sev-hint: #257de0;
   --status-good: #0aac23;
@@ -66,6 +72,8 @@
   /* A label set inside a filled mark: white, or near-black on the light warning fill. */
   --on-mark: #ffffff;
   --on-mark-light: #0b0b0b;
+  /* Critical's fill is dark in the light theme and light in the dark one. */
+  --on-sev-critical: var(--on-mark);
 
   /* The tokens the shared What's New modal reads, in this page's palette. */
   --card: var(--color-surface);
@@ -99,6 +107,7 @@
     --con-logo-filter: brightness(0) invert(1);
     --track: #2a3352;
     --sev-critical: #9887ef;
+    --on-sev-critical: var(--on-mark-light);
     --sev-warning: #c49500;
     --sev-hint: #338ced;
     --status-neutral: #5b6478;
@@ -129,6 +138,7 @@
   --con-logo-filter: brightness(0) invert(1);
   --track: #2a3352;
   --sev-critical: #9887ef;
+  --on-sev-critical: var(--on-mark-light);
   --sev-warning: #c49500;
   --sev-hint: #338ced;
   --status-neutral: #5b6478;
@@ -265,13 +275,13 @@ button:disabled {
   cursor: not-allowed;
 }
 button.primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-weight: 600;
 }
 button.primary:hover {
-  background: var(--color-accent-strong);
+  background: var(--color-accent-fill-strong);
   color: var(--color-on-accent);
 }
 
@@ -369,7 +379,7 @@ label,
 }
 .site-brand:hover,
 .site-brand:focus-visible {
-  color: var(--color-accent-strong);
+  color: var(--color-on-header-accent);
   text-decoration: none;
 }
 
@@ -676,7 +686,7 @@ label,
   background: var(--color-accent-subtle);
 }
 .radio-toggle button[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   box-shadow: 0 2px 6px var(--color-accent-shadow);
 }
@@ -709,8 +719,12 @@ label,
 .chip[aria-pressed="false"] .swatch {
   opacity: 0.3;
 }
+/* A severity nothing has: its swatch fades, but its words stay readable. */
 .chip.none {
-  opacity: 0.55;
+  color: var(--color-text-secondary);
+}
+.chip.none .swatch {
+  opacity: 0.35;
 }
 .chip-count {
   color: var(--color-text-secondary);
@@ -933,8 +947,13 @@ label,
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tallbar-block.sev-warning {
+/* Each label takes whichever of white and near-black reads at 4.5:1 or more on its fill. */
+.tallbar-block.sev-warning,
+.tallbar-block.sev-hint {
   color: var(--on-mark-light);
+}
+.tallbar-block.sev-critical {
+  color: var(--on-sev-critical);
 }
 .tallbar + .legend {
   margin: 8px 0 0;

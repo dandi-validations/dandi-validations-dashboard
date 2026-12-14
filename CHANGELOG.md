@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+#### 🐛 Bug Fix
+
+- Raised the contrast of links, pressed buttons, the severity bar's labels and empty severity filters to at least 4.5:1 in both themes ([#14](https://github.com/dandi-validations/dandi-validations-dashboard/pull/14))
+
 ## 0.3.0
 
 #### 🚀 Enhancement
