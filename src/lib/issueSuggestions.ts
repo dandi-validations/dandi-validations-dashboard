@@ -1,17 +1,22 @@
 // What the issue search's dropdown and an issue's tags write into it, after the record search of
 // CodyCBakerPhD/website and the DANDI Compute dashboard's: the dropdown suggests, for the term being
 // typed, the qualifiers, then the values the issues in view actually have, each with how many issues
-// the search would then show; a tag puts its term in the search, or takes it out.
+// the search would then show; a tag puts its term in the search, or takes it out. A field an issue has
+// one value of is given once, so neither offers a second term of it: a tag joins the one there.
 import { plural } from "./format";
 import {
+  GIVEN_ONCE,
   QUALIFIERS,
   closestQualifier,
+  formatTerm,
+  givesField,
   matchesIssueQuery,
   parseIssueQuery,
   parseTerms,
   qualifierOf,
   readCountRange,
   termAt,
+  valuesOf,
   type CountField,
   type Qualifier,
   type QualifierInfo,
@@ -46,12 +51,6 @@ const COUNT_BOUNDS: Record<CountField, readonly string[]> = {
   files: [">1", ">10", ">100", ">1000"],
   ids: [">1", ">5", ">10"],
 };
-
-/** A term as the search writes it, quoting a value with a space or a quote in it. */
-export function formatTerm(key: string, value: string, negated = false): string {
-  const written = /[\s"]/.test(value) ? `"${value.replace(/"/g, "")}"` : value;
-  return `${negated ? "-" : ""}${key}:${written}`;
-}
 
 type DandisetsOf = (issue: CommonIssue) => ReadonlySet<string>;
 
@@ -174,7 +173,11 @@ export function suggestIssueTerms(
   const at = termAt(query, caret);
   // A lone dash starts an excluded term, which has yet to be written.
   const term = at.key === null && !at.negated && at.value === "-" ? { ...at, negated: true, value: "" } : at;
-  const rest = parseIssueQuery(query.slice(0, term.start) + query.slice(term.end));
+  const restText = query.slice(0, term.start) + query.slice(term.end);
+  const rest = parseIssueQuery(restText);
+  // A field the rest of the search gives already is not offered again, but to exclude values.
+  const given = new Set(parseTerms(restText).flatMap((each) => (givesField(each) ? [each.qualifier] : [])));
+  const offered = (info: QualifierInfo): boolean => term.negated || !given.has(info.qualifier);
   const inView = issues.filter((issue) => matchesIssueQuery(issue, rest, dandisetsOf));
   const counter = new Counter(term, inView, dandisetsOf);
   const typed = term.value.trim().toLowerCase();
@@ -182,15 +185,17 @@ export function suggestIssueTerms(
 
   if (term.qualifier !== null) {
     const info = QUALIFIERS.find((each) => each.qualifier === term.qualifier)!;
-    groups = [valueGroup(counter, { ...info, key: term.key ?? info.key }, typed, inView, dandisetsOf)];
+    groups = offered(info)
+      ? [valueGroup(counter, { ...info, key: term.key ?? info.key }, typed, inView, dandisetsOf)]
+      : [];
   } else if (term.key !== null) {
     const meant = closestQualifier(term.key);
     groups = meant ? [{ label: "Did you mean", suggestions: [qualifierSuggestion(meant, term.negated)] }] : [];
   } else {
-    const named = QUALIFIERS.filter((info) => info.key.startsWith(typed));
+    const named = QUALIFIERS.filter((info) => info.key.startsWith(typed) && offered(info));
     groups = [{ label: "Qualifiers", suggestions: named.map((info) => qualifierSuggestion(info, term.negated)) }];
     if (typed.length >= 2) {
-      const values = QUALIFIERS.filter((info) => ["severity", "validator", "standard"].includes(info.qualifier))
+      const values = QUALIFIERS.filter((info) => GIVEN_ONCE.has(info.qualifier) && offered(info))
         .flatMap((info) => valueGroup(counter, info, typed, inView, dandisetsOf).suggestions)
         .slice(0, MAX_VALUES);
       groups.unshift({ label: "Matching values", suggestions: values });
@@ -266,9 +271,26 @@ function isTag(term: QueryTerm, key: string, value: string): boolean {
   );
 }
 
-/** Whether the search has the tag `key:value` in it. */
+/** Whether a tag's key is of a field an issue has one value of. */
+function isGivenOnce(key: string): boolean {
+  const qualifier = qualifierOf(key);
+  return qualifier !== null && GIVEN_ONCE.has(qualifier);
+}
+
+/** The term that gives a field an issue has one value of, the first of them, if the search has one. */
+function fieldTerm(terms: readonly QueryTerm[], key: string): QueryTerm | undefined {
+  return isGivenOnce(key) ? terms.find((term) => givesField(term) && term.qualifier === qualifierOf(key)) : undefined;
+}
+
+const sameValue = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** Whether the search has the tag `key:value` in it: for a field an issue has one of, among its values. */
 export function hasTag(query: string, key: string, value: string): boolean {
-  return parseTerms(query).some((term) => isTag(term, key, value));
+  const terms = parseTerms(query);
+  if (isGivenOnce(key)) {
+    return valuesOf(fieldTerm(terms, key)?.value ?? "").some((each) => sameValue(each, value));
+  }
+  return terms.some((term) => isTag(term, key, value));
 }
 
 /** The search with the tag `key:value` added at its end. */
@@ -277,9 +299,28 @@ function addTag(query: string, key: string, value: string): string {
   return `${before}${before ? " " : ""}${formatTerm(key, value)}`;
 }
 
-/** The search with the tag `key:value` taken out if it has it, or else added at its end. */
+/** The search with a term in place of another, or with that one taken out where it is "". */
+function replaceTerm(query: string, term: QueryTerm, text: string): string {
+  const before = query.slice(0, term.start);
+  const after = query.slice(term.end);
+  if (text !== "") return `${before}${text}${after}`;
+  const [head, tail] = [before.trimEnd(), after.trimStart()];
+  return `${head}${head && tail ? " " : ""}${tail}`;
+}
+
+/**
+ * The search with the tag `key:value` taken out if it has it, or else put in: for a field an issue has
+ * one value of, among the values of the term that gives it, else a term of its own at the end.
+ */
 export function toggleTag(query: string, key: string, value: string): string {
   const terms = parseTerms(query);
+  const field = fieldTerm(terms, key);
+  if (field) {
+    const values = valuesOf(field.value);
+    const kept = values.filter((each) => !sameValue(each, value));
+    const next = kept.length < values.length ? kept : [...values, value];
+    return replaceTerm(query, field, next.length ? formatTerm(key, next.join(",")) : "");
+  }
   const kept = terms.filter((term) => !isTag(term, key, value));
   if (kept.length < terms.length) return kept.map((term) => query.slice(term.start, term.end)).join(" ");
   return addTag(query, key, value);
@@ -293,6 +334,10 @@ export function toggleTag(query: string, key: string, value: string): string {
 export function withSeverityTag(query: string, severities: ReadonlySet<IssueSeverity>): string {
   const kept = ISSUE_SEVERITIES.filter((severity) => severities.has(severity));
   if (kept.length === 0 || kept.length === ISSUE_SEVERITIES.length) return query;
-  const value = kept.map(severityKey).join(",");
-  return hasTag(query, "severity", value) ? query : addTag(query, "severity", value);
+  return kept
+    .map(severityKey)
+    .reduce(
+      (folded, value) => (hasTag(folded, "severity", value) ? folded : toggleTag(folded, "severity", value)),
+      query,
+    );
 }

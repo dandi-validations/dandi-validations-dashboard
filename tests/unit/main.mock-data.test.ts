@@ -202,6 +202,16 @@ describe("the overview of a capsule tag", () => {
     expect(pressed()).toEqual(["Warning3"]);
     clickText(el("issue-severity-filter"), "button", "Warning3");
     expect(search.value).toBe("allen");
+    // Several severities join in one term, whether from the toggles or an issue's tags.
+    search.value = "severity:hint";
+    search.dispatchEvent(new Event("input"));
+    clickText(el("issue-severity-filter"), "button", "Error3");
+    expect(search.value).toBe("severity:hint,error");
+    expect(el("issues-count").textContent).toBe("4 of 7 issues");
+    expect(pressed()).toEqual(["Error3", "Hint1"]);
+    clickText(el("issues-list"), ".issue-tag", "severityerror");
+    expect(search.value).toBe("severity:hint");
+    expect(pressed()).toEqual(["Hint1"]);
 
     search.value = "ALLEN";
     search.dispatchEvent(new Event("input"));
@@ -240,10 +250,14 @@ describe("the overview of a capsule tag", () => {
     expect(el("matrix").querySelectorAll("tbody tr").length).toBe(2);
     expect(note.hidden).toBe(true);
 
-    // The toggles still apply on top of the search.
-    clickText(el("issue-severity-filter"), "button", "Warning3");
-    expect(el("issues-empty").textContent).toBe("No issue matches the filters.");
-    clickText(el("issue-severity-filter"), "button", "Warning3");
+    // A toggle joins the severity typed, rather than repeating it.
+    clickText(el("issue-severity-filter"), "button", "Error3");
+    expect(search.value).toBe("severity:w,error -validator:pynwb dandisets:>=2 dandiset:999001");
+    type("severity:error severity:warning");
+    expect(el("issues-count").textContent).toBe("3 of 7 issues");
+    expect(note.textContent).toBe(
+      "Ignored severity:warning, as an issue has one severity: give several in one term, as in severity:error,warning.",
+    );
 
     type("assets:>40 severity:info dandiset:x");
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_subject_age"]);

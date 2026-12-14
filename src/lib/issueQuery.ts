@@ -1,6 +1,7 @@
 // The search of the common issues, after the record search of CodyCBakerPhD/website and the DANDI
 // Compute dashboard's: words, as everywhere else, and qualifiers that narrow by one field of an
-// issue, as in `validator:pynwb dandisets:>10 -severity:hint`, every one of which must match.
+// issue, as in `validator:pynwb dandisets:>10 -severity:hint`, every one of which must match. A field
+// an issue has one value of is given once, any of several values joined by commas.
 import { issueKey, type CommonIssue, type DandisetIssues } from "./issues";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "./severity";
 
@@ -69,6 +70,12 @@ export interface QueryTerm {
   value: string;
 }
 
+/**
+ * The qualifiers of a field an issue has one value of. A search gives each once: a second term could
+ * only find nothing, so several values are joined by commas in one, any of which may match.
+ */
+export const GIVEN_ONCE: ReadonlySet<Qualifier> = new Set<Qualifier>(["severity", "validator", "standard"]);
+
 const SEVERITY_REASON = "a severity is error, warning or hint";
 const COUNT_REASON = "a count is a number, a comparison such as >10, or a range such as 5..20";
 const DANDISET_REASON = "a Dandiset is its ID, such as 000020 (dandisets: counts them)";
@@ -110,6 +117,25 @@ export function parseTerms(query: string): QueryTerm[] {
     terms.push({ start, end, negated, key, qualifier: key === null ? null : (NAMES.get(key) ?? null), value });
   }
   return terms;
+}
+
+/** A term as the search writes it, quoting a value with a space or a quote in it. */
+export function formatTerm(key: string, value: string, negated = false): string {
+  const written = /[\s"]/.test(value) ? `"${value.replace(/"/g, "")}"` : value;
+  return `${negated ? "-" : ""}${key}:${written}`;
+}
+
+/** The comma-separated values of a qualifier, as written. */
+export function valuesOf(value: string): string[] {
+  return value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** Whether a term gives a field an issue has one value of: not excluded, and with a value. */
+export function givesField(term: QueryTerm): term is QueryTerm & { qualifier: Qualifier } {
+  return term.qualifier !== null && GIVEN_ONCE.has(term.qualifier) && !term.negated && valuesOf(term.value).length > 0;
 }
 
 /** The qualifier a name stands for, if any. */
@@ -156,10 +182,7 @@ export function closestQualifier(name: string): QualifierInfo | null {
 
 /** The comma-separated values of a qualifier, any of which may match. */
 function alternatives(value: string): string[] {
-  return value
-    .split(",")
-    .map((part) => part.trim().toLowerCase())
-    .filter(Boolean);
+  return valuesOf(value).map((part) => part.toLowerCase());
 }
 
 /** A severity by any start of its name, so that `severity:err` is ERROR. */
@@ -226,6 +249,16 @@ function textCondition({ negated, key, value }: QueryTerm): QueryCondition | nul
   return text === "" || (text === "-" && !negated) ? null : { kind: "text", text, negated };
 }
 
+/** A note for a second term of a field an issue has one value of, with the one term that gives both. */
+function repeatNote(first: QueryTerm, term: QueryTerm & { qualifier: Qualifier }, token: string): QueryNote {
+  const values = [...valuesOf(first.value)];
+  for (const value of valuesOf(term.value)) {
+    if (!values.some((each) => each.toLowerCase() === value.toLowerCase())) values.push(value);
+  }
+  const joined = formatTerm(term.qualifier, values.join(","));
+  return ignored(token, `an issue has one ${term.qualifier}: give several in one term, as in ${joined}`);
+}
+
 /** A note for a name that is no qualifier's but close to one's, which is likely a slip. */
 function slipNote({ key, qualifier }: QueryTerm, token: string): QueryNote | null {
   const meant = key !== null && qualifier === null ? closestQualifier(key) : null;
@@ -257,13 +290,22 @@ function condition(term: QueryTerm, token: string): QueryCondition | QueryNote |
 
 /**
  * Reads a search into the conditions every issue it finds meets. A qualifier with no value yet (as
- * while it is typed) is left out; one whose value cannot be read is left out and noted, as is a name
- * close to a qualifier's, which is searched as text.
+ * while it is typed) is left out; one whose value cannot be read is left out and noted, as is a second
+ * term of a field an issue has one value of, and a name close to a qualifier's, which is searched as text.
  */
 export function parseIssueQuery(query: string): IssueQuery {
   const parsed: IssueQuery = { conditions: [], notes: [] };
+  const given = new Map<Qualifier, QueryTerm>();
   for (const term of parseTerms(query)) {
     const token = query.slice(term.start, term.end);
+    if (givesField(term)) {
+      const first = given.get(term.qualifier);
+      if (first) {
+        parsed.notes.push(repeatNote(first, term, token));
+        continue;
+      }
+      given.set(term.qualifier, term);
+    }
     const slip = slipNote(term, token);
     if (slip) parsed.notes.push(slip);
     const read = condition(term, token);

@@ -65,6 +65,17 @@ describe("severity toggles that are the search's tags", () => {
     expect(pressed()).toEqual(["Error:false", "Warning:false", "Hint:false"]);
   });
 
+  it("join the severities pressed in one term, any of which may match", () => {
+    create({ severityTags: true });
+    toggle("Error").click();
+    toggle("Hint").click();
+    expect(els.search.value).toBe("severity:error,hint");
+    expect(pressed()).toEqual(["Error:true", "Warning:false", "Hint:true"]);
+    toggle("Error").click();
+    expect(els.search.value).toBe("severity:hint");
+    expect(pressed()).toEqual(["Error:false", "Warning:false", "Hint:true"]);
+  });
+
   it("are pressed by a tag typed or put in the search some other way", () => {
     const controls = create({ severityTags: true });
     els.search.value = "Severity:HINT";

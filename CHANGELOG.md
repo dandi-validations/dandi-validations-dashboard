@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Made the Error, Warning and Hint toggles beside the issue search put their `severity:` tag in the search, as an issue's tags do ([#25](https://github.com/dandi-validations/dandi-validations-dashboard/pull/25))
+- Made the severity toggles beside the issue search add to its `severity:` term, as an issue's tags now do, and ignored a repeated `severity:`, `validator:` or `standard:` term ([#25](https://github.com/dandi-validations/dandi-validations-dashboard/pull/25))
 
 ## 0.10.0
 

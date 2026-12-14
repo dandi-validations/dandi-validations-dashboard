@@ -67,7 +67,7 @@ describe("every view's state in its URL", () => {
     expect(url()).toBe(`/?test&mock_data&view=issues&q=severity:warning&sort=results&open=${OPEN}`);
     const severities = [...el("issue-severity-filter").querySelectorAll<HTMLButtonElement>(".chip")];
     severities[0].click();
-    expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning severity:error");
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning,error");
     severities[0].click();
     expect(new URLSearchParams(window.location.search).get("q")).toBe("severity:warning");
     // An issue opened and closed by hand.
