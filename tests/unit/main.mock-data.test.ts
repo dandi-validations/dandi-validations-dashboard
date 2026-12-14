@@ -185,12 +185,24 @@ describe("the overview of a capsule tag", () => {
   });
 
   it("filters the issues by severity, search and validator, and counts what is shown", () => {
-    clickText(el("issue-severity-filter"), "button", "Error3");
-    expect(el("issues-count").textContent).toBe("4 of 7 issues");
-    expect(el("issue-severity-filter").querySelector("[aria-pressed='false']")?.textContent).toBe("Error3");
-    clickText(el("issue-severity-filter"), "button", "Error3");
-
     const search = el<HTMLInputElement>("issue-search");
+    const pressed = (): string[] =>
+      [...el("issue-severity-filter").querySelectorAll("[aria-pressed='true']")].map((chip) => chip.textContent ?? "");
+    // A severity's toggle is its tag in the search, as on an issue's tags.
+    clickText(el("issue-severity-filter"), "button", "Error3");
+    expect(search.value).toBe("severity:error");
+    expect(el("issues-count").textContent).toBe("3 of 7 issues");
+    expect(pressed()).toEqual(["Error3"]);
+    clickText(el("issue-severity-filter"), "button", "Error3");
+    expect(search.value).toBe("");
+    expect(el("issues-count").textContent).toBe("7 issues");
+    expect(pressed()).toEqual([]);
+    search.value = "allen severity:warning";
+    search.dispatchEvent(new Event("input"));
+    expect(pressed()).toEqual(["Warning3"]);
+    clickText(el("issue-severity-filter"), "button", "Warning3");
+    expect(search.value).toBe("allen");
+
     search.value = "ALLEN";
     search.dispatchEvent(new Event("input"));
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_electrodes_location_allen_ccf"]);

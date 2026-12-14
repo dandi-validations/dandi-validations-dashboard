@@ -7,6 +7,7 @@ import {
   suggestionTip,
   toggleTag,
   suggestIssueTerms,
+  withSeverityTag,
   type Suggestion,
   type SuggestionGroup,
 } from "../../src/lib/issueSuggestions";
@@ -168,6 +169,18 @@ describe("hasTag and toggleTag", () => {
   it("quotes a value with a space", () => {
     expect(toggleTag("", "standard", "DANDI LAYOUT")).toBe('standard:"DANDI LAYOUT"');
     expect(toggleTag('standard:"DANDI LAYOUT"', "standard", "DANDI LAYOUT")).toBe("");
+  });
+});
+
+describe("withSeverityTag", () => {
+  it.each([
+    ["allen", ["WARNING"], "allen severity:warning"],
+    ["", ["HINT", "ERROR"], "severity:error,hint"],
+    ["severity:warning ", ["WARNING"], "severity:warning "],
+    ["allen", ["ERROR", "WARNING", "HINT"], "allen"],
+    ["allen", [], "allen"],
+  ] as const)("puts the severities of %j, %j, in it as %j", (query, severities, written) => {
+    expect(withSeverityTag(query, new Set(severities))).toBe(written);
   });
 });
 

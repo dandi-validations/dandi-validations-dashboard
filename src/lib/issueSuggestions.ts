@@ -18,7 +18,7 @@ import {
   type QueryTerm,
 } from "./issueQuery";
 import type { CommonIssue } from "./issues";
-import { ISSUE_SEVERITIES } from "./severity";
+import { ISSUE_SEVERITIES, severityKey, type IssueSeverity } from "./severity";
 
 export interface Suggestion {
   /** The term that replaces the one being typed. */
@@ -271,11 +271,28 @@ export function hasTag(query: string, key: string, value: string): boolean {
   return parseTerms(query).some((term) => isTag(term, key, value));
 }
 
+/** The search with the tag `key:value` added at its end. */
+function addTag(query: string, key: string, value: string): string {
+  const before = query.trimEnd();
+  return `${before}${before ? " " : ""}${formatTerm(key, value)}`;
+}
+
 /** The search with the tag `key:value` taken out if it has it, or else added at its end. */
 export function toggleTag(query: string, key: string, value: string): string {
   const terms = parseTerms(query);
   const kept = terms.filter((term) => !isTag(term, key, value));
   if (kept.length < terms.length) return kept.map((term) => query.slice(term.start, term.end)).join(" ");
-  const before = query.trimEnd();
-  return `${before}${before ? " " : ""}${formatTerm(key, value)}`;
+  return addTag(query, key, value);
+}
+
+/**
+ * The search with the severities a link keeps apart from it (as links did before the severity toggles
+ * became the search's tags) put in it as a `severity:` tag. Every severity needs none, and none at all,
+ * which would find nothing, is dropped.
+ */
+export function withSeverityTag(query: string, severities: ReadonlySet<IssueSeverity>): string {
+  const kept = ISSUE_SEVERITIES.filter((severity) => severities.has(severity));
+  if (kept.length === 0 || kept.length === ISSUE_SEVERITIES.length) return query;
+  const value = kept.map(severityKey).join(",");
+  return hasTag(query, "severity", value) ? query : addTag(query, "severity", value);
 }

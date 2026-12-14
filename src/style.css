@@ -841,6 +841,20 @@ label,
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
+/* Severity toggles that are the search's tags: off leaves the search alone, so it is plain, and on is an
+   issue's tag pressed. */
+.severity-tags .chip[aria-pressed="false"] {
+  text-decoration: none;
+}
+.severity-tags .chip[aria-pressed="false"]:not(.none) {
+  color: var(--color-text);
+}
+.severity-tags .chip[aria-pressed="false"]:not(.none) .swatch {
+  opacity: 1;
+}
+.severity-tags .chip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Totals: a row of labelled columns, wrapping onto as many lines as it takes */

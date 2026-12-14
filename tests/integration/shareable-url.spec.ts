@@ -18,16 +18,17 @@ test.describe("a shareable URL", () => {
     await page.locator("#issue-sort-results-btn").click();
     await page.locator("#issue-sort-ascending-btn").click();
     await page.locator("#issues-list > li").first().locator("summary").click();
-    await expect(page).toHaveURL(/[?&]severity=warning,hint&validator=nwbinspector&sort=results&open=/);
+    await expect(page).toHaveURL(/[?&]q=severity:error&validator=nwbinspector&sort=results&open=/);
     const first = await page.locator("#issues-list .issue-name").first().textContent();
 
     await reopen(page);
     await expect(page.locator("#issue-sort-ascending-btn")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#issue-sort-results-btn")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#issue-validator-filter")).toHaveValue("nwbinspector");
+    await expect(page.locator("#issue-search")).toHaveValue("severity:error");
     await expect(page.locator("#issue-severity-filter .chip", { hasText: "Error" })).toHaveAttribute(
       "aria-pressed",
-      "false",
+      "true",
     );
     await expect(page.locator("#issues-list .issue-name").first()).toHaveText(first ?? "");
     await expect(page.locator("#issues-list > li").first().locator(".issue-body")).toBeVisible();
