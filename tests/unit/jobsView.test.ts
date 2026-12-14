@@ -2,9 +2,12 @@
 // The Status tab's view against hand-built elements and a clock under the test's control: what it
 // draws from the jobs, how it keeps its age by the second and reads the jobs again every minute,
 // and what it says when they cannot be read.
+import { throwingStorage } from "@brain-bbqs/test-utils/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SourceError, type FetchText } from "../../src/lib/fetchText";
 import { MOCK_CLOCK, mockFiles } from "../../src/lib/mockData";
+import { writeJobGridSettings } from "../../src/lib/jobGrid";
+import { JOBS_KEY } from "../../src/lib/settings";
 import { JOBS_URL } from "../../src/lib/sources";
 import { el } from "../../src/ui/dom";
 import { POLL_MS, createJobsView, describeJob, jobName, type JobsElements } from "../../src/ui/jobs";
@@ -32,11 +35,17 @@ function elements(): JobsElements {
     runtimes: el("div"),
     runtimesEmpty: el("p"),
     stateFilter: el("div"),
+    settingsBtn: el("button"),
+    settingsPanel: el("div"),
+    cellSize: el("input"),
+    cellSizeValue: el("output"),
     grid: el("div"),
     empty: el("p"),
     moreBtn: el("button"),
   };
+  els.cellSize.type = "range";
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
+  els.settingsPanel.append(els.cellSize, els.cellSizeValue);
   return els;
 }
 
@@ -85,6 +94,7 @@ function rawJob(index: number, overrides: object = {}): object {
 
 beforeEach(() => {
   document.body.replaceChildren();
+  localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
 });
@@ -186,7 +196,6 @@ describe("the Status tab", () => {
     // The Dandisets are not named beside the grid: each square names its own. Blocks 10 pixels apart are
     // too near for a label each: only the first day is named.
     expect(els.grid.querySelector(".jobs-dandisets")).toBe(null);
-    expect(els.grid.querySelector(".jobs-hint")?.textContent).toBe("Ctrl + scroll to zoom");
     expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual(["Jan 1"]);
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
     expect([plot?.style.width, plot?.style.height]).toEqual(["16px", "36px"]);
@@ -480,80 +489,6 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("zooms its squares in or out on Ctrl or ⌘ and the wheel over the grid, about the Dandiset under the pointer, the wheel alone scrolling the page", async () => {
-    const els = elements();
-    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
-    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
-    view.show();
-    await flush();
-    /** Whether a turn of the wheel with Ctrl held, 20 pixels down the grid, was kept from the page. */
-    const wheel = (deltaY: number, init: WheelEventInit = {}): boolean =>
-      !els.grid.dispatchEvent(
-        new WheelEvent("wheel", {
-          deltaY,
-          clientX: 0,
-          clientY: 20,
-          ctrlKey: true,
-          cancelable: true,
-          bubbles: true,
-          ...init,
-        }),
-      );
-    const size = (): string | undefined => square(els, "999001", "Jan 2")?.style.height;
-    expect(size()).toBe("5px");
-    // The wheel alone scrolls the page.
-    expect(wheel(-100, { ctrlKey: false })).toBe(false);
-    expect(size()).toBe("5px");
-    // A notch away (100 pixels) is 2 pixels larger, about the 4th Dandiset, a third of the way into its
-    // square: from 18 + 2 pixels down to 24 + 2.67, the page scrolls by the difference.
-    expect(wheel(-100)).toBe(true);
-    expect(size()).toBe("7px");
-    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(20 / 3));
-    // What is left of a turn adds to the next, about the same Dandiset while the pointer stays; ⌘ does
-    // as Ctrl does.
-    expect(wheel(-20, { ctrlKey: false, metaKey: true })).toBe(true);
-    expect(size()).toBe("8px");
-    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(10));
-    // Turned the other way, the grid zooms out, but no further than its smallest, nor in past its
-    // largest; there the turn is kept from the page all the same, so that it never zooms instead.
-    expect(wheel(1000)).toBe(true);
-    expect(size()).toBe("2px");
-    expect(wheel(100)).toBe(true);
-    expect(size()).toBe("2px");
-    expect(wheel(-1000, { clientY: 2 })).toBe(true);
-    expect(size()).toBe("15px");
-    expect(wheel(-100)).toBe(true);
-    expect(size()).toBe("15px");
-    // A sideways turn zooms nothing; a turn by lines counts each as 16 pixels.
-    expect(wheel(10, { deltaX: 100 })).toBe(true);
-    expect(size()).toBe("15px");
-    expect(wheel(3, { deltaMode: 1 })).toBe(true);
-    expect(size()).toBe("14px");
-    // The squares keep their size whatever else is picked.
-    els.range.week.click();
-    els.range.all.click();
-    expect(size()).toBe("14px");
-    // Zoomed out, the grid shrinks from under the pointer: the turns that follow close on it still zoom it,
-    // not the page, but once the zoom has paused, those off the grid are the page's again.
-    const offGrid = (deltaY: number): boolean =>
-      !document.body.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, cancelable: true, bubbles: true }));
-    await vi.advanceTimersByTimeAsync(801);
-    expect(offGrid(-100)).toBe(false);
-    expect(size()).toBe("14px");
-    expect(wheel(100)).toBe(true);
-    expect(size()).toBe("12px");
-    await vi.advanceTimersByTimeAsync(500);
-    expect(offGrid(100)).toBe(true);
-    expect(size()).toBe("9px");
-    await vi.advanceTimersByTimeAsync(801);
-    expect(offGrid(100)).toBe(false);
-    expect(size()).toBe("9px");
-    // A hidden tab zooms nothing.
-    view.hide();
-    expect(wheel(-100)).toBe(false);
-    scrollBy.mockRestore();
-  });
-
   it("pins a column of run times' tooltip open on a click or Enter, so that it can be copied, until let go", async () => {
     const els = elements();
     const tip = el("div");
@@ -707,6 +642,81 @@ describe("the Status tab", () => {
     els.grid.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(tip.hidden).toBe(true);
     view.hide();
+  });
+});
+
+describe("the gear", () => {
+  const size = (els: JobsElements): string | undefined => square(els, "999001", "Jan 2")?.style.height;
+  const slide = (els: JobsElements, value: number, settle = true): void => {
+    els.cellSize.value = String(value);
+    els.cellSize.dispatchEvent(new Event("input"));
+    if (settle) els.cellSize.dispatchEvent(new Event("change"));
+  };
+
+  it("drops the settings down, and folds them away on a click elsewhere or on Escape", async () => {
+    const els = elements();
+    createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock).show();
+    await flush();
+    expect(els.settingsPanel.hidden).toBe(true);
+    els.settingsBtn.click();
+    expect(els.settingsPanel.hidden).toBe(false);
+    expect(els.settingsBtn.getAttribute("aria-expanded")).toBe("true");
+    els.cellSize.click();
+    expect(els.settingsPanel.hidden).toBe(false);
+    els.grid.click();
+    expect(els.settingsPanel.hidden).toBe(true);
+    els.settingsBtn.click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(els.settingsPanel.hidden).toBe(true);
+    expect(document.activeElement).toBe(els.settingsBtn);
+  });
+
+  it("sizes the grid's squares with its slider, from 3 to 16 pixels, keeping the size once let go", async () => {
+    const els = elements();
+    createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock).show();
+    await flush();
+    expect([els.cellSize.min, els.cellSize.max, els.cellSize.step]).toEqual(["3", "16", "1"]);
+    expect(els.cellSize.value).toBe("6");
+    expect(els.cellSizeValue.textContent).toBe("6 px");
+    expect(size(els)).toBe("5px");
+    // The squares follow the slider as it moves; the size is kept only once it is let go.
+    slide(els, 12, false);
+    expect(size(els)).toBe("11px");
+    expect(els.cellSizeValue.textContent).toBe("12 px");
+    expect(localStorage.getItem(JOBS_KEY)).toBe(null);
+    els.cellSize.dispatchEvent(new Event("change"));
+    expect(localStorage.getItem(JOBS_KEY)).toBe(writeJobGridSettings({ cellSize: 12 }));
+    // The same size again draws nothing anew.
+    const before = els.grid.querySelector(".jobs-plot");
+    slide(els, 12);
+    expect(els.grid.querySelector(".jobs-plot")).toBe(before);
+  });
+
+  it("opens at the size kept from the last visit", async () => {
+    localStorage.setItem(JOBS_KEY, writeJobGridSettings({ cellSize: 10 }));
+    const els = elements();
+    createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock).show();
+    await flush();
+    expect(els.cellSize.value).toBe("10");
+    expect(els.cellSizeValue.textContent).toBe("10 px");
+    expect(size(els)).toBe("9px");
+  });
+
+  describe("where the browser refuses its storage", () => {
+    let restore: () => void;
+    beforeEach(() => {
+      restore = throwingStorage();
+    });
+    afterEach(() => restore());
+
+    it("opens at the first size, and keeps the size for the visit alone", async () => {
+      const els = elements();
+      createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock).show();
+      await flush();
+      expect(els.cellSize.value).toBe("6");
+      slide(els, 9);
+      expect(size(els)).toBe("8px");
+    });
   });
 });
 

@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  CELL_SIZE,
+  DEFAULT_JOB_GRID_SETTINGS,
   buildJobGrid,
+  clampCellSize,
   floorTo,
   gridSince,
   gridUnit,
   layoutGrid,
   placeInBlock,
+  readJobGridSettings,
   timeLabel,
   timeTicks,
+  writeJobGridSettings,
 } from "../../src/lib/jobGrid";
 import type { Job } from "../../src/lib/jobs";
 
@@ -335,5 +340,33 @@ describe("the axes of a grid", () => {
     expect(timeLabel(hours, 23, "en-US")).toBe("20:00");
     const weeks = buildJobGrid([job("000008", "2026-06-01T00:00:00Z")], { unit: "week", now: NOW, since: null });
     expect(timeLabel(weeks, weeks.times - 1, "en-US")).toBe("Dec 7");
+  });
+});
+
+describe("the grid's settings", () => {
+  it.each([
+    [6, 6],
+    [6.4, 6],
+    [6.6, 7],
+    [1, CELL_SIZE.min],
+    [99, CELL_SIZE.max],
+    [Number.NaN, CELL_SIZE.initial],
+  ])("puts a cell size of %d on the slider's steps, at %d", (size, clamped) => {
+    expect(clampCellSize(size)).toBe(clamped);
+  });
+
+  it("reads back what it wrote", () => {
+    expect(readJobGridSettings(writeJobGridSettings({ cellSize: 11 }))).toEqual({ cellSize: 11 });
+  });
+
+  it.each([null, "", "not json", "[]", "null", "42", '{"cellSize":"big"}'])(
+    "falls back to the defaults for %j",
+    (stored) => {
+      expect(readJobGridSettings(stored)).toEqual(DEFAULT_JOB_GRID_SETTINGS);
+    },
+  );
+
+  it("keeps a cell size it can read, within the range", () => {
+    expect(readJobGridSettings(JSON.stringify({ cellSize: 40, extra: 1 }))).toEqual({ cellSize: CELL_SIZE.max });
   });
 });

@@ -5,6 +5,7 @@
 import type { FetchRouter } from "@brain-bbqs/test-utils/vitest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MOCK_TAG } from "../../src/lib/mockData";
+import { JOBS_KEY } from "../../src/lib/settings";
 import { JOBS_URL } from "../../src/lib/sources";
 import { bootMain, el, githubFetch, stubScrolling } from "./helpers/mainHarness";
 
@@ -39,6 +40,26 @@ describe("the Status tab", () => {
     expect(el("jobs-more-btn").textContent).toBe("Show 30 earlier weeks");
     el("jobs-week-btn").click();
     expect(el("jobs-grid").querySelectorAll(".job-cell")).toHaveLength(4);
+  });
+
+  it("sizes the squares of the 4 Dandisets of the last week from the gear beside the states, and keeps the size", () => {
+    const button = el<HTMLButtonElement>("jobs-settings-btn");
+    const slider = el<HTMLInputElement>("jobs-cell-size");
+    const plot = (): HTMLElement | null => el("jobs-grid").querySelector<HTMLElement>(".jobs-plot");
+    expect(el("jobs-settings-panel").hidden).toBe(true);
+    button.click();
+    expect(el("jobs-settings-panel").hidden).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(slider.value).toBe("6");
+    expect(plot()?.style.height).toBe("24px");
+    slider.value = "10";
+    slider.dispatchEvent(new Event("input"));
+    slider.dispatchEvent(new Event("change"));
+    expect(el("jobs-cell-size-value").textContent).toBe("10 px");
+    expect(plot()?.style.height).toBe("40px");
+    expect(localStorage.getItem(JOBS_KEY)).toBe(JSON.stringify({ cellSize: 10 }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(el("jobs-settings-panel").hidden).toBe(true);
   });
 
   it("reads the summary and the newest tag's records once another tab is opened", async () => {

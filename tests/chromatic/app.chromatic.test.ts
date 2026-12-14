@@ -95,3 +95,12 @@ forEachViewport(test, "Status - jobs", async ({ page }) => {
   await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
   await expectNoHorizontalOverflow(page);
 });
+
+forEachViewport(test, "Status - grid settings", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=status");
+  await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
+  await page.locator("#jobs-settings-btn").click();
+  await page.locator("#jobs-cell-size").fill("12");
+  await expect(page.locator("#jobs-cell-size-value")).toHaveText("12 px");
+  await expectNoHorizontalOverflow(page);
+});

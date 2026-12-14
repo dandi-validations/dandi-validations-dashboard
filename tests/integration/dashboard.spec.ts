@@ -216,19 +216,20 @@ test.describe("the dashboard", () => {
     await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
     await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
-    await expect(page.locator("#jobs-grid .jobs-hint")).toHaveText("Ctrl + scroll to zoom");
-    // Ctrl and the wheel over the grid zoom its squares in; the wheel alone scrolls the page, so the square
-    // is hovered again.
+    // The gear's slider sizes the squares, and the size outlasts a reload.
     await expect(running).toHaveCSS("height", "5px");
-    await page.mouse.wheel(0, -100);
-    await expect(running).toHaveCSS("height", "5px");
-    await running.scrollIntoViewIfNeeded();
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await running.hover();
-    await page.keyboard.down("Control");
-    await page.mouse.wheel(0, -100);
-    await page.keyboard.up("Control");
-    await expect(running).toHaveCSS("height", "7px");
+    await page.locator("#jobs-settings-btn").click();
+    await expect(page.locator("#jobs-settings-panel")).toBeVisible();
+    await expect(page.locator("#jobs-cell-size")).toHaveValue("6");
+    await expect(page.locator("#jobs-cell-size-value")).toHaveText("6 px");
+    await page.locator("#jobs-cell-size").fill("12");
+    await expect(running).toHaveCSS("height", "11px");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#jobs-settings-panel")).toBeHidden();
+    await expect(page.locator("#jobs-settings-btn")).toBeFocused();
+    await page.reload();
+    await expect(running).toHaveCSS("height", "11px");
+    await expect(page.locator("#jobs-cell-size")).toHaveValue("12");
 
     await page.locator("#jobs-day-btn").click();
     await expect(page.locator("#jobs-kpis .stat-value").first()).toHaveText("26");

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+#### 🚀 Enhancement
+
+- Sized the Status tab's grid of jobs from a gear's slider, kept between visits, in place of Ctrl and the wheel ([#19](https://github.com/dandi-validations/dandi-validations-dashboard/pull/19))
+
 ## 0.7.0
 
 #### 🚀 Enhancement

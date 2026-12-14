@@ -21,6 +21,7 @@ import type { DandisetLinks } from "./commonIssues";
 import { createDandisetGrid } from "./dandisetGrid";
 import { SORT_COLUMNS, emptyMessage, renderDandisetsTable, shownRows, type DandisetRow, type Sort } from "./dandisets";
 import { clear, el } from "./dom";
+import { createSettingsMenu } from "./settingsMenu";
 import type { Tooltip } from "./tooltip";
 
 type Direction = "ascending" | "descending";
@@ -66,8 +67,8 @@ export function createDandisetsView(
   let sort: Sort = { key: "dandiset", descending: false };
   let query = "";
   let rows: readonly DandisetRow[] = [];
-  let settingsOpen = false;
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
+  createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
 
   function load(): GridSettings {
     try {
@@ -171,24 +172,6 @@ export function createDandisetsView(
     );
   }
 
-  function openSettings(open: boolean): void {
-    settingsOpen = open;
-    els.settingsPanel.hidden = !open;
-    els.settingsBtn.setAttribute("aria-expanded", String(open));
-  }
-  els.settingsBtn.addEventListener("click", () => openSettings(!settingsOpen));
-  // As a menu does, the settings fold away on a click anywhere else, or on Escape.
-  win.document.addEventListener("click", (event) => {
-    if (!settingsOpen || !(event.target instanceof Node)) return;
-    if (!els.settingsPanel.contains(event.target) && !els.settingsBtn.contains(event.target)) openSettings(false);
-  });
-  win.document.addEventListener("keydown", (event) => {
-    if (!settingsOpen || event.key !== "Escape") return;
-    openSettings(false);
-    els.settingsBtn.focus();
-  });
-
-  openSettings(false);
   renderControls();
 
   return {

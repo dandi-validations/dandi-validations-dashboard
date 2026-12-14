@@ -1,7 +1,8 @@
 // The Status tab: every job of the Validate workflow of every Dandiset repository, as DANDI Compute's
 // Status page shows its queue, each a square of a grid. The jobs are read from the records'
 // jobs.json, which their Watch jobs workflow replaces every 6 hours, and read again every 5 minutes
-// while the tab is open.
+// while the tab is open. The gear beside the states sets the size of the grid's cells, which is kept in the
+// browser between visits.
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
 import {
@@ -27,39 +28,32 @@ import {
   type RuntimeDistribution,
 } from "../lib/jobs";
 import {
+  CELL_SIZE,
   buildJobGrid,
+  clampCellSize,
   gridSince,
   gridUnit,
   layoutGrid,
   placeInBlock,
+  readJobGridSettings,
   timeLabel,
   timeTicks,
+  writeJobGridSettings,
   type GridCell,
-  type GridLayout,
 } from "../lib/jobGrid";
+import { JOBS_KEY } from "../lib/settings";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
 import { statTile, swatch } from "./marks";
+import { createSettingsMenu } from "./settingsMenu";
 import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 
 /** How often the open tab reads the jobs again, which GitHub keeps a copy of for five minutes. */
 export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
-/** The grid's cells: square, as small as can be told apart until Ctrl and the wheel zoom them in, up to the
- * largest, from a size that shows a few weeks of every Dandiset at a glance. */
-const SMALLEST_CELL = 3;
-const LARGEST_CELL = 16;
-const FIRST_CELL = 6;
 /** How far apart the blocks of the grid's columns of time are. */
 const BLOCK_GUTTER = 4;
-/** How far the wheel turns, in pixels, for each pixel the grid's cells grow or shrink, and how many
- * pixels a line of a wheel that turns by lines is taken as. */
-const WHEEL_STEP = 40;
-const WHEEL_LINE = 16;
-/** How long after a turn that zoomed the grid the next is taken as the same zoom, wherever the pointer
- * is by then: the grid shrinks, narrows or moves under a still pointer as it zooms. */
-const ZOOM_GESTURE_MS = 800;
 /** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
 const TIME_STEP = 30;
 /** How far apart the times over the grid are named: the room either side of it is half that. */
@@ -88,6 +82,10 @@ export interface JobsElements {
   runtimes: HTMLDivElement;
   runtimesEmpty: HTMLParagraphElement;
   stateFilter: HTMLDivElement;
+  settingsBtn: HTMLButtonElement;
+  settingsPanel: HTMLDivElement;
+  cellSize: HTMLInputElement;
+  cellSizeValue: HTMLOutputElement;
   grid: HTMLDivElement;
   empty: HTMLParagraphElement;
   moreBtn: HTMLButtonElement;
@@ -164,14 +162,37 @@ export function createJobsView(
   let query = "";
   /** How many of the latest hours, days or weeks the grid shows. */
   let timesShown = TIME_STEP;
-  let cellSize = FIRST_CELL;
-  /** The grid as last drawn, for the wheel to zoom it about the Dandiset under the pointer. */
-  let drawn: { layout: GridLayout; count: number } | null = null;
+  let cellSize = loadCellSize();
   const shownStates = new Set<JobState>(JOB_STATES);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
 
   const now = (): Date => clock.now?.() ?? new Date();
+
+  function loadCellSize(): number {
+    try {
+      return readJobGridSettings(win.localStorage.getItem(JOBS_KEY)).cellSize;
+    } catch {
+      return readJobGridSettings(null).cellSize;
+    }
+  }
+
+  function saveCellSize(): void {
+    try {
+      win.localStorage.setItem(JOBS_KEY, writeJobGridSettings({ cellSize }));
+    } catch {
+      // A browser that refuses storage keeps the size for this visit alone.
+    }
+  }
+
+  /** The slider and its reading, at the size the cells are drawn. */
+  function renderCellSize(): void {
+    els.cellSize.min = String(CELL_SIZE.min);
+    els.cellSize.max = String(CELL_SIZE.max);
+    els.cellSize.step = String(CELL_SIZE.step);
+    els.cellSize.value = String(cellSize);
+    els.cellSizeValue.textContent = `${cellSize} px`;
+  }
 
   // -------------------------------------------------------------------------------------------
   // The bar over the tab: when the jobs were listed
@@ -398,7 +419,6 @@ export function createJobsView(
     });
     const gap = 1;
     const plotWidth = columns * layout.pitch - BLOCK_GUTTER;
-    drawn = { layout, count };
 
     squareCells = new WeakMap();
     const plot = el("div", "jobs-plot");
@@ -441,7 +461,7 @@ export function createJobsView(
       label.style.left = `${(tick.time - first) * layout.pitch + Math.floor(layout.blockWidth / 2) + 0.5}px`;
       times.append(label);
     }
-    const matrix = el("div", "jobs-matrix", times, plot, el("p", "jobs-hint", "Ctrl + scroll to zoom"));
+    const matrix = el("div", "jobs-matrix", times, plot);
     matrix.setAttribute("aria-label", `The jobs of ${plural(count, "Dandiset")}, by ${unit}`);
     els.grid.replaceChildren(count > 0 ? matrix : "");
     els.moreBtn.hidden = first === 0;
@@ -495,7 +515,6 @@ export function createJobsView(
 
   function draw(): void {
     if (snapshot === null) return;
-    anchor = null;
     const at = now();
     const jobs = jobsShown(snapshot.jobs, at);
     const counts = countStates(jobs);
@@ -562,57 +581,17 @@ export function createJobsView(
     timesShown += TIME_STEP;
     draw();
   });
-  // Ctrl or ⌘ and the wheel over the grid (or a pinch, which browsers send as one) zoom its cells in
-  // (turned away) or out, about the Dandiset under the pointer, the page never zooming in their place,
-  // not even once the grid has moved from under the pointer mid-zoom; the wheel alone scrolls the page.
-  let wheeled = 0;
-  let zoomingUntil = -Infinity;
-  win.addEventListener(
-    "wheel",
-    (event) => {
-      if (!visible || (!event.ctrlKey && !event.metaKey)) return;
-      const over = event.target instanceof Node && els.grid.contains(event.target);
-      if (!over && event.timeStamp > zoomingUntil) return;
-      event.preventDefault();
-      zoomingUntil = event.timeStamp + ZOOM_GESTURE_MS;
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      const scale = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? win.innerHeight : 1;
-      const pixels = event.deltaY * scale;
-      if (pixels < 0 ? cellSize >= LARGEST_CELL : cellSize <= SMALLEST_CELL) {
-        wheeled = 0;
-        return;
-      }
-      wheeled = Math.sign(wheeled) === -Math.sign(pixels) ? pixels : wheeled + pixels;
-      const steps = Math.trunc(wheeled / WHEEL_STEP);
-      wheeled -= steps * WHEEL_STEP;
-      if (steps !== 0) zoomTo(cellSize - steps, event.clientX, event.clientY);
-    },
-    { passive: false },
-  );
-  /** The Dandiset the wheel zooms about, and where on its square: the same one until the pointer moves. */
-  let anchor: { x: number; y: number; dandiset: number; into: number } | null = null;
-  function zoomTo(size: number, pointerX: number, pointerY: number): void {
-    const next = Math.max(SMALLEST_CELL, Math.min(LARGEST_CELL, size));
-    const box = els.grid.querySelector(".jobs-plot")?.getBoundingClientRect();
-    if (next === cellSize || box === undefined || drawn === null) return;
-    const y = Math.max(0, pointerY - box.top);
-    if (anchor?.x !== pointerX || anchor.y !== pointerY) {
-      const { layout, count } = drawn;
-      const band = Math.min(Math.floor(y / layout.cellHeight), layout.bands - 1);
-      const along = Math.min(
-        Math.floor((Math.max(0, pointerX - box.left) % layout.pitch) / layout.cellWidth),
-        layout.across - 1,
-      );
-      const into = Math.min(1, (y - band * layout.cellHeight) / layout.cellHeight);
-      anchor = { x: pointerX, y: pointerY, dandiset: Math.min(band * layout.across + along, count - 1), into };
-    }
+  // The slider redraws the grid as it moves, and the size is kept once let go.
+  createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
+  renderCellSize();
+  els.cellSize.addEventListener("input", () => {
+    const next = clampCellSize(Number(els.cellSize.value));
+    if (next === cellSize) return;
     cellSize = next;
+    renderCellSize();
     drawGrid();
-    // The Dandiset moves to another band as the blocks hold more or fewer across: the page scrolls by as
-    // much as it moved, to keep it under the pointer.
-    const { layout } = drawn;
-    win.scrollBy(0, (placeInBlock(anchor.dandiset, layout).band + anchor.into) * layout.cellHeight - y);
-  }
+  });
+  els.cellSize.addEventListener("change", saveCellSize);
   els.retryBtn.addEventListener("click", () => void read());
   // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;

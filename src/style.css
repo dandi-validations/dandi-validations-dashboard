@@ -1234,18 +1234,6 @@ label,
 .jobs-plot {
   position: relative;
 }
-/* How to zoom, under the grid's bottom right; not where there is no wheel to zoom with. */
-.jobs-hint {
-  margin: 6px 0 0;
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  text-align: right;
-}
-@media (hover: none) {
-  .jobs-hint {
-    display: none;
-  }
-}
 .jobs-block {
   position: absolute;
   background-color: var(--heat-none);
@@ -1586,7 +1574,8 @@ th[aria-sort="descending"] .sort-btn {
 /* ------------------------------------------------------------------------------------------ */
 
 /* The gear's settings drop down from under the bar, at its right, over the page. */
-.dandisets-controls {
+.dandisets-controls,
+.jobs-grid-controls {
   position: relative;
 }
 .layout-toggle button {
