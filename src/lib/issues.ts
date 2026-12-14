@@ -197,7 +197,7 @@ export function orderIssues(issues: readonly CommonIssue[], order: IssueOrder, a
   );
 }
 
-/** The validators the issues come from, for the filter. */
+/** The validators the issues come from, sorted, without blanks, for the filter. */
 export function validatorsOf(issues: readonly IssueIdentity[]): string[] {
   return [...new Set(issues.map((issue) => issue.validator).filter(Boolean))].sort();
 }

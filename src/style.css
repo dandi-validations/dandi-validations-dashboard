@@ -802,7 +802,7 @@ label,
   box-shadow: 0 2px 6px var(--color-accent-shadow);
 }
 
-/* The severity toggles: several can be on, so on is a quiet wash rather than the accent pill. */
+/* The severity and validator toggles: several can be on, so on is a quiet wash rather than the accent pill. */
 .toggle-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -830,29 +830,35 @@ label,
 .chip[aria-pressed="false"] .swatch {
   opacity: 0.3;
 }
-/* A severity nothing has: its swatch fades, but its words stay readable. */
+/* A severity or validator nothing has, as the other filters leave it: its swatch fades, but its words stay readable. */
 .chip.none {
   color: var(--color-text-secondary);
 }
 .chip.none .swatch {
   opacity: 0.35;
 }
+/* Clicking one could add or hide none, so it takes no click (see filterControls.ts). */
+.chip[aria-disabled="true"],
+.chip[aria-disabled="true"]:hover {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
 .chip-count {
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
-/* Severity toggles that are the search's tags: off leaves the search alone, so it is plain, and on is an
-   issue's tag pressed. */
-.severity-tags .chip[aria-pressed="false"] {
+/* Severity and validator toggles that are the search's tags: off leaves the search alone, so it is plain,
+   and on is an issue's tag pressed. */
+.search-tags .chip[aria-pressed="false"] {
   text-decoration: none;
 }
-.severity-tags .chip[aria-pressed="false"]:not(.none) {
+.search-tags .chip[aria-pressed="false"]:not(.none) {
   color: var(--color-text);
 }
-.severity-tags .chip[aria-pressed="false"]:not(.none) .swatch {
+.search-tags .chip[aria-pressed="false"]:not(.none) .swatch {
   opacity: 1;
 }
-.severity-tags .chip[aria-pressed="true"] {
+.search-tags .chip[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
@@ -2270,12 +2276,6 @@ details[open] > .issue-summary::before {
 .asset-filter {
   box-sizing: border-box;
   width: 100%;
-}
-.split-controls-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 /* The list holds one issue alone, as a link asked: which, and the way back to them all. */
 .pinned-issue {

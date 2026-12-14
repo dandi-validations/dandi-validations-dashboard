@@ -189,6 +189,9 @@ describe("one Dandiset", () => {
     const search = el<HTMLInputElement>("result-search");
     type(search, "sub-06");
     expect(texts(el("dandiset-issues"), ".pick-meta")).toEqual(["Error · 4 results · 4 of 24 assets"]);
+    // The toggles count the issues the search keeps.
+    expect(texts(el("result-severity-filter"), ".chip")).toEqual(["Error1", "Warning0", "Hint0"]);
+    expect(texts(el("result-validator-filter"), ".chip")).toEqual(["nwbinspector1", "pynwb0"]);
     type(search, "no such thing");
     expect(el("dandiset-empty").hidden).toBe(false);
     expect(el("dandiset-empty").textContent).toBe("No issue matches the filters.");
@@ -197,12 +200,19 @@ describe("one Dandiset", () => {
     type(search, "");
     expect(pane().hidden).toBe(false);
 
-    const validator = el<HTMLSelectElement>("result-validator-filter");
-    validator.value = "pynwb";
-    validator.dispatchEvent(new Event("change"));
+    // A validator's toggle hides its issues, as a severity's does.
+    expect(texts(el("result-validator-filter"), ".chip")).toEqual(["nwbinspector3", "pynwb1"]);
+    clickText(el("result-validator-filter"), "button", "nwbinspector3");
     expect(names()).toEqual([MISSING]);
-    validator.value = "";
-    validator.dispatchEvent(new Event("change"));
+    // The severities are recounted among the validators shown, which keep their own counts.
+    expect(texts(el("result-severity-filter"), ".chip")).toEqual(["Error1", "Warning0", "Hint0"]);
+    expect(texts(el("result-validator-filter"), ".chip")).toEqual(["nwbinspector3", "pynwb1"]);
+    expect(el("dandiset-count").textContent).toBe("1 of 4 issues · 36 results");
+    clickText(el("result-validator-filter"), "button", "pynwb1");
+    expect(el("dandiset-empty").hidden).toBe(false);
+    clickText(el("result-validator-filter"), "button", "nwbinspector3");
+    clickText(el("result-validator-filter"), "button", "pynwb1");
+    expect(names()).toEqual([AGE, MISSING, RESOLUTION, LOCATION]);
   });
 
   it("lists the assets instead, each opening onto its results", () => {

@@ -7,6 +7,7 @@
 // so that every view, as it stands, can be reloaded and linked to.
 import type { Capsule } from "../lib/capsules";
 import { SourceError, type FetchText } from "../lib/fetchText";
+import { queryFacets } from "../lib/facets";
 import { matchesControls } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
 import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
@@ -35,7 +36,6 @@ import {
 } from "../lib/pageState";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
-import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
 import {
   renderCommonIssues,
@@ -246,9 +246,9 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   }
 
   const issueControls = createFilterControls(
-    { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
+    { search: els.issueSearch, severities: els.issueSeverityFilter, validators: els.issueValidatorFilter },
     (_filter, typing) => onIssueFilter(typing),
-    { severityTags: true },
+    { searchTags: true },
   );
 
   const issueTags: IssueTags = {
@@ -316,6 +316,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     const filter = issueControls.filter;
     const query = parseIssueQuery(filter.query);
     renderQueryNotes(els.issueSearchNote, query.notes);
+    issueControls.setCounts(queryFacets(all, query, dandisetsOf));
     const issues = all.filter(
       (issue) => matchesControls(issue, filter) && matchesIssueQuery(issue, query, dandisetsOf),
     );
@@ -377,14 +378,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     renderKpis(els.kpis, row, loaded);
     const severities = loaded.capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []));
     renderLegend(els.dandisets.severityLegend, severityLegend(severities));
-    const issues = loaded.commonIssues ?? [];
-    const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<
-      IssueSeverity,
-      number
-    >;
-    for (const issue of issues) counts[issue.severity]++;
-    issueControls.setCounts(counts);
-    issueControls.setValidators(validatorsOf(issues));
+    issueControls.setValidators(validatorsOf(loaded.commonIssues ?? []));
     // A tab of the issues draws them once it has set their filters up as its URL says (see applyTab).
     if (tabOf(route) === "dandisets") renderIssues();
     dandisetsView.render(dandisetRows(loaded.capsules, loaded.state));

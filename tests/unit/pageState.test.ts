@@ -43,14 +43,14 @@ describe("the issue filters", () => {
     expect(readIssueFilter(params())).toEqual(defaultFilter());
   });
 
-  it("round-trips a search, the severities shown and a validator", () => {
+  it("round-trips a search, the severities shown and the validators shown", () => {
     const filter = {
       query: "validator:pynwb dandisets:>10",
       severities: new Set(["ERROR", "HINT"] as const),
-      validator: "pynwb",
+      validators: new Set(["nwbinspector", "pynwb"]),
     };
     expect(written((out) => writeIssueFilter(out, filter))).toBe(
-      "q=validator:pynwb dandisets:>10&severity=error,hint&validator=pynwb",
+      "q=validator:pynwb dandisets:>10&severity=error,hint&validator=nwbinspector,pynwb",
     );
     const out = params();
     writeIssueFilter(out, filter);
@@ -65,8 +65,17 @@ describe("the issue filters", () => {
     expect(readIssueFilter(params("severity=WARNING,+bogus")).severities).toEqual(new Set(["WARNING"]));
   });
 
-  it("trims a search and a validator, and leaves a blank one out", () => {
-    expect(readIssueFilter(params("q=+allen+&validator=%20"))).toEqual({ ...defaultFilter(), query: "allen" });
+  it("writes no validator as none, and reads one alone as a link before the toggles named it", () => {
+    expect(written((out) => writeIssueFilter(out, { ...defaultFilter(), validators: new Set() }))).toBe(
+      "validator=none",
+    );
+    expect(readIssueFilter(params("validator=None")).validators).toEqual(new Set());
+    expect(readIssueFilter(params("validator=pynwb")).validators).toEqual(new Set(["pynwb"]));
+  });
+
+  it("trims a search and the validators, and leaves a blank one out", () => {
+    expect(readIssueFilter(params("q=+allen+&validator=%20,+"))).toEqual({ ...defaultFilter(), query: "allen" });
+    expect(readIssueFilter(params("validator=+pynwb+,,dandi")).validators).toEqual(new Set(["pynwb", "dandi"]));
     expect(written((out) => writeIssueFilter(out, { ...defaultFilter(), query: "  " }))).toBe("");
   });
 });
@@ -163,7 +172,11 @@ describe("a Dandiset", () => {
   it("round-trips its grouping, filters, rows shown, item picked and what its assets are filtered to", () => {
     const state: DandisetPageState = {
       grouping: "file",
-      filter: { query: "electrodes", severities: new Set(["WARNING"] as const), validator: "nwbinspector" },
+      filter: {
+        query: "electrodes",
+        severities: new Set(["WARNING"] as const),
+        validators: new Set(["nwbinspector"]),
+      },
       shown: RESULTS_PAGE * 3,
       open: new Set(["sub-01/sub-01_ses-01_ecephys.nwb", "."]),
       assets: "ses-02",
@@ -238,7 +251,7 @@ describe("the parameters", () => {
       write(out);
       for (const name of out.keys()) names.add(name);
     };
-    const filter = { query: "x", severities: new Set<never>(), validator: "pynwb" };
+    const filter = { query: "x", severities: new Set<never>(), validators: new Set(["pynwb"]) };
     collect((out) => writeIssueFilter(out, filter));
     collect((out) => writeIssuesTab(out, { order: "files", ascending: true, all: true, open: new Set(["x"]) }));
     collect((out) => writeGridTab(out, { order: "issues" }));
