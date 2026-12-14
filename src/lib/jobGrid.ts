@@ -223,3 +223,37 @@ export function timeLabel(grid: JobGrid, time: number, locale?: string): string 
   if (grid.unit !== "hour" || moment.getUTCHours() === 0) return day;
   return `${String(moment.getUTCHours()).padStart(2, "0")}:00`;
 }
+
+/** The grid's cells, in pixels: as small as can be told apart, up to the largest, from a size that shows
+ * a few weeks of every Dandiset at a glance. */
+export const CELL_SIZE = { min: 3, max: 16, step: 1, initial: 6 } as const;
+
+export interface JobGridSettings {
+  cellSize: number;
+}
+
+export const DEFAULT_JOB_GRID_SETTINGS: Readonly<JobGridSettings> = { cellSize: CELL_SIZE.initial };
+
+/** A cell size as a whole number of pixels within the slider's range. */
+export function clampCellSize(size: number): number {
+  if (!Number.isFinite(size)) return CELL_SIZE.initial;
+  return Math.max(CELL_SIZE.min, Math.min(CELL_SIZE.max, Math.round(size)));
+}
+
+/** The settings stored earlier, each one that is missing or cannot be read taking its default. */
+export function readJobGridSettings(stored: string | null): JobGridSettings {
+  let data: unknown = null;
+  try {
+    data = stored === null ? null : JSON.parse(stored);
+  } catch {
+    data = null;
+  }
+  const record = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+  return {
+    cellSize: typeof record.cellSize === "number" ? clampCellSize(record.cellSize) : DEFAULT_JOB_GRID_SETTINGS.cellSize,
+  };
+}
+
+export function writeJobGridSettings(settings: JobGridSettings): string {
+  return JSON.stringify({ cellSize: settings.cellSize });
+}

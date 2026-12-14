@@ -34,7 +34,7 @@ The tabs, as on DANDI Compute's page:
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
-- **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, with their totals and the distribution of their run times.
+- **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, with their totals and the distribution of their run times, and a gear whose slider (or Ctrl and the wheel) sizes the grid's squares, kept between visits.
   The jobs are a grid of every Dandiset by time, as GitHub draws its calendar of contributions: a block an hour, a day or a week, the oldest on the left, and every Dandiset a square at the same place in each, running, queued, succeeded, failed or cancelled.
   The Dandisets are in order of identifier, each named by its square on hover, and Ctrl (or ⌘) and the wheel over the grid zoom the squares in or out; the latest 30 blocks are shown, with earlier ones a click away.
   A column of the run times names its Dandisets on hover, and stays open on a click, to be copied.
