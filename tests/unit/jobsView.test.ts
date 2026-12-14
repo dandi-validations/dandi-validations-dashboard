@@ -196,7 +196,6 @@ describe("the Status tab", () => {
     // The Dandisets are not named beside the grid: each square names its own. Blocks 10 pixels apart are
     // too near for a label each: only the first day is named.
     expect(els.grid.querySelector(".jobs-dandisets")).toBe(null);
-    expect(els.grid.querySelector(".jobs-hint")?.textContent).toBe("Ctrl + scroll to zoom");
     expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual(["Jan 1"]);
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
     expect([plot?.style.width, plot?.style.height]).toEqual(["16px", "36px"]);
@@ -490,84 +489,6 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("zooms its squares in or out on Ctrl or ⌘ and the wheel over the grid, about the Dandiset under the pointer, the wheel alone scrolling the page", async () => {
-    const els = elements();
-    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
-    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
-    view.show();
-    await flush();
-    /** Whether a turn of the wheel with Ctrl held, 20 pixels down the grid, was kept from the page. */
-    const wheel = (deltaY: number, init: WheelEventInit = {}): boolean =>
-      !els.grid.dispatchEvent(
-        new WheelEvent("wheel", {
-          deltaY,
-          clientX: 0,
-          clientY: 20,
-          ctrlKey: true,
-          cancelable: true,
-          bubbles: true,
-          ...init,
-        }),
-      );
-    const size = (): string | undefined => square(els, "999001", "Jan 2")?.style.height;
-    expect(size()).toBe("5px");
-    // The wheel alone scrolls the page.
-    expect(wheel(-100, { ctrlKey: false })).toBe(false);
-    expect(size()).toBe("5px");
-    // A notch away (100 pixels) is 2 pixels larger, about the 4th Dandiset, a third of the way into its
-    // square: from 18 + 2 pixels down to 24 + 2.67, the page scrolls by the difference.
-    expect(wheel(-100)).toBe(true);
-    expect(size()).toBe("7px");
-    // The gear's slider follows the wheel, and the size is kept for the next visit.
-    expect(els.cellSize.value).toBe("8");
-    expect(els.cellSizeValue.textContent).toBe("8 px");
-    expect(localStorage.getItem(JOBS_KEY)).toBe(writeJobGridSettings({ cellSize: 8 }));
-    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(20 / 3));
-    // What is left of a turn adds to the next, about the same Dandiset while the pointer stays; ⌘ does
-    // as Ctrl does.
-    expect(wheel(-20, { ctrlKey: false, metaKey: true })).toBe(true);
-    expect(size()).toBe("8px");
-    expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(10));
-    // Turned the other way, the grid zooms out, but no further than its smallest, nor in past its
-    // largest; there the turn is kept from the page all the same, so that it never zooms instead.
-    expect(wheel(1000)).toBe(true);
-    expect(size()).toBe("2px");
-    expect(wheel(100)).toBe(true);
-    expect(size()).toBe("2px");
-    expect(wheel(-1000, { clientY: 2 })).toBe(true);
-    expect(size()).toBe("15px");
-    expect(wheel(-100)).toBe(true);
-    expect(size()).toBe("15px");
-    // A sideways turn zooms nothing; a turn by lines counts each as 16 pixels.
-    expect(wheel(10, { deltaX: 100 })).toBe(true);
-    expect(size()).toBe("15px");
-    expect(wheel(3, { deltaMode: 1 })).toBe(true);
-    expect(size()).toBe("14px");
-    // The squares keep their size whatever else is picked.
-    els.range.week.click();
-    els.range.all.click();
-    expect(size()).toBe("14px");
-    // Zoomed out, the grid shrinks from under the pointer: the turns that follow close on it still zoom it,
-    // not the page, but once the zoom has paused, those off the grid are the page's again.
-    const offGrid = (deltaY: number): boolean =>
-      !document.body.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, cancelable: true, bubbles: true }));
-    await vi.advanceTimersByTimeAsync(801);
-    expect(offGrid(-100)).toBe(false);
-    expect(size()).toBe("14px");
-    expect(wheel(100)).toBe(true);
-    expect(size()).toBe("12px");
-    await vi.advanceTimersByTimeAsync(500);
-    expect(offGrid(100)).toBe(true);
-    expect(size()).toBe("9px");
-    await vi.advanceTimersByTimeAsync(801);
-    expect(offGrid(100)).toBe(false);
-    expect(size()).toBe("9px");
-    // A hidden tab zooms nothing.
-    view.hide();
-    expect(wheel(-100)).toBe(false);
-    scrollBy.mockRestore();
-  });
-
   it("pins a column of run times' tooltip open on a click or Enter, so that it can be copied, until let go", async () => {
     const els = elements();
     const tip = el("div");
@@ -750,7 +671,7 @@ describe("the gear", () => {
     expect(document.activeElement).toBe(els.settingsBtn);
   });
 
-  it("sizes the grid's squares with its slider, over the wheel's range, keeping the size once let go", async () => {
+  it("sizes the grid's squares with its slider, from 3 to 16 pixels, keeping the size once let go", async () => {
     const els = elements();
     createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock).show();
     await flush();

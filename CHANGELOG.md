@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Added a gear to the Status tab's grid of jobs whose slider sizes its squares, kept between visits ([#19](https://github.com/dandi-validations/dandi-validations-dashboard/pull/19))
+- Sized the Status tab's grid of jobs from a gear's slider, kept between visits, in place of Ctrl and the wheel ([#19](https://github.com/dandi-validations/dandi-validations-dashboard/pull/19))
 
 ## 0.7.0
 
