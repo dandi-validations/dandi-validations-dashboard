@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+#### 🚀 Enhancement
+
+- Counted nwbinspector's issues as the NWB standard's, so they carry its tag and `standard:NWB` finds them ([#24](https://github.com/dandi-validations/dandi-validations-dashboard/pull/24))
+
 ## 0.10.0
 
 #### 🚀 Enhancement

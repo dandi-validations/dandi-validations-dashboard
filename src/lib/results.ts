@@ -1,7 +1,7 @@
 // A capsule's results: its derivatives/validation.jsonl, one JSON object per line as
 // `dandi validate --format json_lines` writes them. Grouped here into the issues the records count
 // (see issueName) and the files they are in.
-import { compareIssues, issueKey, type IssueIdentity } from "./issues";
+import { compareIssues, issueKey, standardOf, type IssueIdentity } from "./issues";
 import {
   emptySeverityCounts,
   isIssueSeverity,
@@ -118,7 +118,7 @@ export function readResults(text: string, dandisetId: string): Results {
       issue: issueName(id),
       severity,
       validator: str(origin.validator),
-      standard: str(origin.standard),
+      standard: standardOf(str(origin.validator), str(origin.standard)),
       message,
       path,
       object: objectOf(record),

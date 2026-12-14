@@ -178,7 +178,7 @@ describe("issues counted before the records kept each Dandiset's", () => {
       [...row.querySelectorAll(".issue-tag")].map(
         (tag) => `${tag.textContent}${tag.getAttribute("aria-pressed") === "true" ? "*" : ""}`,
       );
-    expect(read(rows[0])).toEqual(["severityerror", "validatornwbinspector"]);
+    expect(read(rows[0])).toEqual(["severityerror", "validatornwbinspector", "standardNWB"]);
     expect(read(rows[1])).toEqual(["severityerror", "validatorpynwb*", "standardNWB"]);
     expect(rows[1].querySelector(".issue-tags-counts")?.textContent).toBe("1,540 results in 600 assets");
     const pressed = rows[1].querySelector<HTMLButtonElement>(".issue-tag[aria-pressed='true']")!;

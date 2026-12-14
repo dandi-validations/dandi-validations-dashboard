@@ -147,7 +147,9 @@ describe("matchesIssueQuery", () => {
     ['"incorrect type"', [INCORRECT_TYPE]],
     ["severity:warning", [RESOLUTION]],
     ["severity:w,e -validator:nwbinspector", [DESCRIPTION, INCORRECT_TYPE]],
-    ["validator:nwb standard:nwb", [DESCRIPTION, INCORRECT_TYPE]],
+    ["validator:pynwb standard:nwb", [DESCRIPTION, INCORRECT_TYPE]],
+    // nwbinspector's results name no standard, and are counted as NWB's.
+    ["standard:nwb -validator:pynwb", [SUBJECT_AGE, DURATION, RESOLUTION]],
     ["dandisets:>8", [SUBJECT_AGE, DESCRIPTION]],
     ["dandisets:6..8 -severity:warning", [DURATION, INCORRECT_TYPE]],
     ["results:>=1,000 assets:<1000", [DESCRIPTION, INCORRECT_TYPE]],

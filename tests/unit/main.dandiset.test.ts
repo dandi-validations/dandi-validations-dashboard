@@ -133,7 +133,7 @@ describe("one Dandiset", () => {
     items()[3].click();
     expect(texts(pane(), "h4")).toEqual(["Messages (4)", "Assets (12)"]);
     expect(pane().querySelector(".message .message-count")?.textContent).toBe("× 12");
-    expect(texts(pane(), ".detail-tag")).toEqual(["validatornwbinspector"]);
+    expect(texts(pane(), ".detail-tag")).toEqual(["validatornwbinspector", "standardNWB"]);
   });
 
   it("cuts a long list of assets short, shows the rest on request, and filters them as typed", () => {

@@ -54,6 +54,8 @@ describe("readResults", () => {
       object: "units/spike_times_index",
     });
     expect(pynwb?.path).toMatch(/^sub-/);
+    const inspector = results.issues.find((result) => result.id === "NWBI.check_units_resolution_is_set");
+    expect(inspector).toMatchObject({ validator: "nwbinspector", standard: "NWB" });
   });
 
   it("skips what is not a result, and reads a result about the Dandiset as a whole", () => {
