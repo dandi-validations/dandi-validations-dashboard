@@ -54,7 +54,7 @@ describe("main.ts boot", () => {
     expect(summaries.at(-1)?.init?.cache).toBe("no-cache");
     expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`).at(-1)?.init?.cache).toBe("no-cache");
     expect(el("dashboard").classList.contains("is-loading")).toBe(false);
-    expect(el("dandisets-grid").querySelectorAll(".dandiset-tile").length).toBe(6);
+    expect(el("dandisets-table").querySelectorAll("tbody tr").length).toBe(6);
   });
 
   it("flips the theme from the header toggle and remembers the choice", () => {

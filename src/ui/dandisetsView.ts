@@ -1,12 +1,15 @@
 // The Dandisets of the Dandisets tab, as a grid of a tile each (which holds the hundreds a capsule tag
-// has on a screen or two) or as the table of their figures, swapped by the switch beside the search.
-// The gear beside them sets their order, in either layout (the table's headers set it too), and with the
-// grid how large its tiles are and what their color says. The layout and the grid's size and coloring
-// are kept in the browser between visits; the search and the order are not, as the table's never were.
+// has on a screen or two) or as the table of their figures, swapped by the switch beside the search: a
+// tag of fewer than GRID_FROM Dandisets opens on the table, and a larger one on the grid, until the switch
+// picks one. The gear beside them sets their order, in either layout (the table's headers set it too), and
+// with the grid how large its tiles are and what their color says. The switch's pick and the grid's size
+// and coloring are kept in the browser between visits; the search and the order are not, as the table's
+// never were.
 import {
   COLORINGS,
   LAYOUTS,
   clampTileSize,
+  layoutFor,
   readGridSettings,
   writeGridSettings,
   type Coloring,
@@ -88,8 +91,13 @@ export function createDandisetsView(
     els.order.append(option);
   }
 
+  /** The layout shown: the switch's pick, or else the one the tag's count calls for. */
+  function layout(): Layout {
+    return layoutFor(settings.layout, rows.length);
+  }
+
   function renderControls(): void {
-    press(els.layout, settings.layout);
+    press(els.layout, layout());
     press(els.coloring, settings.coloring);
     press(els.direction, sort.descending ? "descending" : "ascending");
     els.order.value = sort.key;
@@ -97,12 +105,12 @@ export function createDandisetsView(
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
     // The gear stays with both layouts, as the order it sets is the table's too (and its headers set it as
     // well); the tiles' size and coloring are offered only with the tiles.
-    els.tileSettings.hidden = settings.layout !== "grid";
+    els.tileSettings.hidden = layout() !== "grid";
   }
 
   function draw(): void {
     const shown = shownRows(rows, query, sort);
-    const isGrid = settings.layout === "grid";
+    const isGrid = layout() === "grid";
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = emptyMessage(rows.length);
     els.grid.hidden = !isGrid || shown.length === 0;
@@ -186,6 +194,8 @@ export function createDandisetsView(
   return {
     render(next) {
       rows = next;
+      // A tag's count picks its layout until the switch is used, so another tag can call for the other.
+      renderControls();
       draw();
     },
   };

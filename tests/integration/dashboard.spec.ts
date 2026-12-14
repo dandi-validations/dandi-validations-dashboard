@@ -124,7 +124,7 @@ test.describe("the dashboard", () => {
     await expect(page).toHaveURL(/[?&]view=grid/);
     await expect(page.locator("#tags-table tbody tr").nth(1)).toHaveAttribute("aria-current", "true");
     await page.locator("#tab-dandisets").click();
-    await expect(page.locator("#dandisets-grid .dandiset-tile")).toHaveCount(2);
+    await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(2);
   });
 
   for (const [width, height] of [
@@ -250,6 +250,10 @@ test.describe("the dashboard", () => {
     page,
   }) => {
     await page.goto("/?test&mock_data");
+    // Six Dandisets open on the table, until the switch picks the grid.
+    await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
+    await expect(page.locator("#layout-table-btn")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#layout-grid-btn").click();
     const tiles = page.locator("#dandisets-grid .dandiset-tile");
     await expect(tiles).toHaveCount(6);
     await expect(page.locator("#dandisets-table")).toBeHidden();

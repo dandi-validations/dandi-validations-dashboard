@@ -5,7 +5,14 @@
 import { throwingStorage } from "@brain-bbqs/test-utils/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCapsules } from "../../src/lib/capsules";
-import { LABELLED_TILE, TILE_SIZE, writeGridSettings } from "../../src/lib/dandisetGrid";
+import {
+  DEFAULT_GRID_SETTINGS,
+  GRID_FROM,
+  LABELLED_TILE,
+  TILE_SIZE,
+  writeGridSettings,
+  type GridSettings,
+} from "../../src/lib/dandisetGrid";
 import { readCapsuleIssues } from "../../src/lib/issues";
 import { MOCK_TAG, mockFiles } from "../../src/lib/mockData";
 import { DANDISETS_KEY } from "../../src/lib/settings";
@@ -75,13 +82,21 @@ const tableIds = (els: DandisetsElements): string[] =>
 const pressed = (button: HTMLButtonElement): string | null => button.getAttribute("aria-pressed");
 const stored = (): unknown => JSON.parse(localStorage.getItem(DANDISETS_KEY) ?? "null");
 
-function setup() {
+/**
+ * The view over the mock's six Dandisets, with these settings stored first: the grid picked unless a test
+ * asks for others, or (with null) nothing stored at all.
+ */
+function setup(
+  stored: GridSettings | null = { ...DEFAULT_GRID_SETTINGS, layout: "grid" },
+  rows: readonly DandisetRow[] = ROWS,
+) {
+  if (stored !== null) localStorage.setItem(DANDISETS_KEY, writeGridSettings(stored));
   const els = elements();
   const tooltipEl = el("div");
   document.body.append(tooltipEl);
   const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
   const view = createDandisetsView(els, links, createTooltip(tooltipEl), window);
-  view.render(ROWS);
+  view.render(rows);
   return { els, links, tooltipEl, view };
 }
 
@@ -91,7 +106,29 @@ beforeEach(() => {
 });
 
 describe("the grid of Dandisets", () => {
-  it("opens on the grid: a tile each, by ID, colored by its worst severity, under a legend with counts", () => {
+  it("opens on the table for a tag of fewer than 50 Dandisets, on the grid for more, until the switch picks one", () => {
+    const { els, view } = setup(null);
+    expect(pressed(els.layout.table)).toBe("true");
+    expect(els.tableScroll.hidden).toBe(false);
+    expect(els.tileSettings.hidden).toBe(true);
+    // As many Dandisets as call for the grid: the mock's six, again and again under new IDs.
+    const many = Array.from({ length: GRID_FROM }, (_, index) => ({
+      ...ROWS[index % ROWS.length],
+      capsule: { ...ROWS[index % ROWS.length].capsule, dandisetId: String(990000 + index) },
+    }));
+    view.render(many);
+    expect(pressed(els.layout.grid)).toBe("true");
+    expect(els.grid.querySelectorAll(".dandiset-tile").length).toBe(GRID_FROM);
+    // Setting the grid up picks no layout; the switch does, and its pick then holds whatever the count.
+    els.tileSize.dispatchEvent(new Event("change"));
+    expect(stored()).toMatchObject({ layout: null });
+    els.layout.table.click();
+    expect(stored()).toMatchObject({ layout: "table" });
+    view.render(many);
+    expect(pressed(els.layout.table)).toBe("true");
+  });
+
+  it("opens on the grid once picked: a tile each, by ID, colored by its worst severity, under a legend with counts", () => {
     const { els } = setup();
     expect(pressed(els.layout.grid)).toBe("true");
     expect(pressed(els.layout.table)).toBe("false");
@@ -238,7 +275,7 @@ describe("the gear", () => {
     expect(els.tileSizeValue.textContent).toBe(`${LABELLED_TILE} px`);
     // The same tiles, resized rather than drawn again.
     expect(els.grid.querySelectorAll(".dandiset-tile")[0]).toBe(tiles[0]);
-    expect(stored()).toBe(null);
+    expect(stored()).toMatchObject({ tileSize: TILE_SIZE.initial });
     els.tileSize.dispatchEvent(new Event("change"));
     expect(stored()).toEqual({ layout: "grid", tileSize: LABELLED_TILE, coloring: "severity" });
   });
@@ -309,8 +346,7 @@ describe("the switch between the grid and the table", () => {
 
 describe("the settings kept between visits", () => {
   it("opens as they were left", () => {
-    localStorage.setItem(DANDISETS_KEY, writeGridSettings({ layout: "table", tileSize: 56, coloring: "status" }));
-    const { els } = setup();
+    const { els } = setup({ layout: "table", tileSize: 56, coloring: "status" });
     expect(pressed(els.layout.table)).toBe("true");
     expect(tableIds(els).length).toBe(6);
     expect(els.tileSize.value).toBe("56");
@@ -329,11 +365,11 @@ describe("the settings kept between visits", () => {
     afterEach(() => restore());
 
     it("opens on the defaults, and keeps the settings for the visit alone", () => {
-      const { els } = setup();
-      expect(pressed(els.layout.grid)).toBe("true");
-      els.layout.table.click();
+      const { els } = setup(null);
       expect(pressed(els.layout.table)).toBe("true");
-      expect(els.tableScroll.hidden).toBe(false);
+      els.layout.grid.click();
+      expect(pressed(els.layout.grid)).toBe("true");
+      expect(els.tableScroll.hidden).toBe(true);
       els.tileSize.dispatchEvent(new Event("change"));
     });
   });
