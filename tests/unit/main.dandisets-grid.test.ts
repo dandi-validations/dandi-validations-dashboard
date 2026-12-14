@@ -41,7 +41,7 @@ describe("the Dandisets as a grid", () => {
     expect(el("severity-legend").hidden).toBe(true);
     expect(el("grid-settings-btn").hidden).toBe(false);
     expect(el("grid-settings-panel").hidden).toBe(true);
-    expect([...el<HTMLSelectElement>("grid-order").options].length).toBe(7);
+    expect(el("grid-sort-list").querySelectorAll(".sort-field").length).toBe(7);
   });
 
   it("follows a tile to its Dandiset in place, and Back returns to the grid", async () => {

@@ -1697,6 +1697,80 @@ th.sorted .sort-btn {
   font-variant-numeric: tabular-nums;
 }
 
+/* The gear's sort, after GitHub Projects' sort menu: a row each column, a sorted one numbered by its place
+   in the order and followed by the button that turns it around. */
+.sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: stretch;
+  min-width: 16rem;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  list-style: none;
+}
+.sort-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sort-field,
+.sort-direction,
+.no-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  font-size: 0.9em;
+  color: var(--color-text-secondary);
+}
+.sort-field {
+  flex: 1;
+  text-align: left;
+}
+.sort-field:hover:not(:disabled),
+.sort-direction:hover:not(:disabled),
+.no-sort-btn:hover:not(:disabled) {
+  background: var(--color-accent-subtle);
+  color: var(--color-text);
+}
+.sort-field[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.sort-place {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+.sort-field[aria-pressed="true"] .sort-place {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+.sort-direction {
+  white-space: nowrap;
+  color: var(--color-accent-strong);
+}
+.no-sort-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .legend-count {
   color: var(--color-text);
   font-variant-numeric: tabular-nums;

@@ -1,11 +1,10 @@
 // The Dandisets of the Dandisets tab, as a grid of a tile each (which holds the hundreds a capsule tag
 // has on a screen or two) or as the table of their figures, swapped by the switch beside the search: a
 // tag of fewer than GRID_FROM Dandisets opens on the table, and a larger one on the grid, until the switch
-// picks one. The gear beside them sets their order, in either layout (the table's headers set it too), and
-// with the grid how large its tiles are and what their color says; the table's headers order by several
-// columns as well, of which the gear shows and turns around the first. The switch's pick and the grid's size
-// and coloring are kept in the browser between visits; the search and the order are not, as the table's
-// never were.
+// picks one. The gear beside them sorts them by one column or several, in either layout (a header of the
+// table sorts by its column too), and with the grid sets how large its tiles are and what their color says.
+// The switch's pick and the grid's size and coloring are kept in the browser between visits; the search and
+// the sort are not, as the table's never were.
 import {
   COLORINGS,
   LAYOUTS,
@@ -20,12 +19,11 @@ import {
 import { DANDISETS_KEY } from "../lib/settings";
 import type { DandisetLinks } from "./commonIssues";
 import { createDandisetGrid } from "./dandisetGrid";
-import { SORT_COLUMNS, emptyMessage, renderDandisetsTable, shownRows, type DandisetRow, type Sort } from "./dandisets";
-import { clear, el } from "./dom";
+import { emptyMessage, renderDandisetsTable, shownRows, type DandisetRow, type Sort } from "./dandisets";
+import { clear } from "./dom";
 import { createSettingsMenu } from "./settingsMenu";
+import { createSortMenu } from "./sortMenu";
 import type { Tooltip } from "./tooltip";
-
-type Direction = "ascending" | "descending";
 
 export interface DandisetsElements {
   layout: Record<Layout, HTMLButtonElement>;
@@ -37,8 +35,8 @@ export interface DandisetsElements {
   tileSize: HTMLInputElement;
   tileSizeValue: HTMLOutputElement;
   coloring: Record<Coloring, HTMLButtonElement>;
-  order: HTMLSelectElement;
-  direction: Record<Direction, HTMLButtonElement>;
+  sortList: HTMLUListElement;
+  noSort: HTMLButtonElement;
   gridLegend: HTMLDivElement;
   grid: HTMLUListElement;
   severityLegend: HTMLDivElement;
@@ -70,6 +68,7 @@ export function createDandisetsView(
   let rows: readonly DandisetRow[] = [];
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
   createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
+  const sortMenu = createSortMenu(els.sortList, els.noSort, orderBy);
 
   function load(): GridSettings {
     try {
@@ -87,12 +86,6 @@ export function createDandisetsView(
     }
   }
 
-  for (const column of SORT_COLUMNS) {
-    const option = el("option", null, column.label);
-    option.value = column.key;
-    els.order.append(option);
-  }
-
   /** The layout shown: the switch's pick, or else the one the tag's count calls for. */
   function layout(): Layout {
     return layoutFor(settings.layout, rows.length);
@@ -101,11 +94,10 @@ export function createDandisetsView(
   function renderControls(): void {
     press(els.layout, layout());
     press(els.coloring, settings.coloring);
-    press(els.direction, sorts[0].descending ? "descending" : "ascending");
-    els.order.value = sorts[0].key;
+    sortMenu.render(sorts);
     els.tileSize.value = String(settings.tileSize);
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
-    // The gear stays with both layouts, as the order it sets is the table's too (and its headers set it as
+    // The gear stays with both layouts, as the sort it sets is the table's too (and its headers set it as
     // well); the tiles' size and coloring are offered only with the tiles.
     els.tileSettings.hidden = layout() !== "grid";
   }
@@ -162,17 +154,6 @@ export function createDandisetsView(
     grid.resize(settings.tileSize);
   });
   els.tileSize.addEventListener("change", save);
-
-  els.order.addEventListener("change", () => {
-    const column = SORT_COLUMNS.find((each) => each.key === els.order.value) ?? SORT_COLUMNS[0];
-    orderBy([{ key: column.key, descending: column.first }]);
-  });
-  // The direction is the first column's; any column after it keeps its own.
-  for (const direction of ["ascending", "descending"] as const) {
-    els.direction[direction].addEventListener("click", () =>
-      orderBy([{ key: sorts[0].key, descending: direction === "descending" }, ...sorts.slice(1)]),
-    );
-  }
 
   renderControls();
 

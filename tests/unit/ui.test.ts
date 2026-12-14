@@ -10,7 +10,16 @@ import { recordsFileUrl } from "../../src/lib/sources";
 import { readSummary } from "../../src/lib/summary";
 import { buildMatrix } from "../../src/lib/matrix";
 import { renderCommonIssues } from "../../src/ui/commonIssues";
-import { SORT_COLUMNS, dandisetRows, nextSorts, sortRows, type Sort, type SortKey } from "../../src/ui/dandisets";
+import {
+  SORT_COLUMNS,
+  dandisetRows,
+  headerSorts,
+  reverseSort,
+  sortRows,
+  toggleSort,
+  type Sort,
+  type SortKey,
+} from "../../src/ui/dandisets";
 import { el, followInPlace } from "../../src/ui/dom";
 import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
@@ -275,35 +284,30 @@ describe("sorting the Dandisets by several columns", () => {
     expect(ids([])).toEqual(ids([ID]));
   });
 
-  it.each<[string, Sort[], SortKey, boolean, Sort[]]>([
-    ["a plain click orders by a new column alone", [ID], "assets", false, [{ key: "assets", descending: true }]],
-    ["a plain click turns the leading column around", [ID], "dandiset", false, [{ key: "dandiset", descending: true }]],
-    [
-      "a plain click drops the columns after",
-      [ID, { key: "assets", descending: true }],
-      "assets",
-      false,
-      [{ key: "assets", descending: true }],
-    ],
-    ["a Shift+click adds a column after the others", [ID], "issues", true, [ID, { key: "issues", descending: true }]],
-    [
-      "a Shift+click turns an added column around in place",
-      [ID, { key: "issues", descending: true }, { key: "status", descending: false }],
-      "issues",
-      true,
-      [ID, { key: "issues", descending: false }, { key: "status", descending: false }],
-    ],
-    [
-      "a Shift+click drops a column it turned around",
-      [ID, { key: "issues", descending: false }, { key: "status", descending: false }],
-      "issues",
-      true,
-      [ID, { key: "status", descending: false }],
-    ],
-    ["a Shift+click only turns around a column alone", [{ key: "dandiset", descending: true }], "dandiset", true, [ID]],
-    ["a Shift+click on nothing orders by the column", [], "memory", true, [{ key: "memory", descending: true }]],
-  ])("%s", (_, sorts, key, adding, expected) => {
-    expect(nextSorts(sorts, column(key), adding)).toEqual(expected);
+  const ISSUES: Sort = { key: "issues", descending: true };
+  const STATUS: Sort = { key: "status", descending: false };
+
+  it.each<[string, Sort[], SortKey, Sort[]]>([
+    ["orders by a new column alone", [ID, ISSUES], "assets", [{ key: "assets", descending: true }]],
+    ["turns a column it has around", [ID], "dandiset", [{ key: "dandiset", descending: true }]],
+    ["turns a later column around in its place", [ID, ISSUES], "issues", [ID, { key: "issues", descending: false }]],
+    ["orders by a column with nothing sorted", [], "memory", [{ key: "memory", descending: true }]],
+  ])("a header's click %s", (_, sorts, key, expected) => {
+    expect(headerSorts(sorts, column(key))).toEqual(expected);
+  });
+
+  it.each<[string, Sort[], SortKey, Sort[]]>([
+    ["adds a column after the others, in its first direction", [ID], "issues", [ID, ISSUES]],
+    ["adds a column to nothing sorted", [], "status", [STATUS]],
+    ["drops a sorted column, the rest keeping their places", [ID, ISSUES, STATUS], "issues", [ID, STATUS]],
+    ["drops the last sorted column", [ISSUES], "issues", []],
+  ])("the sort menu's click %s", (_, sorts, key, expected) => {
+    expect(toggleSort(sorts, column(key))).toEqual(expected);
+  });
+
+  it("turns one column around in its place, and nothing else", () => {
+    expect(reverseSort([ID, ISSUES, STATUS], "issues")).toEqual([ID, { key: "issues", descending: false }, STATUS]);
+    expect(reverseSort([ID], "status")).toEqual([ID]);
   });
 });
 

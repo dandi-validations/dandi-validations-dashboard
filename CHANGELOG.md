@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Sorted the Dandisets table by several columns at once: Shift+click a header to add it, again to reverse it, and a third time to drop it ([#21](https://github.com/dandi-validations/dandi-validations-dashboard/pull/21))
+- Sorted the Dandisets by several columns at once from a sort menu in the gear, clicked as in GitHub Projects, with each sorted header numbered by its place ([#21](https://github.com/dandi-validations/dandi-validations-dashboard/pull/21))
 
 ## 0.8.0
 

@@ -271,7 +271,10 @@ test.describe("the dashboard", () => {
     await expect(tiles.first().locator(".tile-label")).toHaveText("999001");
     await page.locator("#coloring-status-btn").click();
     await expect(page.locator("#grid-legend .legend-item")).toHaveText(["Failed1", "Successful5"]);
-    await page.locator("#grid-order").selectOption("issues");
+    const sortField = (label: string) =>
+      page.locator("#grid-sort-list .sort-field").filter({ hasText: new RegExp(`^\\d*${label}$`) });
+    await sortField("Dandiset").click();
+    await sortField("Results by severity").click();
     await expect(tiles.last()).toHaveText("999005");
     await page.locator("#dandisets-title").click();
     await expect(page.locator("#grid-settings-panel")).toBeHidden();
@@ -287,27 +290,22 @@ test.describe("the dashboard", () => {
     await page.locator("#layout-table-btn").click();
     await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
     await expect(page.locator("#dandisets-grid")).toBeHidden();
-    // The gear stays with the table, for the order they share.
+    // The gear stays with the table, for the sort they share: each column clicked sorts after the last.
     await page.locator("#grid-settings-btn").click();
-    await expect(page.locator("#grid-order")).toBeVisible();
+    await expect(page.locator("#grid-sort-list")).toBeVisible();
     await expect(page.locator("#tile-size")).toBeHidden();
-    await page.locator("#grid-order").selectOption("memory");
-    await expect(page.locator('#dandisets-table th[aria-sort="descending"]')).toHaveText(/Peak memory/);
-    await page.keyboard.press("Escape");
-
-    // Shift adds a column to the order, by mouse or by keyboard.
-    const header = (label: string) => page.locator("#dandisets-table .sort-btn", { hasText: label });
-    const ids = page.locator("#dandisets-table tbody .dandiset-link");
-    await header("Status").click();
-    await header("Assets")
-      .first()
-      .click({ modifiers: ["Shift"] });
+    await page.locator("#grid-no-sort-btn").click();
+    await sortField("Status").click();
+    await sortField("Assets").click();
     await expect(page.locator("#dandisets-table th.sorted")).toHaveText(["Status↑1", "Assets↓2"]);
+    const ids = page.locator("#dandisets-table tbody .dandiset-link");
     await expect(ids).toHaveText(["999004", "999001", "999002", "999003", "999006", "999005"]);
-    await header("Assets").first().focus();
-    await page.keyboard.press("Shift+Enter");
+    await page.locator("#grid-sort-list").getByRole("button", { name: "Assets descending" }).click();
     await expect(page.locator("#dandisets-table th.sorted")).toHaveText(["Status↑1", "Assets↑2"]);
-    await header("Peak memory").click();
+    await page.keyboard.press("Escape");
+    // A header not sorted on sorts by its column alone.
+    await page.locator("#dandisets-table .sort-btn", { hasText: "Peak memory" }).click();
+    await expect(page.locator('#dandisets-table th[aria-sort="descending"]')).toHaveText(/Peak memory/);
     await expect(page.locator("#dandisets-table .sort-rank")).toHaveCount(0);
 
     // The next visit opens as this one left the tab.

@@ -268,7 +268,7 @@
                   />
                 </svg>
               </button>
-              <!-- The order is the table's too; the tiles' size and coloring are the grid's alone. -->
+              <!-- The sort is the table's too; the tiles' size and coloring are the grid's alone. -->
               <div id="grid-settings-panel" class="settings-panel" role="group" aria-label="Settings" hidden>
                 <div id="tile-settings" class="settings-group">
                   <div class="setting">
@@ -287,15 +287,14 @@
                     </div>
                   </div>
                 </div>
+                <!-- As GitHub Projects' sort menu: a click sorts by a column after those sorted, or drops it. -->
                 <div class="setting">
-                  <label for="grid-order">Order by</label>
-                  <div class="setting-control">
-                    <select id="grid-order"></select>
-                    <div class="radio-toggle" role="group" aria-label="Order direction">
-                      <button type="button" id="grid-ascending-btn" aria-pressed="true">Ascending</button>
-                      <button type="button" id="grid-descending-btn" aria-pressed="false">Descending</button>
-                    </div>
-                  </div>
+                  <span id="grid-sort-label" class="radio-label">Sort by</span>
+                  <ul id="grid-sort-list" class="sort-list" aria-labelledby="grid-sort-label"></ul>
+                  <button type="button" id="grid-no-sort-btn" class="no-sort-btn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    No sorting
+                  </button>
                 </div>
               </div>
             </div>

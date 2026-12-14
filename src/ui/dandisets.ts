@@ -1,7 +1,8 @@
 // Every Dandiset validated with the capsule tag, as a table: its capsule's status, its results by
-// severity, the share of its files with issues and the peak memory of its run. Sortable by one column or
-// several (Shift+click on a header adds it), searchable, and each row a link to the Dandiset's own view.
-// The grid of the same Dandisets (src/ui/dandisetGrid.ts) shares its search and its order.
+// severity, the share of its files with issues and the peak memory of its run. Sortable by one column from
+// its header, or by several from the gear's sort menu (src/ui/sortMenu.ts), searchable, and each row a link
+// to the Dandiset's own view. The grid of the same Dandisets (src/ui/dandisetGrid.ts) shares its search and
+// its order.
 import type { Capsule } from "../lib/capsules";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
@@ -101,20 +102,23 @@ export const SORT_COLUMNS: readonly SortColumn[] = [
   { key: "memory", label: "Peak memory", cls: "num", first: true },
 ];
 
-/**
- * The order after a click on `column`'s header. A plain click orders by that column alone, turning it
- * around if it already led. A Shift+click keeps the order and adds the column to it, or, if it is already
- * there, turns it around, and drops it the next time (unless it is the only one).
- */
-export function nextSorts(sorts: readonly Sort[], column: SortColumn, adding: boolean): Sort[] {
-  const index = sorts.findIndex((sort) => sort.key === column.key);
-  if (!adding || sorts.length === 0) {
-    return [{ key: column.key, descending: index === 0 ? !sorts[0].descending : column.first }];
-  }
-  if (index < 0) return [...sorts, { key: column.key, descending: column.first }];
-  const turned = sorts[index].descending !== column.first;
-  if (turned && sorts.length > 1) return sorts.filter((_, other) => other !== index);
-  return sorts.map((sort, other) => (other === index ? { ...sort, descending: !sort.descending } : sort));
+/** A header's click: turns its column around where the order has it, or else orders by that column alone. */
+export function headerSorts(sorts: readonly Sort[], column: SortColumn): Sort[] {
+  return sorts.some((sort) => sort.key === column.key)
+    ? reverseSort(sorts, column.key)
+    : [{ key: column.key, descending: column.first }];
+}
+
+/** A click on a column in the sort menu, as GitHub Projects' does: sorts by it after the others, or drops it. */
+export function toggleSort(sorts: readonly Sort[], column: SortColumn): Sort[] {
+  return sorts.some((sort) => sort.key === column.key)
+    ? sorts.filter((sort) => sort.key !== column.key)
+    : [...sorts, { key: column.key, descending: column.first }];
+}
+
+/** The order with one of its columns turned around, in its place. */
+export function reverseSort(sorts: readonly Sort[], key: SortKey): Sort[] {
+  return sorts.map((sort) => (sort.key === key ? { ...sort, descending: !sort.descending } : sort));
 }
 
 /** The Dandisets the search finds, in order. */
@@ -142,8 +146,7 @@ function headerCell(column: SortColumn, sorts: readonly Sort[], onSort: (sorts: 
     sort && sorts.length > 1 ? el("span", "sort-rank", String(index + 1)) : null,
   );
   sortButton.type = "button";
-  sortButton.title = "Click to sort by this column, Shift+click to sort by it as well";
-  sortButton.addEventListener("click", (event) => onSort(nextSorts(sorts, column, event.shiftKey)));
+  sortButton.addEventListener("click", () => onSort(headerSorts(sorts, column)));
   const cell = el("th", column.cls, sortButton);
   cell.scope = "col";
   cell.dataset.label = column.label;

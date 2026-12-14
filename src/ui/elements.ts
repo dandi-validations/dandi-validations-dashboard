@@ -91,11 +91,8 @@ export function getElements() {
         share: required<HTMLButtonElement>("coloring-share-btn"),
         status: required<HTMLButtonElement>("coloring-status-btn"),
       },
-      order: required<HTMLSelectElement>("grid-order"),
-      direction: {
-        ascending: required<HTMLButtonElement>("grid-ascending-btn"),
-        descending: required<HTMLButtonElement>("grid-descending-btn"),
-      },
+      sortList: required<HTMLUListElement>("grid-sort-list"),
+      noSort: required<HTMLButtonElement>("grid-no-sort-btn"),
       gridLegend: required<HTMLDivElement>("grid-legend"),
       grid: required<HTMLUListElement>("dandisets-grid"),
       severityLegend: required<HTMLDivElement>("severity-legend"),

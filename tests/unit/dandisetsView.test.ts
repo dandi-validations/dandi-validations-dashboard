@@ -40,8 +40,8 @@ function elements(): DandisetsElements {
     tileSize: el("input"),
     tileSizeValue: el("output"),
     coloring: { severity: el("button"), share: el("button"), status: el("button") },
-    order: el("select"),
-    direction: { ascending: el("button"), descending: el("button") },
+    sortList: el("ul"),
+    noSort: el("button"),
     gridLegend: el("div"),
     grid: el("ul"),
     severityLegend: el("div"),
@@ -67,7 +67,7 @@ function elements(): DandisetsElements {
     els.empty,
   );
   els.tileSettings.append(els.tileSize, els.tileSizeValue, ...Object.values(els.coloring));
-  els.settingsPanel.append(els.tileSettings, els.order, ...Object.values(els.direction));
+  els.settingsPanel.append(els.tileSettings, els.sortList, els.noSort);
   return els;
 }
 
@@ -80,6 +80,24 @@ const legend = (els: DandisetsElements): string[] =>
 const tableIds = (els: DandisetsElements): string[] =>
   [...els.table.querySelectorAll(".dandiset-link")].map((link) => link.textContent ?? "");
 const pressed = (button: HTMLButtonElement): string | null => button.getAttribute("aria-pressed");
+/** A column's button in the gear's sort menu, read past the number of its place in the order. */
+const sortField = (els: DandisetsElements, label: string): HTMLButtonElement =>
+  [...els.sortList.querySelectorAll<HTMLButtonElement>(".sort-field")].find(
+    (button) => button.textContent.replace(/^\d+/, "") === label,
+  )!;
+/** The button beside a sorted column that turns it around. */
+const sortDirection = (els: DandisetsElements, label: string): HTMLButtonElement =>
+  sortField(els, label).parentElement!.querySelector<HTMLButtonElement>(".sort-direction")!;
+/** The sorted columns of the sort menu, in its order, with their places and directions. */
+const sortMenu = (els: DandisetsElements): string[] =>
+  [...els.sortList.querySelectorAll(".sort-item")]
+    .filter((item) => item.querySelector(".sort-field")?.getAttribute("aria-pressed") === "true")
+    .map((item) => [...item.querySelectorAll("button")].map((button) => button.textContent).join(" "))
+    .sort();
+const header = (els: DandisetsElements, label: string): HTMLButtonElement =>
+  [...els.table.querySelectorAll<HTMLButtonElement>(".sort-btn")].find((button) =>
+    button.textContent.startsWith(label),
+  )!;
 const stored = (): unknown => JSON.parse(localStorage.getItem(DANDISETS_KEY) ?? "null");
 
 /**
@@ -280,10 +298,10 @@ describe("the gear", () => {
     expect(stored()).toEqual({ layout: "grid", tileSize: LABELLED_TILE, coloring: "severity" });
   });
 
-  it("orders the tiles as the table's columns do, and turns the order around", () => {
+  it("sorts the tiles from the gear's sort menu, by the table's columns", () => {
     const { els } = setup();
-    expect([...els.order.options].map((option) => option.textContent)).toEqual([
-      "Dandiset",
+    expect([...els.sortList.querySelectorAll(".sort-field")].map((button) => button.textContent)).toEqual([
+      "1Dandiset",
       "Status",
       "Assets",
       "Results by severity",
@@ -291,27 +309,29 @@ describe("the gear", () => {
       "Distinct issues",
       "Peak memory",
     ]);
-    els.order.value = "issues";
-    els.order.dispatchEvent(new Event("change"));
+    expect(sortMenu(els)).toEqual(["1Dandiset ↑ Ascending"]);
+    // A sorted column's click drops it, and another's sorts by it, in its first direction.
+    sortField(els, "Dandiset").click();
+    expect(sortMenu(els)).toEqual([]);
+    expect(sortDirection(els, "Dandiset").hidden).toBe(true);
+    sortField(els, "Results by severity").click();
     expect(tileIds(els)).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
-    expect(pressed(els.direction.descending)).toBe("true");
-    els.direction.ascending.click();
+    expect(sortMenu(els)).toEqual(["1Results by severity ↓ Descending"]);
+    sortDirection(els, "Results by severity").click();
     expect(tileIds(els)).toEqual(["999004", "999006", "999003", "999002", "999001", "999005"]);
-    expect(pressed(els.direction.ascending)).toBe("true");
-    expect(pressed(els.direction.descending)).toBe("false");
-    // An order that is not offered falls back to the first.
-    els.order.value = "nonsense";
-    els.order.dispatchEvent(new Event("change"));
-    expect(els.order.value).toBe("dandiset");
-    expect(tileIds(els)[0]).toBe("999001");
+    expect(sortDirection(els, "Results by severity").getAttribute("aria-label")).toBe("Results by severity ascending");
+    // "No sorting" leaves the Dandisets in the order of their IDs.
+    els.noSort.click();
+    expect(sortMenu(els)).toEqual([]);
+    expect(tileIds(els)).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
   });
 });
 
 describe("the switch between the grid and the table", () => {
-  it("swaps the grid for the table, in the same order, keeping the gear for the order alone, and keeps the choice", () => {
+  it("swaps the grid for the table, in the same order, keeping the gear for the sort alone, and keeps the choice", () => {
     const { els } = setup();
-    els.order.value = "issues";
-    els.order.dispatchEvent(new Event("change"));
+    sortField(els, "Dandiset").click();
+    sortField(els, "Results by severity").click();
     els.settingsBtn.click();
     els.layout.table.click();
     expect(pressed(els.layout.table)).toBe("true");
@@ -320,23 +340,20 @@ describe("the switch between the grid and the table", () => {
     expect(els.grid.hidden).toBe(true);
     expect(els.gridLegend.hidden).toBe(true);
     expect(els.grid.children.length).toBe(0);
-    // The gear stays, offering only the order, which the table shares; a click on the switch folded it away.
+    // The gear stays, offering only the sort, which the table shares; a click on the switch folded it away.
     expect(els.settingsBtn.hidden).toBe(false);
     expect(els.settingsPanel.hidden).toBe(true);
     expect(els.tileSettings.hidden).toBe(true);
     expect(tableIds(els)).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
     els.settingsBtn.click();
-    els.direction.ascending.click();
+    sortDirection(els, "Results by severity").click();
     expect(tableIds(els)).toEqual(["999004", "999006", "999003", "999002", "999001", "999005"]);
     expect(els.settingsPanel.hidden).toBe(false);
     expect(stored()).toEqual({ layout: "table", tileSize: TILE_SIZE.initial, coloring: "severity" });
 
-    // A header of the table orders the grid too.
-    const header = [...els.table.querySelectorAll<HTMLButtonElement>(".sort-btn")].find(
-      (button) => button.textContent === "Dandiset",
-    );
-    header?.click();
-    expect(els.order.value).toBe("dandiset");
+    // A header of the table sorts the grid too.
+    header(els, "Dandiset").click();
+    expect(sortMenu(els)).toEqual(["1Dandiset ↑ Ascending"]);
     els.layout.grid.click();
     expect(tileIds(els)).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
     expect(els.tileSettings.hidden).toBe(false);
@@ -344,48 +361,49 @@ describe("the switch between the grid and the table", () => {
   });
 });
 
-describe("ordering the table by several columns", () => {
-  const header = (els: DandisetsElements, label: string): HTMLButtonElement =>
-    [...els.table.querySelectorAll<HTMLButtonElement>(".sort-btn")].find((button) =>
-      button.textContent.startsWith(label),
-    )!;
-  const shiftClick = (button: HTMLButtonElement) =>
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+describe("sorting by several columns", () => {
   const marks = (els: DandisetsElements): string[] =>
     [...els.table.querySelectorAll("thead th")].map(
       (th) =>
         `${th.getAttribute("aria-sort")}:${th.querySelector(".sort-arrow")?.textContent ?? ""}${th.querySelector(".sort-rank")?.textContent ?? ""}`,
     );
 
-  it("adds a column with Shift, turns it around, drops it, and leaves the gear the first", () => {
+  it("sorts by each column clicked in the menu after the last, numbered in the headers, and drops one clicked again", () => {
     const { els } = setup({ layout: "table", tileSize: TILE_SIZE.initial, coloring: "severity" });
-    header(els, "Status").click();
-    shiftClick(header(els, "Assets"));
+    els.noSort.click();
+    expect(marks(els).every((mark) => mark === "none:")).toBe(true);
+    const status = sortField(els, "Status");
+    status.click();
+    // The menu's buttons stay the same ones, so the focus stays where it was.
+    expect(sortField(els, "Status")).toBe(status);
+    sortField(els, "Assets").click();
+    expect(sortMenu(els)).toEqual(["1Status ↑ Ascending", "2Assets ↓ Descending"]);
     expect(tableIds(els)).toEqual(["999004", "999001", "999002", "999003", "999006", "999005"]);
     // aria-sort names the leading column alone; the headers show each one's place in the order.
     expect(marks(els)).toEqual(["none:", "ascending:↑1", "none:↓2", "none:", "none:", "none:", "none:"]);
     expect([...els.table.querySelectorAll("th.sorted")].map((th) => th.textContent)).toEqual(["Status↑1", "Assets↓2"]);
     // A stacked row's labels name the columns without their marks.
     expect(els.table.querySelector<HTMLElement>("tbody td:nth-child(3)")?.dataset.label).toBe("Assets");
-    expect(els.order.value).toBe("status");
 
-    // The gear's direction turns the first column around and keeps the second.
-    els.direction.descending.click();
+    // Turning the first column around keeps the second, from the menu or from a header.
+    sortDirection(els, "Status").click();
     expect(tableIds(els)).toEqual(["999005", "999004", "999001", "999002", "999003", "999006"]);
-    shiftClick(header(els, "Assets"));
+    header(els, "Assets").click();
+    expect(marks(els)).toEqual(["none:", "descending:↓1", "none:↑2", "none:", "none:", "none:", "none:"]);
     expect(tableIds(els)).toEqual(["999005", "999006", "999003", "999002", "999001", "999004"]);
-    shiftClick(header(els, "Assets"));
+    sortField(els, "Assets").click();
     expect(marks(els)).toEqual(["none:", "descending:↓", "none:", "none:", "none:", "none:", "none:"]);
     expect(tableIds(els)).toEqual(["999005", "999001", "999002", "999003", "999004", "999006"]);
 
-    // The grid takes the same order, and a plain click orders by one column again.
-    shiftClick(header(els, "Peak memory"));
+    // The grid takes the same order, and a header not sorted on sorts by its column alone.
+    sortField(els, "Peak memory").click();
     els.layout.grid.click();
     expect(tileIds(els)).toEqual(["999005", "999001", "999003", "999006", "999002", "999004"]);
     els.layout.table.click();
     header(els, "Dandiset").click();
     expect(marks(els)[0]).toBe("ascending:↑");
     expect(els.table.querySelectorAll(".sort-rank").length).toBe(0);
+    expect(sortMenu(els)).toEqual(["1Dandiset ↑ Ascending"]);
   });
 });
 
