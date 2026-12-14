@@ -2,15 +2,15 @@
 
 ## Live test injections
 
-| URL                               | What it should look like                                                          | Try it                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `?test&mock_data`                 | The overview of the newest of two made-up capsule tags, with no request to GitHub | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data)                 |
-| `?test&mock_data&dandiset=999001` | One made-up Dandiset, its full results read and grouped by issue                  | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999001) |
-| `?test&mock_data&dandiset=999006` | A Dandiset whose results are not public, drawn from the records' counts alone     | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999006) |
-| `?test&mock_data&dandiset=999005` | A failed capsule, which has no results                                            | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999005) |
-| `?test&mock_data&view=status`     | The Status tab on 30 made-up jobs, two running and two queued, which never age    | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&view=status)     |
-| `?test&freeze_loading`            | The loading card, held forever                                                    | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&freeze_loading)            |
-| `?test&load_error`                | The error card, with its retry, as when GitHub cannot be reached                  | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&load_error)                |
+| URL                               | What it should look like                                                           | Try it                                                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `?test&mock_data`                 | The overview of the newest of two made-up capsule tags, with no request to GitHub  | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data)                 |
+| `?test&mock_data&dandiset=999001` | One made-up Dandiset, its issues listed beside the first of them, opened in a pane | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999001) |
+| `?test&mock_data&dandiset=999006` | A Dandiset whose results are not public, drawn from the records' counts alone      | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999006) |
+| `?test&mock_data&dandiset=999005` | A failed capsule, which has no results                                             | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&dandiset=999005) |
+| `?test&mock_data&view=status`     | The Status tab on 30 made-up jobs, two running and two queued, which never age     | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&mock_data&view=status)     |
+| `?test&freeze_loading`            | The loading card, held forever                                                     | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&freeze_loading)            |
+| `?test&load_error`                | The error card, with its retry, as when GitHub cannot be reached                   | [Open](https://dandi-validations.github.io/dandi-validations-dashboard/?test&load_error)                |
 
 `?test` alone (without one of the above) is a no-op that never changes anything by itself.
 The page's own parameters (every one is listed in the main README) combine with `mock_data` as they do with the real records, e.g. `?test&mock_data&view=grid` for the Issue Grid tab, `?test&mock_data&view=issues&q=severity:warning` for the warnings among the common issues, or `?test&mock_data&layout=grid&color=status&tile=48` for the Dandisets as large tiles colored by status.

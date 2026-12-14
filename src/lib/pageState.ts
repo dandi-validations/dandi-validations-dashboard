@@ -264,8 +264,10 @@ export interface DandisetPageState {
   filter: IssueFilter;
   /** How many rows are shown, a whole number of pages. */
   shown: number;
-  /** The rows open: issues by name, or assets by path. */
+  /** The item picked, in the pane: an issue by name, or an asset by path (a set, as a link may name several). */
   open: ReadonlySet<string>;
+  /** What the assets of the issue picked are filtered to. */
+  assets: string;
 }
 
 export const DEFAULT_DANDISET_PAGE: Readonly<DandisetPageState> = {
@@ -273,6 +275,7 @@ export const DEFAULT_DANDISET_PAGE: Readonly<DandisetPageState> = {
   filter: defaultFilter(),
   shown: RESULTS_PAGE,
   open: new Set(),
+  assets: "",
 };
 
 export function readDandisetPage(params: URLSearchParams): DandisetPageState {
@@ -281,6 +284,7 @@ export function readDandisetPage(params: URLSearchParams): DandisetPageState {
     filter: readIssueFilter(params),
     shown: steps(params, "shown", RESULTS_PAGE),
     open: opened(params),
+    assets: text(params, "find"),
   };
 }
 
@@ -289,6 +293,7 @@ export function writeDandisetPage(params: URLSearchParams, state: DandisetPageSt
   writeIssueFilter(params, state.filter);
   writeSteps(params, "shown", state.shown, RESULTS_PAGE);
   writeOpened(params, state.open);
+  writeText(params, "find", state.assets);
 }
 
 // ---------------------------------------------------------------------------------------------

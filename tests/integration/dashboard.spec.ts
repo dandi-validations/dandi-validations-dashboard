@@ -44,7 +44,7 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#dandiset-title")).toHaveText("Dandiset 999001");
     await expect(page.locator("#pinned-issue-name")).toHaveText("NWBI.check_subject_age");
     await expect(page.locator("#dandiset-issues > li")).toHaveCount(1);
-    await expect(page.locator("#dandiset-issues .file-path").first()).toHaveText("sub-01/sub-01_ses-01_ecephys.nwb");
+    await expect(page.locator("#dandiset-detail .file-path").first()).toHaveText("sub-01/sub-01_ses-01_ecephys.nwb");
 
     await page.locator("#unpin-issue-link").click();
     await expect(page.locator("#dandiset-issues > li")).toHaveCount(4);
@@ -56,13 +56,53 @@ test.describe("the dashboard", () => {
     await expect(page).not.toHaveURL(/dandiset=/);
   });
 
-  test("opens a Dandiset from the grid and groups its results by asset", async ({ page }) => {
+  test("picks an issue of a Dandiset into the pane beside the list, in the URL but not the history", async ({
+    page,
+  }) => {
+    await page.goto("/?test&mock_data");
+    await page.goto("/?test&mock_data&dandiset=999001");
+    const picked = page.locator('#dandiset-issues [aria-current="true"] .pick-name');
+    await expect(picked).toHaveText("NWBI.check_subject_age");
+    await expect(page).not.toHaveURL(/open=/);
+
+    await page.locator("#dandiset-issues .pick-btn").nth(2).click();
+    await expect(page).toHaveURL(/open=NWBI.check_units_resolution_is_set$/);
+    await expect(page.locator("#dandiset-detail .detail-name")).toHaveText("NWBI.check_units_resolution_is_set");
+    await page.keyboard.press("ArrowDown");
+    await expect(picked).toHaveText("NWBI.check_electrodes_location_allen_ccf");
+
+    await page.goBack();
+    await expect(page.locator("#dandisets-card")).toBeVisible();
+  });
+
+  test("opens a Dandiset from the grid, and lists its assets beside the one picked", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
     await page.locator("#matrix a.cell").first().click();
     await expect(page.locator("#dandiset-view")).toBeVisible();
     await page.locator("#unpin-issue-link").click();
     await page.locator("#group-files-btn").click();
     await expect(page.locator("#dandiset-issues > li")).toHaveCount(24);
+    await page.locator("#dandiset-issues .pick-btn").nth(23).click();
+    await expect(page.locator("#dandiset-detail .detail-name")).toHaveText("sub-06/sub-06_ses-04_ecephys.nwb");
+    // The pane stays in view however far down the list the asset picked is.
+    await expect(page.locator("#dandiset-detail .detail-name")).toBeInViewport();
+  });
+
+  test("opens a Dandiset's issue under itself on a narrow screen, and folds it again", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?test&mock_data&dandiset=999001");
+    await expect(page.locator("#dandiset-issues > li")).toHaveCount(4);
+    await expect(page.locator("#dandiset-detail")).toBeHidden();
+
+    const second = page.locator("#dandiset-issues > li").nth(1);
+    await second.locator(".pick-btn").click();
+    await expect(second.locator("#dandiset-detail .asset-table")).toBeVisible();
+    await expect(second.locator(".pick-btn")).toHaveAttribute("aria-expanded", "true");
+    await expect(page).toHaveURL(/open=pynwb.VectorIndex/);
+
+    await second.locator(".pick-btn").click();
+    await expect(page.locator("#dandiset-detail")).toBeHidden();
+    await expect(page).not.toHaveURL(/open=/);
   });
 
   test("filters the common issues and the grid together, across their tabs", async ({ page }) => {

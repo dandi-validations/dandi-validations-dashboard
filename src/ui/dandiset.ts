@@ -1,12 +1,31 @@
-// One Dandiset's capsule: what the run was, its results by severity, and every issue in them,
-// grouped by issue or by file, with the messages and the files of each. The counts the records keep
-// (capsule_issues.jsonl) are drawn at once; the full results (validation.jsonl) replace them once
-// read, and stay the only place messages and files come from. How the issues are grouped, filtered,
-// how many are shown and which are open are the page's state, which its URL holds.
+// One Dandiset's capsule, as a split view: a bar of what the run was and found, then its issues (or
+// its assets) as a list to pick from, and the one picked in a pane beside it, with its messages and
+// its assets. On a narrow screen the pane opens under the item picked instead. The counts the
+// records keep (capsule_issues.jsonl) are drawn at once; the full results (validation.jsonl) replace
+// them once read, and stay the only place messages and assets come from. How the list is grouped
+// and filtered, how much of it is shown, which item is picked and what its assets are filtered to
+// are the page's state, which its URL holds.
 import type { Capsule } from "../lib/capsules";
 import { matchesIssue, matchesTerms, searchTerms, type IssueFilter } from "../lib/filters";
-import { formatCount, formatDuration, formatPercent, formatSize, plural } from "../lib/format";
-import { compareIssues, validatorsOf, type DandisetIssue, type DandisetIssues } from "../lib/issues";
+import {
+  formatCount,
+  formatDay,
+  formatDuration,
+  formatMoment,
+  formatPercent,
+  formatSize,
+  plural,
+  readMoment,
+  type Clock,
+} from "../lib/format";
+import {
+  compareIssues,
+  issueKey,
+  validatorsOf,
+  type DandisetIssue,
+  type DandisetIssues,
+  type IssueIdentity,
+} from "../lib/issues";
 import { DEFAULT_DANDISET_PAGE, type DandisetPageState } from "../lib/pageState";
 import {
   RESULTS_PAGE,
@@ -18,16 +37,16 @@ import {
   type Results,
   type ValidationResult,
 } from "../lib/results";
-import { ISSUE_SEVERITIES, issueCount, type IssueSeverity } from "../lib/severity";
+import { ISSUE_SEVERITIES, severityKey, severityLabel, type IssueSeverity } from "../lib/severity";
 import { archiveUrl, capsuleUrl, neurosiftDandisetUrl, neurosiftUrl, resultsPageUrl } from "../lib/sources";
 import { STATUS_DESCRIPTIONS } from "../lib/status";
 import { button } from "@brain-bbqs/ui";
-import { clear, disclose, el, externalLink, followInPlace, press } from "./dom";
+import { append, clear, el, followInPlace, press, type Child } from "./dom";
 import { createFilterControls } from "./filterControls";
-import { fitTallBarLabels, meter, renderLegend, segmentedBar, statTile, tallBar } from "./marks";
-import { severityParts, severityTag, statusTag } from "./palette";
+import { meter, segmentedBar, swatch } from "./marks";
+import { severityClass, severityParts, severityTag, statusTag } from "./palette";
 import type { AppElements } from "./elements";
-import { siteLink } from "./linkIcons";
+import { iconLink, siteLink } from "./linkIcons";
 import type { Tooltip } from "./tooltip";
 
 export type ResultsState =
@@ -44,6 +63,7 @@ export interface DandisetContext {
   capsule: Capsule | null;
   line: DandisetIssues | null;
   results: ResultsState;
+  /** The one issue shown, when a link asked for it alone. */
   pinnedIssue: string | null;
 }
 
@@ -68,34 +88,46 @@ export interface DandisetView {
 const MESSAGES = 5;
 const FILES = 20;
 const RESULTS = 50;
-/** How the rows grouped by asset name the results about the Dandiset as a whole, which have no path. */
+/** An issue in this many assets or more has a box to filter them by. */
+const FILTERED_FROM = 10;
+/** Where the pane no longer fits beside the list, as the same query in src/style.css stacks them. */
+export const NARROW = "(max-width: 900px)";
+/** How the URL names the results about the Dandiset as a whole, which have no path. */
 const WHOLE_DANDISET = ".";
 
-/** Opens an NWB file in Neurosift, when the results say where its content was streamed from. */
-function fileLinks(
-  dandisetId: string,
-  version: string,
-  path: string,
-  blobs: Map<string, string> | null,
-): HTMLElement | null {
-  const blob = blobs?.get(path);
-  const neurosift = blob && path.endsWith(".nwb") ? neurosiftUrl(blob, dandisetId, version) : null;
-  return neurosift ? el("span", "file-links", siteLink(neurosift, "Open asset on Neurosift", "neurosift")) : null;
+/** One of the list: an issue of the full results or of the records' counts, or an asset. */
+interface Item {
+  /** What tells it from every other item listed. */
+  key: string;
+  /** How the URL names it once picked: an issue by its name, an asset by its path. */
+  id: string;
+  /** What the list calls it. */
+  name: string;
+  /** An issue's severity; an asset has results of several. */
+  severity: IssueSeverity | null;
+  /** What the list says under the name. */
+  meta: Child[];
+  /** What the pane holds once the item is picked. */
+  detail: () => Child[];
+}
+
+/** How often something was reported, set in the gutter beside it. */
+function times(count: number): HTMLSpanElement {
+  return el("span", "message-count", `× ${formatCount(count)}`);
 }
 
 /** A message, folded to its first line when it is long (a traceback, say). */
 function messageBlock(message: string, count: number | null): HTMLElement {
-  const times = count !== null && count > 1 ? el("span", "message-count", `× ${formatCount(count)}`) : null;
+  const gutter = count === null ? null : times(count);
+  const cls = count === null ? "message plain" : "message";
   const lines = message.split("\n");
-  if (lines.length === 1 && message.length <= 280)
-    return el("div", "message", el("span", "message-text", message), times);
-  const folded = el(
+  if (lines.length === 1 && message.length <= 280) return el("div", cls, gutter, el("span", "message-text", message));
+  return el(
     "details",
-    "message long",
-    el("summary", null, el("span", "message-text", lines.find((line) => line.trim()) ?? message.slice(0, 120)), times),
+    `${cls} long`,
+    el("summary", null, gutter, el("span", "message-text", lines.find((line) => line.trim()) ?? message.slice(0, 120))),
     el("pre", "message-full", message),
   );
-  return folded;
 }
 
 function moreButton(text: string, onClick: () => void): HTMLButtonElement {
@@ -104,34 +136,97 @@ function moreButton(text: string, onClick: () => void): HTMLButtonElement {
   return more;
 }
 
+/** A list cut to its first `count`, with a button after them that shows the rest. */
+function fillList<T>(list: HTMLElement, all: readonly T[], count: number, row: (each: T) => Child, noun: string): void {
+  clear(list);
+  for (const each of all.slice(0, count)) list.append(el("li", null, row(each)));
+  if (all.length > count) {
+    const rest = moreButton(`Show all ${plural(all.length, noun)}`, () => fillList(list, all, Infinity, row, noun));
+    list.append(el("li", null, rest));
+  }
+}
+
+/** A figure of the bar's or the pane's: an amount, then what it counts. */
+function figure(cls: string, value: string, label: string, mark?: string): HTMLSpanElement {
+  return el(
+    "span",
+    cls,
+    mark ? swatch(mark) : null,
+    el("span", `${cls}-value`, value),
+    el("span", `${cls}-label`, label),
+  );
+}
+
+/** Where an issue comes from, as the tags of a common issue read. */
+function sourceTags(issue: IssueIdentity): HTMLUListElement {
+  const tags = el("ul", "detail-tags");
+  for (const [key, value] of [
+    ["validator", issue.validator],
+    ["standard", issue.standard],
+  ]) {
+    if (value !== "") {
+      tags.append(el("li", "detail-tag", el("span", "issue-tag-key", key), el("span", "issue-tag-value", value)));
+    }
+  }
+  return tags;
+}
+
+/** The full IDs grouped into an issue, the most reported first. */
+function idList(ids: readonly (readonly [string, number])[]): HTMLUListElement {
+  const sorted = [...ids].sort((a, b) => b[1] - a[1]);
+  return el("ul", "id-list", ...sorted.map(([id, count]) => el("li", null, times(count), el("code", null, id))));
+}
+
 /** Where else the capsule can be seen: the archive, Neurosift, GitHub and its results. */
 function capsuleLinks(ctx: DandisetContext, version: string): HTMLAnchorElement[] {
   const links = [
-    siteLink(archiveUrl(ctx.dandisetId, version), "On the DANDI Archive", "dandi"),
-    siteLink(neurosiftDandisetUrl(ctx.dandisetId, version), "On Neurosift", "neurosift"),
-    siteLink(capsuleUrl(ctx.dandisetId, ctx.tag), "Capsule on GitHub", "github"),
+    iconLink(archiveUrl(ctx.dandisetId, version), "On the DANDI Archive", "dandi"),
+    iconLink(neurosiftDandisetUrl(ctx.dandisetId, version), "On Neurosift", "neurosift"),
+    iconLink(capsuleUrl(ctx.dandisetId, ctx.tag), "Capsule on GitHub", "github"),
   ];
   if (ctx.capsule?.status === "successful" && ctx.results.kind !== "unpublished") {
-    links.push(siteLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl", "github"));
+    links.push(iconLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl", "file"));
   }
   return links;
 }
 
-/** The capsule at a glance. */
-function capsuleTiles(ctx: DandisetContext): HTMLElement[] {
-  const capsule = ctx.capsule;
-  const tiles: HTMLElement[] = [];
-  if (capsule) tiles.push(statTile("Assets", capsule.assets === null ? "–" : formatCount(capsule.assets)));
-  if (capsule?.severities) tiles.push(statTile("Issue results", formatCount(issueCount(capsule.severities))));
-  if (capsule?.filesStreamed) {
-    tiles.push(statTile("Assets with issues", formatPercent(capsule.filesWithIssues ?? 0, capsule.filesStreamed)));
+/** What the run was: the version it validated, when, for how long and in how much memory. */
+function capsuleFacts(capsule: Capsule, clock: Clock): HTMLLIElement[] {
+  const facts = [el("li", null, `Version ${capsule.dandisetVersion}`)];
+  const formed = readMoment(capsule.createdAt);
+  if (formed !== null) {
+    // The records date the run, which validated the Dandiset only if it completed.
+    const did = capsule.status === "successful" ? "Validated" : "Capsule formed";
+    const day = el("li", null, `${did} ${formatDay(formed, clock)}`);
+    day.title = formatMoment(formed, clock);
+    facts.push(day);
   }
-  if (ctx.line) tiles.push(statTile("Distinct issues", formatCount(ctx.line.issues.length)));
-  if (capsule && capsule.wallClockSeconds !== null) {
-    const memory = capsule.peakRssBytes === null ? undefined : `Peak memory ${formatSize(capsule.peakRssBytes)}`;
-    tiles.push(statTile("Run time", formatDuration(capsule.wallClockSeconds), memory));
+  if (capsule.wallClockSeconds !== null) facts.push(el("li", null, `Ran ${formatDuration(capsule.wallClockSeconds)}`));
+  if (capsule.peakRssBytes !== null) facts.push(el("li", null, `Peak memory ${formatSize(capsule.peakRssBytes)}`));
+  return facts;
+}
+
+/** What the run found: its results of each severity, and how many of the assets have any. */
+function capsuleFigures(capsule: Capsule): HTMLLIElement[] {
+  const figures: HTMLSpanElement[] = [];
+  const counts = capsule.severities;
+  if (counts !== null) {
+    for (const severity of ISSUE_SEVERITIES) {
+      const count = counts[severityKey(severity)];
+      const label = `${severityLabel(severity).toLowerCase()}${count === 1 ? "" : "s"}`;
+      figures.push(figure("dandiset-stat", formatCount(count), label, severityClass(severity)));
+    }
   }
-  return tiles;
+  if (capsule.filesStreamed) {
+    const affected = capsule.filesWithIssues ?? 0;
+    const value = `${formatCount(affected)} of ${formatCount(capsule.filesStreamed)}`;
+    const share = figure("dandiset-stat", value, "assets with issues");
+    share.title = `${formatPercent(affected, capsule.filesStreamed)} of the assets`;
+    figures.push(share);
+  } else if (capsule.assets !== null) {
+    figures.push(figure("dandiset-stat", formatCount(capsule.assets), capsule.assets === 1 ? "asset" : "assets"));
+  }
+  return figures.map((each) => el("li", null, each));
 }
 
 /** Why the capsule has no results, when it has none. */
@@ -144,17 +239,46 @@ function capsuleNote(ctx: DandisetContext): string | null {
   return `${STATUS_DESCRIPTIONS[capsule.status]} This capsule is ${capsule.status}${exit}${time}, so it has no results.`;
 }
 
+function resultMatches(
+  result: ValidationResult,
+  filter: IssueFilter,
+  terms: readonly string[],
+  pinned: string | null,
+): boolean {
+  if (result.severity === "INFO" || !filter.severities.has(result.severity)) return false;
+  if (filter.validator !== "" && result.validator !== filter.validator) return false;
+  if (pinned !== null && result.issue !== pinned) return false;
+  return matchesTerms(terms, result.issue, result.id, result.validator, result.message, result.path, result.object);
+}
+
+function severityCounts(identities: readonly { severity: IssueSeverity }[]): Record<IssueSeverity, number> {
+  const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<IssueSeverity, number>;
+  for (const identity of identities) counts[identity.severity]++;
+  return counts;
+}
+
 export function createDandisetView(
   els: AppElements,
   tooltip: Tooltip,
   links: DandisetViewLinks,
   onChange: (typing: boolean) => void,
+  win: Window = window,
+  clock: Clock = {},
 ): DandisetView {
   let context: DandisetContext | null = null;
   let grouping: Grouping = DEFAULT_DANDISET_PAGE.grouping;
   let limit = DEFAULT_DANDISET_PAGE.shown;
-  /** The rows open: issues by name, or assets by path, as they are grouped. */
-  let open = new Set<string>();
+  /** The item picked, as the URL names it: an issue by its name, or an asset by its path. */
+  let picked: string | null = null;
+  /** Which item of that name was picked, where the list holds more than one. */
+  let pickedKey: string | null = null;
+  /** What the assets of the issue picked are filtered to. */
+  let assetQuery = DEFAULT_DANDISET_PAGE.assets;
+  /** The item the pane last drew (null for none), or undefined before it draws any as set up. */
+  let drawn: string | null | undefined;
+  /** The items listed, and the button of each by its key. */
+  let listed: Item[] = [];
+  const buttons = new Map<string, HTMLButtonElement>();
   const groupButtons: Record<Grouping, HTMLButtonElement> = { issue: els.groupIssuesBtn, file: els.groupFilesBtn };
 
   const controls = createFilterControls(
@@ -173,7 +297,8 @@ export function createDandisetView(
   function setGrouping(next: Grouping): void {
     grouping = next;
     limit = RESULTS_PAGE;
-    open = new Set();
+    picked = null;
+    pickedKey = null;
     press(groupButtons, grouping);
     renderList();
     onChange(false);
@@ -187,34 +312,27 @@ export function createDandisetView(
   });
   followInPlace(els.unpinIssueLink, () => links.pin(null));
 
-  function version(): string {
-    return context?.capsule?.dandisetVersion ?? "draft";
-  }
+  const isNarrow = (): boolean => win.matchMedia(NARROW).matches;
+  let narrow = isNarrow();
+  win.addEventListener("resize", () => {
+    if (narrow === isNarrow()) return;
+    narrow = !narrow;
+    renderList();
+  });
 
-  function loadedResults(): Results | null {
-    return context?.results.kind === "loaded" ? context.results.results : null;
-  }
-
-  /**
-   * Opens a row if the page has it open, or it is the issue pinned (which is open whatever the page
-   * has), filling its body the first time it is open, and notes it as a person opens and closes it.
-   */
-  function openRow(details: HTMLDetailsElement, key: string, pinned: boolean, body?: () => HTMLElement): void {
-    const fill = (): void => {
-      if (body && details.open && details.childElementCount === 1) details.append(body());
-    };
-    details.addEventListener("toggle", fill);
-    disclose(details, pinned || open.has(key), (opened) => {
-      if (pinned) return;
-      if (opened) open.add(key);
-      else open.delete(key);
-      onChange(false);
-    });
-    fill();
-  }
+  // The arrows walk the list as they would a menu, the pane following where it sits beside the list.
+  els.dandisetIssues.addEventListener("keydown", (event) => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const at = listed.findIndex((item) => buttons.get(item.key) === event.target);
+    const next = step === 0 || at === -1 ? undefined : listed[at + step];
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons.get(next.key)?.focus();
+    if (!narrow) pick(next);
+  });
 
   // ---------------------------------------------------------------------------------------------
-  // The capsule: its links, figures, results by severity and any note on what is missing.
+  // The capsule: what the run was, what it found, its links and any note on what is missing.
   // ---------------------------------------------------------------------------------------------
 
   function renderHeader(ctx: DandisetContext): void {
@@ -222,25 +340,10 @@ export function createDandisetView(
     els.dandisetTitle.textContent = `Dandiset ${ctx.dandisetId}`;
     clear(els.dandisetStatus);
     if (capsule) els.dandisetStatus.append(statusTag(capsule.status));
-
-    clear(els.dandisetLinks);
-    for (const item of capsuleLinks(ctx, version())) els.dandisetLinks.append(el("li", null, item));
-
-    clear(els.dandisetKpis);
-    els.dandisetKpis.append(...capsuleTiles(ctx));
-
-    clear(els.dandisetSeverity);
-    if (capsule?.severities && issueCount(capsule.severities) > 0) {
-      const parts = severityParts(capsule.severities);
-      const bar = tallBar(parts, tooltip, `Issue results of ${ctx.dandisetId}`);
-      const legend = el("div", "legend");
-      renderLegend(
-        legend,
-        parts.filter((part) => part.value > 0),
-      );
-      els.dandisetSeverity.append(el("div", "figure-label", "Issue results by severity"), bar, legend);
-      requestAnimationFrame(() => fitTallBarLabels(bar));
-    }
+    els.dandisetMeta.replaceChildren(...(capsule ? capsuleFacts(capsule, clock) : []));
+    els.dandisetStats.replaceChildren(...(capsule ? capsuleFigures(capsule) : []));
+    const version = capsule?.dandisetVersion ?? "draft";
+    els.dandisetLinks.replaceChildren(...capsuleLinks(ctx, version).map((link) => el("li", null, link)));
 
     const note = capsuleNote(ctx);
     els.dandisetNote.hidden = note === null;
@@ -258,7 +361,7 @@ export function createDandisetView(
     if (results.kind === "loading") {
       const size =
         results.loaded > 0
-          ? ` ${formatSize(results.loaded)}${results.total ? ` of ${formatSize(results.total)}` : ""}`
+          ? ` ${formatSize(results.loaded)}${results.total ? ` of ${formatSize(results.total)}` : ""}.`
           : "";
       const progress = el("div", "progress");
       const fill = el("div", results.total ? "progress-fill" : "progress-fill indeterminate");
@@ -274,18 +377,10 @@ export function createDandisetView(
         progress,
       );
     } else if (results.kind === "loaded") {
-      const info = results.results.counts.info;
       const skipped = results.results.skipped;
-      els.resultsStatus.append(
-        el(
-          "p",
-          "hint",
-          `${plural(results.results.issues.length, "issue result")} and ${formatCount(info)} info, from `,
-          externalLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl"),
-          skipped > 0 ? ` (${plural(skipped, "line")} could not be read)` : "",
-          ".",
-        ),
-      );
+      if (skipped > 0) {
+        els.resultsStatus.append(el("p", "hint", `${plural(skipped, "line")} of validation.jsonl could not be read.`));
+      }
     } else if (results.kind === "unpublished") {
       els.resultsStatus.append(
         el(
@@ -302,257 +397,352 @@ export function createDandisetView(
   }
 
   // ---------------------------------------------------------------------------------------------
-  // The issues.
+  // The items: what each says in the list, and what it holds once picked.
   // ---------------------------------------------------------------------------------------------
 
-  function resultMatches(result: ValidationResult, filter: IssueFilter, terms: readonly string[]): boolean {
-    if (result.severity === "INFO" || !filter.severities.has(result.severity)) return false;
-    if (filter.validator !== "" && result.validator !== filter.validator) return false;
-    if (context?.pinnedIssue && result.issue !== context.pinnedIssue) return false;
-    return matchesTerms(terms, result.issue, result.id, result.validator, result.message, result.path, result.object);
-  }
-
-  function issueGroupRow(group: IssueGroup, ctx: DandisetContext, results: Results): HTMLLIElement {
-    const files = results.files || ctx.capsule?.filesStreamed || group.files;
-    const ids = new Set(group.results.map((result) => result.id));
-    const meta = [group.validator, group.standard, `${plural(group.results.length, "result")}`]
-      .filter(Boolean)
-      .join(" · ");
-    const summary = el(
-      "summary",
-      "issue-summary",
-      el("span", "issue-head", severityTag(group.severity), el("code", "issue-name", group.issue)),
-      el("span", "issue-meta", meta, ids.size > 1 ? ` · ${plural(ids.size, "ID")}` : ""),
-      meter(
-        group.files,
-        files,
-        `${formatCount(group.files)} of ${formatCount(files)}`,
-        `${formatPercent(group.files, files)} of the assets have it`,
-      ),
-    );
-    const details = el("details", "issue-row", summary);
-    openRow(details, group.issue, ctx.pinnedIssue === group.issue, () => issueGroupBody(group, ctx, results));
-    return el("li", null, details);
-  }
-
-  function issueGroupBody(group: IssueGroup, ctx: DandisetContext, results: Results): HTMLElement {
-    const body = el("div", "issue-body");
-    const ids = new Map<string, number>();
-    for (const result of group.results) ids.set(result.id, (ids.get(result.id) ?? 0) + 1);
-    if (ids.size > 1) {
-      body.append(
-        el("h4", null, `IDs (${formatCount(ids.size)})`),
+  /** The head of an issue's pane, and the line under its name in the list. */
+  function issueParts(
+    issue: IssueIdentity,
+    results: number,
+    assets: number,
+    whole: number,
+    ids: number,
+  ): { meta: Child[]; head: HTMLElement } {
+    const share = `${formatCount(assets)} of ${plural(whole, "asset")}`;
+    return {
+      meta: [`${severityLabel(issue.severity)} · ${plural(results, "result")} · ${share}`],
+      head: el(
+        "header",
+        "detail-head",
+        el("div", "detail-title", severityTag(issue.severity), el("h3", "detail-name", el("code", null, issue.issue))),
+        sourceTags(issue),
         el(
-          "ul",
-          "id-list",
-          ...[...ids]
-            .sort((a, b) => b[1] - a[1])
-            .map(([id, count]) =>
-              el("li", null, el("code", null, id), el("span", "message-count", `× ${formatCount(count)}`)),
-            ),
+          "div",
+          "detail-stats",
+          figure("detail-stat", formatCount(results), results === 1 ? "result" : "results"),
+          ids > 1 ? figure("detail-stat", formatCount(ids), "IDs") : null,
+          meter(assets, whole, share, `${formatPercent(assets, whole)} of the assets have it`),
         ),
+      ),
+    };
+  }
+
+  /** Opens an NWB file in Neurosift, when the results say where its content was streamed from. */
+  function neurosiftLink(ctx: DandisetContext, results: Results, path: string, text: string): HTMLAnchorElement | null {
+    const blob = results.blobs.get(path);
+    const version = ctx.capsule?.dandisetVersion ?? "draft";
+    const neurosift = blob && path.endsWith(".nwb") ? neurosiftUrl(blob, ctx.dandisetId, version) : null;
+    if (neurosift === null) return null;
+    const link = siteLink(neurosift, text, "neurosift");
+    link.setAttribute("aria-label", "Open asset on Neurosift");
+    return link;
+  }
+
+  /** The assets an issue is in: each with the objects it names there, and a way to open it. */
+  function assetsOf(group: IssueGroup, ctx: DandisetContext, results: Results): Child[] {
+    const objects = new Map<string, string[]>();
+    for (const result of group.results) {
+      if (result.path === null || result.object === null) continue;
+      const within = objects.get(result.path) ?? [];
+      if (!within.includes(result.object)) within.push(result.object);
+      objects.set(result.path, within);
+    }
+    const open = (path: string) => neurosiftLink(ctx, results, path, "Open");
+    const opens = group.paths.some((path) => open(path) !== null);
+
+    const body = el("tbody");
+    const table = el(
+      "table",
+      "asset-table",
+      el(
+        "thead",
+        null,
+        el(
+          "tr",
+          null,
+          el("th", null, "Asset"),
+          objects.size > 0 ? el("th", "asset-objects-col", "Objects") : null,
+          opens ? el("th", "asset-link-col", "Neurosift") : null,
+        ),
+      ),
+      body,
+    );
+    const empty = el("p", "empty", "No asset matches.");
+    const more = el("div", "asset-more");
+
+    function row(path: string): HTMLTableRowElement {
+      const within = objects.get(path) ?? [];
+      const named = el("td", "asset-objects-col");
+      if (within.length > 0) {
+        const rest = within.length > 1 ? el("span", "asset-rest", `+${formatCount(within.length - 1)}`) : null;
+        const cell = el("span", "asset-objects", el("span", "asset-object", within[0]), rest);
+        cell.title = within.join("\n");
+        named.append(cell);
+      }
+      return el(
+        "tr",
+        null,
+        el("td", null, el("code", "file-path", path)),
+        objects.size > 0 ? named : null,
+        opens ? el("td", "asset-link-col", open(path)) : null,
       );
     }
-    const messages = el("ul", "message-list");
-    const showMessages = (count: number) => {
-      clear(messages);
-      for (const entry of group.messages.slice(0, count))
-        messages.append(el("li", null, messageBlock(entry.message, entry.count)));
-      if (group.messages.length > count) {
-        messages.append(
-          el(
-            "li",
-            null,
-            moreButton(`Show all ${plural(group.messages.length, "message")}`, () => showMessages(Infinity)),
+
+    function fill(query: string, count: number): void {
+      const terms = searchTerms(query);
+      const paths = group.paths.filter((path) => matchesTerms(terms, path, ...(objects.get(path) ?? [])));
+      body.replaceChildren(...paths.slice(0, count).map(row));
+      table.hidden = paths.length === 0;
+      empty.hidden = paths.length > 0;
+      clear(more);
+      if (paths.length > count) {
+        more.append(moreButton(`Show all ${plural(paths.length, "asset")}`, () => fill(query, Infinity)));
+      }
+    }
+
+    const filter = group.paths.length >= FILTERED_FROM ? el("input", "search-input asset-filter") : null;
+    if (filter !== null) {
+      const label = `Filter the ${plural(group.paths.length, "asset")}`;
+      filter.type = "search";
+      filter.placeholder = label;
+      filter.setAttribute("aria-label", label);
+      filter.autocomplete = "off";
+      filter.value = assetQuery;
+      filter.addEventListener("input", () => {
+        assetQuery = filter.value;
+        fill(assetQuery, FILES);
+        onChange(true);
+      });
+    }
+    fill(filter === null ? "" : assetQuery, FILES);
+    return [el("h4", null, `Assets (${formatCount(group.paths.length)})`), filter, table, empty, more];
+  }
+
+  function issueItem(group: IssueGroup, ctx: DandisetContext, results: Results): Item {
+    const ids = new Map<string, number>();
+    for (const result of group.results) ids.set(result.id, (ids.get(result.id) ?? 0) + 1);
+    const whole = results.files || ctx.capsule?.filesStreamed || group.files;
+    const { meta, head } = issueParts(group, group.results.length, group.files, whole, ids.size);
+    return {
+      key: group.key,
+      id: group.issue,
+      name: group.issue,
+      severity: group.severity,
+      meta,
+      detail: () => {
+        const messages = el("ul", "message-list");
+        fillList(messages, group.messages, MESSAGES, (entry) => messageBlock(entry.message, entry.count), "message");
+        const title = group.messages.length === 1 ? "Message" : `Messages (${formatCount(group.messages.length)})`;
+        return [
+          head,
+          ...(ids.size > 1 ? [el("h4", null, `IDs (${formatCount(ids.size)})`), idList([...ids])] : []),
+          el("h4", null, title),
+          messages,
+          ...(group.paths.length > 0 ? assetsOf(group, ctx, results) : []),
+        ];
+      },
+    };
+  }
+
+  /** An issue of the records' counts, for when the full results are not (yet) read. */
+  function countedItem(issue: DandisetIssue, ctx: DandisetContext): Item {
+    const ids = Object.entries(issue.ids);
+    const whole = ctx.capsule?.filesStreamed || issue.files;
+    const { meta, head } = issueParts(issue, issue.results, issue.files, whole, ids.length);
+    return {
+      key: issueKey(issue),
+      id: issue.issue,
+      name: issue.issue,
+      severity: issue.severity,
+      meta,
+      detail: () => [
+        head,
+        el("h4", null, ids.length === 1 ? "ID" : `IDs (${formatCount(ids.length)})`),
+        idList(ids),
+        ctx.results.kind === "loading"
+          ? el("p", "hint", "Its messages and assets are shown once the full results are read.")
+          : null,
+      ],
+    };
+  }
+
+  function fileItem(group: FileGroup, ctx: DandisetContext, results: Results): Item {
+    const name = group.path ?? "The Dandiset as a whole";
+    const count = group.results.length;
+    const issues = new Set(group.results.map((result) => result.issue)).size;
+    return {
+      key: group.path ?? WHOLE_DANDISET,
+      id: group.path ?? WHOLE_DANDISET,
+      name,
+      severity: null,
+      meta: [
+        el("span", null, `${plural(count, "result")} of ${plural(issues, "issue")}`),
+        segmentedBar(severityParts(group.counts), tooltip, name),
+      ],
+      detail: () => {
+        const sorted = [...group.results].sort((a, b) =>
+          compareIssues(
+            { ...a, severity: a.severity as IssueSeverity, files: 0, results: 0 },
+            { ...b, severity: b.severity as IssueSeverity, files: 0, results: 0 },
           ),
         );
-      }
-    };
-    showMessages(MESSAGES);
-    body.append(
-      el("h4", null, group.messages.length === 1 ? "Message" : `Messages (${formatCount(group.messages.length)})`),
-      messages,
-    );
-
-    if (group.paths.length > 0) {
-      const objects = new Map<string, Set<string>>();
-      for (const result of group.results) {
-        if (result.path && result.object) {
-          const set = objects.get(result.path) ?? new Set<string>();
-          set.add(result.object);
-          objects.set(result.path, set);
-        }
-      }
-      const list = el("ul", "file-list");
-      const showFiles = (count: number) => {
-        clear(list);
-        for (const path of group.paths.slice(0, count)) {
-          const object = objects.get(path);
-          list.append(
-            el(
-              "li",
-              null,
-              el("code", "file-path", path),
-              object ? el("span", "file-object", [...object].join(", ")) : null,
-              fileLinks(ctx.dandisetId, version(), path, results.blobs),
-            ),
-          );
-        }
-        if (group.paths.length > count) {
-          list.append(
-            el(
-              "li",
-              null,
-              moreButton(`Show all ${plural(group.paths.length, "asset")}`, () => showFiles(Infinity)),
-            ),
-          );
-        }
-      };
-      showFiles(FILES);
-      body.append(el("h4", null, `Assets (${formatCount(group.paths.length)})`), list);
-    }
-    return body;
-  }
-
-  function fileGroupRow(group: FileGroup, ctx: DandisetContext, results: Results): HTMLLIElement {
-    const name = group.path ?? "The Dandiset as a whole";
-    const issues = new Set(group.results.map((result) => result.issue)).size;
-    const summary = el(
-      "summary",
-      "issue-summary file-summary",
-      el("span", "issue-head", el("code", "issue-name", name)),
-      el("span", "issue-meta", `${plural(group.results.length, "result")} of ${plural(issues, "issue")}`),
-      segmentedBar(severityParts(group.counts), tooltip, name),
-    );
-    const details = el("details", "issue-row", summary);
-    openRow(details, group.path ?? WHOLE_DANDISET, false, () => fileGroupBody(group, ctx, results));
-    return el("li", null, details);
-  }
-
-  function fileGroupBody(group: FileGroup, ctx: DandisetContext, results: Results): HTMLElement {
-    const body = el("div", "issue-body");
-    const links = group.path ? fileLinks(ctx.dandisetId, version(), group.path, results.blobs) : null;
-    if (links) body.append(links);
-    const sorted = [...group.results].sort((a, b) =>
-      compareIssues(
-        { ...a, severity: a.severity as IssueSeverity, files: 0, results: 0 },
-        { ...b, severity: b.severity as IssueSeverity, files: 0, results: 0 },
-      ),
-    );
-    const list = el("ul", "result-list");
-    const showResults = (count: number) => {
-      clear(list);
-      for (const result of sorted.slice(0, count)) {
-        list.append(
+        const list = el("ul", "result-list");
+        const row = (result: ValidationResult): HTMLElement =>
           el(
-            "li",
-            null,
+            "div",
+            "result",
             el("span", "issue-head", severityTag(result.severity), el("code", "issue-name", result.issue)),
             result.object ? el("span", "file-object", result.object) : null,
             messageBlock(result.message, null),
-          ),
-        );
-      }
-      if (sorted.length > count) {
-        list.append(
+          );
+        fillList(list, sorted, RESULTS, row, "result");
+        const open = group.path ? neurosiftLink(ctx, results, group.path, "Open asset on Neurosift") : null;
+        return [
           el(
-            "li",
-            null,
-            moreButton(`Show all ${plural(sorted.length, "result")}`, () => showResults(Infinity)),
+            "header",
+            "detail-head",
+            el("div", "detail-title", el("h3", "detail-name", el("code", null, name))),
+            el(
+              "div",
+              "detail-stats",
+              figure("detail-stat", formatCount(count), count === 1 ? "result" : "results"),
+              figure("detail-stat", formatCount(issues), issues === 1 ? "issue" : "issues"),
+              segmentedBar(severityParts(group.counts), tooltip, name),
+              open ? el("span", "file-links", open) : null,
+            ),
           ),
-        );
-      }
+          el("h4", null, `Results (${formatCount(count)})`),
+          list,
+        ];
+      },
     };
-    showResults(RESULTS);
-    body.append(list);
-    return body;
   }
 
-  /** A row of the records' counts, for when the full results are not (yet) read. */
-  function countedRow(issue: DandisetIssue, ctx: DandisetContext): HTMLLIElement {
-    const files = ctx.capsule?.filesStreamed || issue.files;
-    const ids = Object.keys(issue.ids);
-    const meta = [issue.validator, issue.standard, plural(issue.results, "result")].filter(Boolean).join(" · ");
-    const summary = el(
-      "summary",
-      "issue-summary",
-      el("span", "issue-head", severityTag(issue.severity), el("code", "issue-name", issue.issue)),
-      el("span", "issue-meta", meta, ids.length > 1 ? ` · ${plural(ids.length, "ID")}` : ""),
-      meter(
-        issue.files,
-        files,
-        `${formatCount(issue.files)} of ${formatCount(files)}`,
-        `${formatPercent(issue.files, files)} of the assets have it`,
-      ),
+  // ---------------------------------------------------------------------------------------------
+  // The pane, and which item it shows.
+  // ---------------------------------------------------------------------------------------------
+
+  /** Whether the list holds only the issue a link asked for. */
+  const pinned = (): boolean => (context?.pinnedIssue ?? null) !== null;
+
+  /**
+   * The item the pane shows: the one picked, or else the first, where the pane sits beside the list or
+   * the list is pinned to one issue, which is open whatever the page has picked.
+   */
+  function shown(): Item | undefined {
+    return (
+      listed.find((item) => item.key === pickedKey) ??
+      listed.find((item) => item.id === picked) ??
+      (narrow && !pinned() ? undefined : listed[0])
     );
-    const body = el(
-      "div",
-      "issue-body",
-      el("h4", null, ids.length === 1 ? "ID" : `IDs (${formatCount(ids.length)})`),
-      el(
-        "ul",
-        "id-list",
-        ...Object.entries(issue.ids)
-          .sort((a, b) => b[1] - a[1])
-          .map(([id, count]) =>
-            el("li", null, el("code", null, id), el("span", "message-count", `× ${formatCount(count)}`)),
-          ),
-      ),
-    );
-    const details = el("details", "issue-row", summary, body);
-    openRow(details, issue.issue, ctx.pinnedIssue === issue.issue);
-    return el("li", null, details);
   }
 
-  function severityCounts(identities: readonly { severity: IssueSeverity }[]): Record<IssueSeverity, number> {
-    const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<
-      IssueSeverity,
-      number
-    >;
-    for (const identity of identities) counts[identity.severity]++;
-    return counts;
+  /** Draws the item shown in the pane, which sits beside the list, or under its item where narrow. */
+  function renderDetail(): void {
+    const item = shown();
+    const pane = els.dandisetDetail;
+    for (const [key, each] of buttons) {
+      if (key === item?.key) each.setAttribute("aria-current", "true");
+      else each.removeAttribute("aria-current");
+      if (narrow) each.setAttribute("aria-expanded", String(key === item?.key));
+      else each.removeAttribute("aria-expanded");
+    }
+    // Another item's assets start unfiltered; the one the page was set up with keeps its filter.
+    const key = item?.key ?? null;
+    if (drawn !== undefined && drawn !== key) assetQuery = "";
+    drawn = key;
+    const under = narrow && item ? buttons.get(item.key)?.parentElement : null;
+    (under ?? els.dandisetIssuesCard).append(pane);
+    pane.hidden = item === undefined;
+    clear(pane);
+    if (item) append(pane, ...item.detail());
+    pane.scrollTop = 0;
+  }
+
+  function pick(item: Item): void {
+    // Where the pane opens under its item, picking that item again folds it away.
+    const closing = narrow && shown()?.key === item.key;
+    const next = closing ? null : item.id;
+    pickedKey = closing ? null : item.key;
+    // The issue a list is pinned to is open as it is, whatever the page has picked.
+    const noted = !pinned() && next !== picked;
+    if (noted) picked = next;
+    renderDetail();
+    if (noted) onChange(false);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // The list: the issues, or the assets, to pick from.
+  // ---------------------------------------------------------------------------------------------
+
+  function listButton(item: Item): HTMLButtonElement {
+    const pickBtn = el(
+      "button",
+      "pick-btn",
+      item.severity ? swatch(severityClass(item.severity)) : null,
+      el("code", "pick-name", item.name),
+      el("span", "pick-meta", ...item.meta),
+    );
+    pickBtn.type = "button";
+    pickBtn.setAttribute("aria-controls", els.dandisetDetail.id);
+    pickBtn.addEventListener("click", () => pick(item));
+    return pickBtn;
+  }
+
+  /** The items the filters keep, how many there are without the filters, and the results the kept ones hold. */
+  function matchingItems(ctx: DandisetContext): { items: Item[]; all: number; kept: number } {
+    const filter = controls.filter;
+    if (ctx.results.kind === "loaded") {
+      const results = ctx.results.results;
+      const terms = searchTerms(filter.query);
+      const matching = results.issues.filter((result) => resultMatches(result, filter, terms, ctx.pinnedIssue));
+      return grouping === "issue"
+        ? {
+            items: groupByIssue(matching).map((group) => issueItem(group, ctx, results)),
+            all: groupByIssue(results.issues).length,
+            kept: matching.length,
+          }
+        : {
+            items: groupByFile(matching).map((group) => fileItem(group, ctx, results)),
+            all: groupByFile(results.issues).length,
+            kept: matching.length,
+          };
+    }
+    const issues = ctx.line?.issues ?? [];
+    const matching = issues.filter(
+      (issue) =>
+        matchesIssue(issue, filter, ...Object.keys(issue.ids)) &&
+        (ctx.pinnedIssue === null || issue.issue === ctx.pinnedIssue),
+    );
+    return {
+      items: matching.map((issue) => countedItem(issue, ctx)),
+      all: issues.length,
+      kept: matching.reduce((sum, issue) => sum + issue.results, 0),
+    };
   }
 
   function renderList(): void {
     const ctx = context;
     if (!ctx) return;
-    clear(els.dandisetIssues);
-    const filter = controls.filter;
-    const results = loadedResults();
+    const results = ctx.results.kind === "loaded" ? ctx.results.results : null;
     els.groupFilesBtn.disabled = results === null;
+    const { items, all, kept } = matchingItems(ctx);
 
-    let rows: HTMLLIElement[] = [];
-    let total = 0;
-    if (results !== null) {
-      const terms = searchTerms(filter.query);
-      const kept = results.issues.filter((result) => resultMatches(result, filter, terms));
-      if (grouping === "issue") {
-        const groups = groupByIssue(kept);
-        total = groups.length;
-        rows = groups.slice(0, limit).map((group) => issueGroupRow(group, ctx, results));
-      } else {
-        const groups = groupByFile(kept);
-        total = groups.length;
-        rows = groups.slice(0, limit).map((group) => fileGroupRow(group, ctx, results));
-      }
-    } else if (ctx.line) {
-      const issues = ctx.line.issues.filter(
-        (issue) =>
-          matchesIssue(issue, filter, ...Object.keys(issue.ids)) &&
-          (!ctx.pinnedIssue || issue.issue === ctx.pinnedIssue),
-      );
-      total = issues.length;
-      rows = issues.slice(0, limit).map((issue) => countedRow(issue, ctx));
-    }
-    els.dandisetIssues.append(...rows);
+    listed = items.slice(0, limit);
+    buttons.clear();
+    for (const item of listed) buttons.set(item.key, listButton(item));
+    els.dandisetIssues.replaceChildren(...listed.map((item) => el("li", null, buttons.get(item.key))));
+
     const noun = grouping === "file" && results !== null ? "asset" : "issue";
-    els.dandisetEmpty.hidden = rows.length > 0 || ctx.results.kind === "loading";
-    els.dandisetEmpty.textContent =
-      (results?.issues.length ?? ctx.line?.issues.length ?? 0) === 0
-        ? "No issues were found."
-        : `No ${noun} matches the filters.`;
-    els.dandisetMoreBtn.hidden = total <= limit;
-    els.dandisetMoreBtn.textContent = `Show ${formatCount(Math.min(RESULTS_PAGE, total - limit))} more of ${plural(total, noun)}`;
+    const count = items.length === all ? plural(all, noun) : `${formatCount(items.length)} of ${plural(all, noun)}`;
+    const waiting = ctx.results.kind === "loading" && ctx.line === null;
+    els.dandisetCount.textContent = waiting ? "" : `${count} · ${plural(kept, "result")}`;
+    els.dandisetCount.title = results ? `${plural(results.counts.info, "info result")} not shown` : "";
+    els.dandisetEmpty.hidden = items.length > 0 || ctx.results.kind === "loading";
+    els.dandisetEmpty.textContent = all === 0 ? "No issues were found." : `No ${noun} matches the filters.`;
+    els.dandisetMoreBtn.hidden = items.length <= limit;
+    els.dandisetMoreBtn.textContent = `Show ${formatCount(Math.min(RESULTS_PAGE, items.length - limit))} more of ${plural(items.length, noun)}`;
+    renderDetail();
   }
 
   function show(next: DandisetContext, state?: DandisetPageState): void {
@@ -562,7 +752,11 @@ export function createDandisetView(
     if (setUp !== null) {
       grouping = setUp.grouping;
       limit = setUp.shown;
-      open = new Set(setUp.open);
+      // The pane holds one item, so of several a link has open (as rows once were) the first is picked.
+      picked = [...setUp.open][0] ?? null;
+      pickedKey = null;
+      assetQuery = setUp.assets;
+      drawn = undefined;
       press(groupButtons, grouping);
     }
     renderHeader(next);
@@ -573,7 +767,7 @@ export function createDandisetView(
     els.pinnedIssueName.textContent = next.pinnedIssue ?? "";
     renderStatus(next);
 
-    const results = loadedResults();
+    const results = next.results.kind === "loaded" ? next.results.results : null;
     const identities = results ? groupByIssue(results.issues) : (next.line?.issues ?? []);
     controls.setCounts(severityCounts(identities));
     controls.setValidators(validatorsOf(identities));
@@ -592,7 +786,13 @@ export function createDandisetView(
     show,
     showProgress,
     get state() {
-      return { grouping, filter: controls.filter, shown: limit, open: new Set(open) };
+      return {
+        grouping,
+        filter: controls.filter,
+        shown: limit,
+        open: new Set(picked === null ? [] : [picked]),
+        assets: assetQuery,
+      };
     },
   };
 }

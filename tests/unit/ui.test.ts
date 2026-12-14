@@ -10,7 +10,7 @@ import { buildMatrix } from "../../src/lib/matrix";
 import { renderCommonIssues } from "../../src/ui/commonIssues";
 import { dandisetRows, sortRows } from "../../src/ui/dandisets";
 import { disclose, el, followInPlace, press } from "../../src/ui/dom";
-import { fitTallBarLabels, meter, segmentedBar, tallBar } from "../../src/ui/marks";
+import { meter, segmentedBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
 import { severityLegend, statusLegend } from "../../src/ui/palette";
 import { breakableTag, renderKpis, renderTagDetails, renderTagsTable } from "../../src/ui/overview";
@@ -46,25 +46,12 @@ describe("marks", () => {
     expect(meter(1, 0, "x", "x").querySelector<HTMLElement>(".meter-fill")?.style.width).toBe("0%");
   });
 
-  it("prints a tall bar's amounts, hiding those that do not fit their block", () => {
-    const tooltip = createTooltip(el("div"));
-    const bar = tallBar(parts, tooltip, "Issue results");
-    expect([...bar.querySelectorAll(".tallbar-label")].map((label) => label.textContent)).toEqual(["3", "1"]);
-    const [wide, narrow] = [...bar.querySelectorAll<HTMLElement>(".tallbar-block")];
-    Object.defineProperty(wide, "clientWidth", { value: 200 });
-    Object.defineProperty(narrow, "clientWidth", { value: 4 });
-    fitTallBarLabels(bar);
-    expect(wide.querySelector<HTMLElement>(".tallbar-label")?.hidden).toBe(false);
-    expect(narrow.querySelector<HTMLElement>(".tallbar-label")?.hidden).toBe(true);
-    expect(tallBar([], null, "None").getAttribute("aria-label")).toBe("None: none");
-  });
-
-  it("shows a tall bar's figures in the tooltip, kept inside the window", () => {
+  it("shows a segmented bar's figures in the tooltip, kept inside the window", () => {
     const tip = el("div");
     document.body.append(tip);
-    const bar = tallBar(parts, createTooltip(tip as HTMLDivElement), "Issue results");
-    const block = bar.querySelector<HTMLElement>(".tallbar-block")!;
-    block.dispatchEvent(new MouseEvent("pointerenter", { clientX: 10, clientY: window.innerHeight - 1 }));
+    const bar = segmentedBar(parts, createTooltip(tip as HTMLDivElement), "Issue results");
+    const segment = bar.querySelector<HTMLElement>(".segment")!;
+    segment.dispatchEvent(new MouseEvent("pointerenter", { clientX: 10, clientY: window.innerHeight - 1 }));
     expect(tip.textContent).toContain("Error · 75.0%");
     window.dispatchEvent(new Event("scroll"));
     expect(tip.hidden).toBe(true);

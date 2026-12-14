@@ -76,9 +76,6 @@
   --heat-3: #256b76;
   --heat-4: #154c55;
   --heat-none: #eef1f5;
-  /* A label set inside a filled mark: white, or near-black on the light warning fill. */
-  --on-mark: #ffffff;
-  --on-mark-light: #0b0b0b;
 
   /* The tokens the shared What's New modal reads, in this page's palette. */
   --card: var(--color-surface);
@@ -949,7 +946,7 @@ label,
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Marks: swatches, legends, thin segmented bars, meters and the tall bar */
+/* Marks: swatches, legends, thin segmented bars and meters */
 /* ------------------------------------------------------------------------------------------ */
 
 .swatch {
@@ -1032,10 +1029,6 @@ label,
   white-space: nowrap;
 }
 
-.tall-bar-figure {
-  max-width: 56rem;
-  margin: 0 auto;
-}
 .figure-label {
   margin: 22px 0 8px;
   text-align: center;
@@ -1045,33 +1038,6 @@ label,
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
-.tallbar {
-  display: flex;
-  gap: 2px;
-  height: 28px;
-}
-.tallbar-block {
-  display: flex;
-  align-items: center;
-  min-width: 3px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--mark);
-  color: var(--on-mark);
-  font-size: 0.82em;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* Each label takes whichever of white and near-black reads at 4.5:1 or more on its fill. */
-.tallbar-block.sev-warning,
-.tallbar-block.sev-hint {
-  color: var(--on-mark-light);
-}
-.tallbar + .legend {
-  margin: 8px 0 0;
-}
-
 .sev-tag,
 .status-tag {
   display: inline-flex;
@@ -1836,7 +1802,8 @@ details[open] > .issue-summary::before {
   gap: 6px;
   padding: 0 8px 10px 28px;
 }
-.issue-tag {
+.issue-tag,
+.detail-tag {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
@@ -1848,6 +1815,8 @@ details[open] > .issue-summary::before {
   font: inherit;
   font-size: 0.76em;
   line-height: 1.5;
+}
+.issue-tag {
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -1916,29 +1885,37 @@ details[open] > .issue-summary::before {
 }
 
 .message-list,
-.file-list,
 .id-list,
 .result-list {
   display: grid;
-  gap: 5px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.message {
-  display: flex;
+/* How often each was reported is a gutter of its own, so the messages start on one line. */
+.message,
+.message.long > summary,
+.id-list li {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
   align-items: baseline;
-  gap: 8px;
+  gap: 12px;
 }
-.message-text {
-  overflow-wrap: anywhere;
+.message.long {
+  display: block;
+}
+.message.plain,
+.message.plain.long > summary {
+  grid-template-columns: minmax(0, 1fr);
 }
 .message.long > summary {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   cursor: pointer;
+}
+.message-text,
+.id-list code {
+  overflow-wrap: anywhere;
 }
 .message-full {
   max-height: 20rem;
@@ -1954,25 +1931,25 @@ details[open] > .issue-summary::before {
   overflow-wrap: anywhere;
 }
 .message-count {
-  margin-left: 6px;
   color: var(--color-text-secondary);
   font-size: 0.85em;
   font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
 
-.file-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 12px;
-}
 .result-list li {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+.result-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.result {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 6px 0;
-  border-bottom: 1px dashed var(--color-border);
 }
 
 .file-path {
@@ -1996,34 +1973,23 @@ details[open] > .issue-summary::before {
   vertical-align: -0.15em;
   fill: currentColor;
 }
+.link-icon.stroked {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .dandiset-list {
   margin: 0;
-}
-
-.pinned-issue {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px 10px;
-  margin: 0 auto 16px;
-  padding: 8px 14px;
-  width: fit-content;
-  max-width: 100%;
-  border-radius: var(--radius);
-  background: var(--color-accent-subtle);
-  font-size: 0.9em;
-}
-.pinned-issue code {
-  overflow-wrap: anywhere;
-}
-.pinned-issue-label {
-  font-weight: 600;
 }
 
 .results-status {
   margin: 0 auto 14px;
   text-align: center;
+}
+.results-status:empty {
+  display: none;
 }
 .results-status .hint {
   margin: 0 0 8px;
@@ -2122,7 +2088,8 @@ details[open] > .issue-summary::before {
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* One Dandiset */
+/* One Dandiset: its capsule in a bar, then its issues to pick from beside the one picked.      */
+/* The one view drawn on surfaces rather than on the page itself, as a pane beside a list needs. */
 /* ------------------------------------------------------------------------------------------ */
 
 .back-link {
@@ -2143,23 +2110,365 @@ details[open] > .issue-summary::before {
 }
 
 .dandiset-head {
-  margin-top: 16px;
-}
-.dandiset-status {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-
-.link-row {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  margin-top: 14px;
+  padding: 14px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+/* A fixed basis, so that a long line of facts wraps inside it rather than pushing the figures down. */
+.dandiset-identity {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+  gap: 4px;
+  min-width: 0;
+}
+.dandiset-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.dandiset-title {
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+.dandiset-meta,
+.dandiset-stats,
+.dandiset-links,
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.95em;
+}
+.dandiset-meta {
+  gap: 2px 18px;
+  color: var(--color-text-secondary);
+  font-size: 0.88em;
+}
+.dandiset-stats {
+  align-items: baseline;
+  gap: 6px 26px;
+}
+.dandiset-links {
+  gap: 6px;
+}
+
+/* A figure of the bar or the pane: an amount, then what it counts. */
+.dandiset-stat,
+.detail-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dandiset-stat .swatch {
+  align-self: center;
+}
+.dandiset-stat-value,
+.detail-stat-value {
+  font-size: 1.25em;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+.dandiset-stat-label,
+.detail-stat-label {
+  color: var(--color-text-secondary);
+  font-size: 0.85em;
+}
+
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  transition: border-color 0.15s;
+}
+.icon-link:hover,
+.icon-link:focus-visible {
+  border-color: var(--color-accent);
+}
+.icon-link .link-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+/* The list keeps its width; the pane takes the rest. Both stack under 900px (NARROW in ui/dandiset.ts). */
+.split {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+.split-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.split-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.split-title {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 300;
+}
+.split-count {
+  color: var(--color-text-secondary);
+  font-size: 0.82em;
+  text-align: right;
+}
+.split-list .results-status {
+  margin: 0;
+  text-align: left;
+}
+.split-list .results-status .progress {
+  margin: 0;
+}
+.split-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.split-controls .search-input,
+.asset-filter {
+  box-sizing: border-box;
+  width: 100%;
+}
+.split-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* The list holds one issue alone, as a link asked: which, and the way back to them all. */
+.pinned-issue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background-color: var(--color-accent-subtle);
+  font-size: 0.9em;
+}
+.pinned-issue code {
+  overflow-wrap: anywhere;
+}
+.pinned-issue-label {
+  font-weight: 600;
+}
+.split-list .empty,
+.split-list .more-btn {
+  margin-top: 4px;
+}
+
+.pick-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  list-style: none;
+}
+.pick-list:empty {
+  display: none;
+}
+.pick-list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+.pick-btn {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 0;
+  color: var(--color-text);
+  font-size: 1em;
+  text-align: left;
+}
+.pick-btn:hover:not(:disabled) {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-text);
+}
+.pick-btn:focus-visible {
+  outline-offset: -2px;
+}
+.pick-btn[aria-current="true"] {
+  background-color: var(--color-accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.pick-name,
+.pick-meta {
+  grid-column: 2;
+}
+.pick-name {
+  font-size: 0.82em;
+  overflow-wrap: anywhere;
+}
+.pick-btn[aria-current="true"] .pick-name {
+  font-weight: 600;
+}
+.pick-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+}
+.pick-meta .segbar {
+  flex: 0 0 72px;
+  min-width: 0;
+}
+
+/* The pane stays in view while the list scrolls under the header, and scrolls within itself where
+   what was picked is taller than the window. */
+.split-detail {
+  position: sticky;
+  top: 60px;
+  box-sizing: border-box;
+  max-height: calc(100vh - 72px);
+  min-width: 0;
+  padding: 20px 24px 22px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  font-size: 0.92em;
+}
+.detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.detail-name {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.detail-tags {
+  gap: 6px;
+}
+.detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+}
+.detail-stats .meter-track,
+.detail-stats .segbar {
+  width: 120px;
+}
+.split-detail h4 {
+  margin: 20px 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.split-detail > .hint {
+  margin: 14px 0 0;
+}
+
+.asset-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.asset-table th {
+  padding: 0 12px 6px 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: left;
+}
+.asset-table td {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: baseline;
+}
+.asset-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.asset-table .asset-objects-col {
+  width: 28%;
+}
+.asset-table .asset-link-col {
+  width: 5.5em;
+  padding-right: 0;
+  font-size: 0.92em;
+  text-align: right;
+  white-space: nowrap;
+}
+/* The first object an issue names in the asset, cut short where it is long, and how many more. */
+.asset-objects {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+}
+.asset-object {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asset-rest {
+  flex-shrink: 0;
+  font-size: 0.82em;
+}
+.asset-filter {
+  margin-bottom: 10px;
+}
+.asset-more .more-btn {
+  margin: 10px 0 0;
+}
+.split-detail .more-btn {
+  margin: 4px 0 0;
+}
+.split-detail .empty {
+  text-align: left;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -2351,6 +2660,47 @@ details[open] > .issue-summary::before {
   }
   .matrix .row-head {
     max-width: 11rem;
+  }
+}
+
+/* Too narrow for a pane beside the list (NARROW in ui/dandiset.ts): the pane opens under the item picked,
+   as part of the list, and an asset's objects and link drop under its path. */
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-detail {
+    position: static;
+    max-height: none;
+    padding: 14px 14px 18px;
+    overflow-y: visible;
+    border: none;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+  .asset-table,
+  .asset-table tbody,
+  .asset-table tr,
+  .asset-table td {
+    display: block;
+  }
+  .asset-table thead {
+    display: none;
+  }
+  .asset-table tr {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .asset-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .asset-table td,
+  .asset-table .asset-objects-col,
+  .asset-table .asset-link-col {
+    width: auto;
+    padding: 1px 0;
+    border: none;
+    text-align: left;
   }
 }
 
