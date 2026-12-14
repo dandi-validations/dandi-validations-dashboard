@@ -108,28 +108,21 @@ describe("the overview of a capsule tag", () => {
     expect(el("tab-dandisets").classList.contains("active")).toBe(true);
     expect(el("tags-card").hidden).toBe(false);
     expect(el("dandisets-card").hidden).toBe(false);
-    for (const id of ["issue-filters", "issue-search-help", "issues-card", "matrix-card"]) {
-      expect(el(id).hidden).toBe(true);
-    }
+    for (const id of ["issue-filters", "issues-card", "matrix-card"]) expect(el(id).hidden).toBe(true);
     expect(el<HTMLAnchorElement>("tab-dandisets").getAttribute("href")).toMatch(/\?test&mock_data$/);
     expect(el<HTMLAnchorElement>("tab-grid").getAttribute("href")).toMatch(/\?test&mock_data&view=grid$/);
   });
 
   it.each([
-    [
-      "tab-issues",
-      "issues",
-      ["issue-filters", "issue-search-help", "issues-card"],
-      "Common Issues · DANDI Validations",
-    ],
-    ["tab-grid", "grid", ["issue-filters", "issue-search-help", "matrix-card"], "Issue Grid · DANDI Validations"],
+    ["tab-issues", "issues", ["issue-filters", "issues-card"], "Common Issues · DANDI Validations"],
+    ["tab-grid", "grid", ["issue-filters", "matrix-card"], "Issue Grid · DANDI Validations"],
     ["tab-dandisets", null, ["dandisets-card"], "DANDI Validations"],
   ])("follows %s in place to its own sections", async (tab, view, shown, title) => {
     el(tab).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     await vi.waitFor(() => expect(el(tab).getAttribute("aria-current")).toBe("page"));
     expect(new URLSearchParams(window.location.search).get("view")).toBe(view);
     expect(el("tags-card").hidden).toBe(false);
-    const sections = ["issue-filters", "issue-search-help", "issues-card", "matrix-card", "dandisets-card"];
+    const sections = ["issue-filters", "issues-card", "matrix-card", "dandisets-card"];
     expect(sections.filter((id) => !el(id).hidden)).toEqual(shown);
     expect(document.querySelectorAll("[aria-current='page']").length).toBe(1);
     expect(document.title).toBe(title);

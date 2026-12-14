@@ -473,7 +473,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     els.overviewView.hidden = one;
     els.dandisetView.hidden = !one;
     els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
-    els.issueSearchHelp.hidden = els.issueFilters.hidden;
     els.issueSearchNote.hidden = els.issueFilters.hidden || els.issueSearchNote.childElementCount === 0;
     els.issuesCard.hidden = tab !== "issues";
     els.matrixCard.hidden = tab !== "grid";

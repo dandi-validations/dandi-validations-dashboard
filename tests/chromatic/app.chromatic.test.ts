@@ -27,7 +27,6 @@ forEachViewport(test, "Main page - common issues searched with qualifiers", asyn
   await page.goto(
     "/?test&mock_data&view=issues&q=severity:warning,error+dandisets:>=2+results:lots+validator:nwbinspector",
   );
-  await page.locator("#issue-search-help > summary").click();
   await expect(page.locator("#issues-list > li")).toHaveCount(3);
   await expect(page.locator("#issues-list .issue-tag[aria-pressed='true']")).toHaveCount(3);
   await expect(page.locator("#issue-search-note")).toBeVisible();

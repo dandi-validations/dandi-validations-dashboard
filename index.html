@@ -175,59 +175,6 @@
             <select id="issue-validator-filter" aria-label="Validator"></select>
           </div>
           <p id="issue-search-note" class="search-note hint err" aria-live="polite" hidden></p>
-          <details id="issue-search-help" class="search-help">
-            <summary>Search with qualifiers</summary>
-            <table class="mini-table">
-              <thead>
-                <tr>
-                  <th>Qualifier</th>
-                  <th>Finds the issues</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>severity:error</code></td>
-                  <td>Of a severity: critical, error, warning or hint</td>
-                </tr>
-                <tr>
-                  <td><code>validator:pynwb</code></td>
-                  <td>From a validator with this in its name</td>
-                </tr>
-                <tr>
-                  <td><code>standard:nwb</code></td>
-                  <td>Reported against a standard with this in its name</td>
-                </tr>
-                <tr>
-                  <td><code>dandiset:000020</code></td>
-                  <td>Found in this Dandiset</td>
-                </tr>
-                <tr>
-                  <td><code>dandisets:&gt;10</code></td>
-                  <td>In more than 10 Dandisets</td>
-                </tr>
-                <tr>
-                  <td><code>results:100..1000</code></td>
-                  <td>With 100 to 1,000 results</td>
-                </tr>
-                <tr>
-                  <td><code>assets:&lt;=5</code></td>
-                  <td>In at most 5 assets</td>
-                </tr>
-                <tr>
-                  <td><code>ids:&gt;1</code></td>
-                  <td>Grouped from more than one ID</td>
-                </tr>
-              </tbody>
-            </table>
-            <p class="hint">
-              The list under the search box suggests each qualifier, then the values the issues have. A count also takes
-              <code>&gt;=</code>, <code>&lt;</code>, an exact number, or <code>10..*</code> for 10 or more. Put
-              <code>-</code> before a word or qualifier to leave out what it finds, commas between values to accept any
-              of them (<code>severity:error,warning</code>), and quotes around words to find them together (<code
-                >"argument missing"</code
-              >).
-            </p>
-          </details>
 
           <section class="view-section" id="issues-card" aria-labelledby="issues-title">
             <h2 id="issues-title" class="section-title">

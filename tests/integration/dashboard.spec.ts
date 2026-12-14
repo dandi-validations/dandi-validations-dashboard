@@ -82,8 +82,6 @@ test.describe("the dashboard", () => {
     await page.locator("#issue-search").fill("-validator:nwbinspector severity:nope");
     await expect(page.locator("#issues-list > li")).toHaveCount(1);
     await expect(page.locator("#issue-search-note")).toContainText("Ignored severity:nope");
-    await page.locator("#issue-search-help > summary").click();
-    await expect(page.locator("#issue-search-help tbody tr")).toHaveCount(8);
   });
 
   test("fills the search from its suggestions, and keeps it in the URL", async ({ page }) => {
