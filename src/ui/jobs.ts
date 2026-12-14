@@ -58,6 +58,9 @@ const BLOCK_GUTTER = 4;
  * pixels a line of a wheel that turns by lines is taken as. */
 const WHEEL_STEP = 40;
 const WHEEL_LINE = 16;
+/** How long after a turn that zoomed the grid the next is taken as the same zoom, wherever the pointer
+ * is by then: the grid shrinks, narrows or moves under a still pointer as it zooms. */
+const ZOOM_GESTURE_MS = 800;
 /** How many of the latest hours, days or weeks the grid shows, and how many more each ask for earlier ones adds. */
 const TIME_STEP = 30;
 /** How far apart the times over the grid are named: the room either side of it is half that. */
@@ -564,14 +567,18 @@ export function createJobsView(
     draw();
   });
   // Ctrl or ⌘ and the wheel over the grid (or a pinch, which browsers send as one) zoom its cells in
-  // (turned away) or out, about the Dandiset under the pointer, the page never zooming in their place;
-  // the wheel alone scrolls the page as ever.
+  // (turned away) or out, about the Dandiset under the pointer, the page never zooming in their place,
+  // not even once the grid has moved from under the pointer mid-zoom; the wheel alone scrolls the page.
   let wheeled = 0;
-  els.grid.addEventListener(
+  let zoomingUntil = -Infinity;
+  win.addEventListener(
     "wheel",
     (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!visible || (!event.ctrlKey && !event.metaKey)) return;
+      const over = event.target instanceof Node && els.grid.contains(event.target);
+      if (!over && event.timeStamp > zoomingUntil) return;
       event.preventDefault();
+      zoomingUntil = event.timeStamp + ZOOM_GESTURE_MS;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const scale = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? win.innerHeight : 1;
       const pixels = event.deltaY * scale;

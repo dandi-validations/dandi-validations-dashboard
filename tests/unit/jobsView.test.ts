@@ -533,8 +533,25 @@ describe("the Status tab", () => {
     // The squares keep their size whatever else is picked.
     els.order.latest.click();
     expect(size()).toBe("14px");
-    scrollBy.mockRestore();
+    // Zoomed out, the grid shrinks from under the pointer: the turns that follow close on it still zoom it,
+    // not the page, but once the zoom has paused, those off the grid are the page's again.
+    const offGrid = (deltaY: number): boolean =>
+      !document.body.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, cancelable: true, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(801);
+    expect(offGrid(-100)).toBe(false);
+    expect(size()).toBe("14px");
+    expect(wheel(100)).toBe(true);
+    expect(size()).toBe("12px");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(offGrid(100)).toBe(true);
+    expect(size()).toBe("9px");
+    await vi.advanceTimersByTimeAsync(801);
+    expect(offGrid(100)).toBe(false);
+    expect(size()).toBe("9px");
+    // A hidden tab zooms nothing.
     view.hide();
+    expect(wheel(-100)).toBe(false);
+    scrollBy.mockRestore();
   });
 
   it("pins a column of run times' tooltip open on a click or Enter, so that it can be copied, until let go", async () => {
