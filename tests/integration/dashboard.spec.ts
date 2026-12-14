@@ -35,7 +35,7 @@ test.describe("the dashboard", () => {
     await page.goto("/?test&mock_data&view=issues");
     await expect(page.locator("#issues-count")).toHaveText("7 issues");
 
-    const issue = page.locator("#issues-list details").first();
+    const issue = page.locator("#issues-list > li").first();
     await issue.locator("summary").click();
     await issue.locator(".dandiset-link", { hasText: "999001" }).click();
 
@@ -72,6 +72,48 @@ test.describe("the dashboard", () => {
     await page.locator("#tab-grid").click();
     await expect(page.locator("#issue-search")).toHaveValue("allen");
     await expect(page.locator("#matrix tbody tr")).toHaveCount(1);
+  });
+
+  test("narrows the common issues by qualifiers, and names one it cannot read", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=issues");
+    await page.locator("#issue-search").fill("severity:warning dandisets:>=2");
+    await expect(page.locator("#issues-list > li")).toHaveCount(2);
+    await expect(page.locator("#issue-search-note")).toBeHidden();
+    await page.locator("#issue-search").fill("-validator:nwbinspector severity:nope");
+    await expect(page.locator("#issues-list > li")).toHaveCount(1);
+    await expect(page.locator("#issue-search-note")).toContainText("Ignored severity:nope");
+  });
+
+  test("fills the search from its suggestions, and keeps it in the URL", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=issues");
+    await page.locator("#issue-search").click();
+    await page.locator("#issue-search-suggestions [role=option]", { hasText: "severity:" }).click();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:");
+    await page.locator("#issue-search-suggestions [role=option]", { hasText: "warning" }).click();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning ");
+    await expect(page.locator("#issue-search-suggestions")).toBeHidden();
+    await expect(page.locator("#issues-list > li")).toHaveCount(3);
+    await page.keyboard.type("dandisets:");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning dandisets:1 ");
+    await expect(page).toHaveURL(/[?&]q=severity:warning\+dandisets:1$/);
+    await page.reload();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning dandisets:1");
+    await expect(page.locator("#issues-list > li")).toHaveCount(1);
+  });
+
+  test("narrows the issues from a tag under one, and widens them from it again", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=issues");
+    const tag = page.locator("#issues-list .issue-tag", { hasText: "pynwb" });
+    await tag.click();
+    await expect(page.locator("#issue-search")).toHaveValue("validator:pynwb");
+    await expect(page.locator("#issues-list > li")).toHaveCount(1);
+    await expect(tag).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/[?&]q=validator:pynwb$/);
+    await tag.click();
+    await expect(page.locator("#issue-search")).toHaveValue("");
+    await expect(page.locator("#issues-list > li")).toHaveCount(7);
   });
 
   test("switches capsule tag from a row of the tags, keeping the tab", async ({ page }) => {

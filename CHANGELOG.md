@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+#### 🚀 Enhancement
+
+- Added qualifiers such as `severity:error` or `dandisets:>10` to the common issues' search, suggested as you type, set by clicking an issue's tags, and kept in the URL ([#13](https://github.com/dandi-validations/dandi-validations-dashboard/pull/13))
+
 ## 0.3.0
 
 #### 🚀 Enhancement
