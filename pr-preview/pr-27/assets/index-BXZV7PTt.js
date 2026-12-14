@@ -10,7 +10,7 @@
 
 #### 🐛 Bug Fix
 
-- Kept the severity and validator toggles from jumping between one row and two as filtering changes their counts ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
+- Gave the issue search a full-width row over the severity and validator toggles, which no longer jump between rows as filtering changes their counts ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
 
 ## 0.13.0
 
