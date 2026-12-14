@@ -17,6 +17,7 @@ import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
 import { clear, el, followInPlace, labelColumns } from "./dom";
 import { siteIcon } from "./linkIcons";
+import { toolIcon } from "./toolIcons";
 import { meter, renderLegend, segmentedBar, statTile } from "./marks";
 import { statusLegend, statusParts } from "./palette";
 import type { Tooltip } from "./tooltip";
@@ -132,7 +133,7 @@ export function renderTagsTable(
 
 /** One version of the tag, as a link to its tool's repository when the dashboard knows it. */
 function versionChip(name: string, version: string): HTMLLIElement {
-  const text = [el("span", "version-name", name), el("span", "version-value", version)];
+  const text = [el("span", "version-name", toolIcon(name), name), el("span", "version-value", version)];
   const url = toolRepositoryUrl(name);
   if (url === null) return el("li", "version-chip", ...text);
   const link = el("a", "version-link", ...text);

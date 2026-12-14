@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+#### 🚀 Enhancement
+
+- Led each validator's and tool's name with its project's icon, on the tag's versions, the validator toggles and the issues' tags ([#27](https://github.com/dandi-validations/dandi-validations-dashboard/pull/27))
+
 ## 0.13.0
 
 #### 🚀 Enhancement

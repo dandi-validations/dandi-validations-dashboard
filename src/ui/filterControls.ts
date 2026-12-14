@@ -6,9 +6,10 @@ import { defaultFilter, fitValidators, showsValidator, toggleValidator, type Iss
 import { formatCount } from "../lib/format";
 import { hasTag, toggleTag, withSeverityTag, withValidatorTag } from "../lib/issueSuggestions";
 import { ISSUE_SEVERITIES, severityKey, severityLabel, type IssueSeverity } from "../lib/severity";
-import { clear, el } from "./dom";
+import { clear, el, type Child } from "./dom";
 import { swatch } from "./marks";
 import { severityClass } from "./palette";
+import { toolIcon } from "./toolIcons";
 
 export interface FilterControls {
   readonly filter: IssueFilter;
@@ -48,7 +49,7 @@ export interface FilterOptions {
 const NONE_LEFT = "None left with the other filters";
 
 /** A toggle, with the count after its words, that does nothing while it is disabled. */
-function chip(onClick: () => void, ...words: (Node | string)[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
+function chip(onClick: () => void, ...words: Child[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
   const count = el("span", "chip-count");
   const toggle = el("button", "chip", ...words, count);
   toggle.type = "button";
@@ -93,10 +94,14 @@ export function createFilterControls(
   }
 
   function validatorToggle(validator: string): HTMLButtonElement {
-    const { toggle, count } = chip(() => {
-      if (searchTags) update({ ...filter, query: toggleTag(filter.query, "validator", validator) }, false);
-      else update({ ...filter, validators: toggleValidator(filter.validators, validator, offered ?? []) }, false);
-    }, validator);
+    const { toggle, count } = chip(
+      () => {
+        if (searchTags) update({ ...filter, query: toggleTag(filter.query, "validator", validator) }, false);
+        else update({ ...filter, validators: toggleValidator(filter.validators, validator, offered ?? []) }, false);
+      },
+      toolIcon(validator),
+      validator,
+    );
     validatorToggles.set(validator, { toggle, count });
     return toggle;
   }

@@ -86,6 +86,9 @@ describe("the tag bar and tiles", () => {
     expect(known.querySelector("a")?.textContent).toBe("dandi0.82.0");
     expect(unknown.querySelector("a")).toBe(null);
     expect(unknown.textContent).toBe("x1.0");
+    // A known tool's name leads with its icon.
+    expect(known.querySelector(".version-name .tool-icon")).not.toBe(null);
+    expect(unknown.querySelector(".tool-icon")).toBe(null);
     renderTagDetails(versions, link, "legacy");
     expect(versions.children.length).toBe(0);
     expect(versions.hidden).toBe(true);

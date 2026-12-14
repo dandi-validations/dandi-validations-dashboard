@@ -48,6 +48,7 @@ import { meter, segmentedBar, swatch } from "./marks";
 import { severityClass, severityParts, severityTag, statusTag } from "./palette";
 import type { AppElements } from "./elements";
 import { iconLink, siteLink } from "./linkIcons";
+import { tagValue } from "./toolIcons";
 import type { Tooltip } from "./tooltip";
 
 export type ResultsState =
@@ -166,7 +167,7 @@ function sourceTags(issue: IssueIdentity): HTMLUListElement {
     ["standard", issue.standard],
   ]) {
     if (value !== "") {
-      tags.append(el("li", "detail-tag", el("span", "issue-tag-key", key), el("span", "issue-tag-value", value)));
+      tags.append(el("li", "detail-tag", el("span", "issue-tag-key", key), tagValue(key, value)));
     }
   }
   return tags;
