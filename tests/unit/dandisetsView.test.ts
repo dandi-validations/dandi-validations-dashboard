@@ -124,12 +124,14 @@ describe("the grid of Dandisets", () => {
     const [first] = els.grid.querySelectorAll<HTMLAnchorElement>(".dandiset-tile");
     expect(first.getAttribute("href")).toBe("?dandiset=999001");
     expect(first.getAttribute("aria-label")).toBe(
-      "Dandiset 999001: Successful capsule, 60 Error, 66 Warning, 100.0% of 24 assets with issues, 4 distinct issues, 3.2 GB peak memory",
+      "Dandiset 999001: 60 Error, 66 Warning, 100.0% of 24 assets with issues, 4 distinct issues, 3.2 GB peak memory",
     );
     first.querySelector(".tile-label")?.dispatchEvent(new MouseEvent("pointerover", { bubbles: true, clientX: 5 }));
     expect(tooltipEl.hidden).toBe(false);
     expect(tooltipEl.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001");
-    expect(tooltipEl.querySelector(".tooltip-note")?.textContent).toBe("Opens its results");
+    // Neither the status of a capsule with results nor what a click does is spelled out.
+    expect(tooltipEl.querySelector(".tooltip-note")).toBe(null);
+    expect(tooltipEl.textContent).not.toContain("Successful");
 
     // A modified click is the browser's, to open a new tab; jsdom, which cannot, is stopped once it is seen.
     const modified = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, metaKey: true });
@@ -155,7 +157,10 @@ describe("the grid of Dandisets", () => {
 
   it("says what a Dandiset without results or issues has", () => {
     const failed = ROWS.find((row) => row.capsule.status === "failed") as DandisetRow;
-    expect(describeDandiset(failed).rows.map((row) => row.value)).toEqual(["Failed", "No results", "10.5 GB"]);
+    expect(describeDandiset(failed).rows.map((row) => `${row.value} ${row.label}`)).toEqual([
+      "Failed capsule, no results",
+      "10.5 GB peak memory",
+    ]);
     const clean = {
       capsule: { ...ROWS[0].capsule, severities: { ...ROWS[0].capsule.severities!, error: 0, warning: 0 } },
       distinct: 1,
