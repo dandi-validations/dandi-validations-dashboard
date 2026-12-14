@@ -48,6 +48,7 @@ describe("sources", () => {
     expect(resultsPageUrl("000008", TAG)).toBe(
       `https://github.com/dandi-validations/000008/blob/${TAG}/derivatives/validation.jsonl`,
     );
+    expect(resultsPageUrl("000008", TAG, true)).toBe(`${resultsPageUrl("000008", TAG)}.gz`);
     expect(capsuleUrl("000008", TAG)).toBe(`https://github.com/dandi-validations/000008/tree/${TAG}`);
   });
 

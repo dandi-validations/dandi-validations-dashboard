@@ -53,18 +53,20 @@ describe("readCapsules", () => {
   });
 
   it("reads no SHA-256 or gzipped copy of the results from a table written before the records gave them", () => {
-    expect(capsules.every((capsule) => capsule.resultsSha256 === null && !capsule.resultsGzipped)).toBe(true);
+    expect(capsules.every((c) => c.resultsSha256 === null && !c.resultsGzipped && c.resultsPlain)).toBe(true);
   });
 
-  it("reads the SHA-256 of a capsule's results, and whether they are gzipped too", () => {
+  it("reads the SHA-256 of a capsule's results, and whether they are gzipped too, or only", () => {
     const sha = "0123456789abcdef".repeat(4);
-    const [capsule, failed] = readCapsules(
+    const [capsule, failed, large] = readCapsules(
       "dandiset_id\tcapsule\tstatus\tcreated_at\tresults_sha256\tresults_gzipped\n" +
         `000008\tpipeline-dandi+validate_tag-${REAL_TAG}\tsuccessful\tn/a\t${sha.toUpperCase()}\ttrue\n` +
+        `000628\tpipeline-dandi+validate_tag-${REAL_TAG}\tsuccessful\tn/a\t${sha}\tonly\n` +
         `000016\tpipeline-dandi+validate_tag-${REAL_TAG}\tfailed\tn/a\tn/a\tn/a\n`,
     );
-    expect([capsule.resultsSha256, capsule.resultsGzipped]).toEqual([sha, true]);
-    expect([failed.resultsSha256, failed.resultsGzipped]).toEqual([null, false]);
+    expect([capsule.resultsSha256, capsule.resultsGzipped, capsule.resultsPlain]).toEqual([sha, true, true]);
+    expect([large.resultsSha256, large.resultsGzipped, large.resultsPlain]).toEqual([sha, true, false]);
+    expect([failed.resultsSha256, failed.resultsGzipped, failed.resultsPlain]).toEqual([null, false, true]);
   });
 
   it("reads a failed capsule as one without results", () => {
