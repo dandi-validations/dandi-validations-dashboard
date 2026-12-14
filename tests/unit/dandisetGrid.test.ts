@@ -5,12 +5,14 @@ import {
   COLORINGS,
   COLORING_LABELS,
   DEFAULT_GRID_SETTINGS,
+  GRID_FROM,
   MISSING_CLASS,
   TILE_SIZE,
   categoriesOf,
   categoryOf,
   clampTileSize,
   countCategories,
+  layoutFor,
   readGridSettings,
   writeGridSettings,
 } from "../../src/lib/dandisetGrid";
@@ -127,6 +129,21 @@ describe("the grid's settings", () => {
     expect(clampTileSize(size)).toBe(clamped);
   });
 
+  it.each([
+    [null, 0, "table"],
+    [null, GRID_FROM - 1, "table"],
+    [null, GRID_FROM, "grid"],
+    [null, 713, "grid"],
+    ["grid", 6, "grid"],
+    ["table", 713, "table"],
+  ] as const)("shows a layout picked as %j for %d Dandisets as the %s", (picked, count, shown) => {
+    expect(layoutFor(picked, count)).toBe(shown);
+  });
+
+  it("reads back what it wrote, a layout not yet picked included", () => {
+    expect(readGridSettings(writeGridSettings(DEFAULT_GRID_SETTINGS))).toEqual(DEFAULT_GRID_SETTINGS);
+  });
+
   it("reads back what it wrote", () => {
     const settings = { layout: "table", tileSize: 48, coloring: "status" } as const;
     expect(readGridSettings(writeGridSettings(settings))).toEqual(settings);
@@ -138,7 +155,7 @@ describe("the grid's settings", () => {
 
   it("keeps each setting it can read, and defaults the rest", () => {
     expect(readGridSettings(JSON.stringify({ layout: "list", tileSize: 33, coloring: "share", extra: 1 }))).toEqual({
-      layout: "grid",
+      layout: null,
       tileSize: 32,
       coloring: "share",
     });

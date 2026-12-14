@@ -112,17 +112,29 @@ export const TILE_SIZE = { min: 8, max: 72, step: 4, initial: 20 } as const;
 /** The smallest tile that has room for its Dandiset's ID. */
 export const LABELLED_TILE = 48;
 
+/**
+ * The fewest Dandisets a tag shows as a grid until the switch picks a layout: fewer read more easily down
+ * a table, and the grid is for the hundreds.
+ */
+export const GRID_FROM = 50;
+
 export interface GridSettings {
-  layout: Layout;
+  /** The layout the switch picked, or null until it is used, for the tag's count to pick. */
+  layout: Layout | null;
   tileSize: number;
   coloring: Coloring;
 }
 
 export const DEFAULT_GRID_SETTINGS: Readonly<GridSettings> = {
-  layout: "grid",
+  layout: null,
   tileSize: TILE_SIZE.initial,
   coloring: "severity",
 };
+
+/** The layout shown: the one picked, or else the table for fewer than GRID_FROM Dandisets and the grid for more. */
+export function layoutFor(picked: Layout | null, count: number): Layout {
+  return picked ?? (count < GRID_FROM ? "table" : "grid");
+}
 
 /** A tile size on the slider's steps and within its range. */
 export function clampTileSize(size: number): number {
@@ -131,7 +143,7 @@ export function clampTileSize(size: number): number {
   return Math.max(TILE_SIZE.min, Math.min(TILE_SIZE.max, stepped));
 }
 
-function oneOf<T extends string>(values: readonly T[], value: unknown, fallback: T): T {
+function oneOf<T extends string, F extends T | null>(values: readonly T[], value: unknown, fallback: F): T | F {
   return (values as readonly unknown[]).includes(value) ? (value as T) : fallback;
 }
 

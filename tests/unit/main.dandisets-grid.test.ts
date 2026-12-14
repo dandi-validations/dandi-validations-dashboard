@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// Boots on `?test&mock_data` and drives the Dandisets tab's grid as the app wires it: the grid it opens
-// on, each tile following its Dandiset in place, and the switch to the table and back, which the page
-// keeps as the tag changes. The grid's own settings are tested against hand-built elements in
-// dandisetsView.test.ts.
+// Boots on `?test&mock_data` and drives the Dandisets tab's grid as the app wires it: the table the mock's
+// six Dandisets open on and the grid picked over it, each tile following its Dandiset in place, and the
+// switch to the table and back, which the page keeps as the tag changes. The grid's own settings are
+// tested against hand-built elements in dandisetsView.test.ts.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MOCK_OLDER_TAG } from "../../src/lib/mockData";
 import { DANDISETS_KEY } from "../../src/lib/settings";
@@ -23,7 +23,10 @@ beforeAll(async () => {
 });
 
 describe("the Dandisets as a grid", () => {
-  it("opens on a tile for each of the tag's Dandisets, under the legend of their colors", () => {
+  it("opens on the table for the mock tag's six Dandisets, and on a tile each once the grid is picked", () => {
+    expect(el("layout-table-btn").getAttribute("aria-pressed")).toBe("true");
+    expect(el("dandisets-table").querySelectorAll("tbody tr").length).toBe(6);
+    el("layout-grid-btn").click();
     expect(el("layout-grid-btn").getAttribute("aria-pressed")).toBe("true");
     expect(tiles().map((tile) => tile.textContent)).toEqual([
       "999001",
