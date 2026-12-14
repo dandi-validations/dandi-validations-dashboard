@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   JOBS_URL,
+  SUMMARY_GZIP_URL,
   SUMMARY_URL,
   archiveUrl,
   capsuleUrl,
@@ -10,6 +11,7 @@ import {
   neurosiftUrl,
   recordsBranchUrl,
   recordsFileUrl,
+  recordsManifestUrl,
   resultsPageUrl,
   resultsUrl,
   runUrl,
@@ -30,6 +32,15 @@ describe("sources", () => {
     expect(recordsBranchUrl(TAG)).toBe(`https://github.com/dandi-validations/dandi-validations-records/tree/${TAG}`);
   });
 
+  it("reads the gzipped copies beside the records' files, and each tag's manifest of them", () => {
+    expect(SUMMARY_GZIP_URL).toBe(`${SUMMARY_URL}.gz`);
+    expect(recordsFileUrl(TAG, "capsules.tsv", true)).toBe(`${recordsFileUrl(TAG, "capsules.tsv")}.gz`);
+    expect(recordsManifestUrl(TAG)).toBe(
+      `https://raw.githubusercontent.com/dandi-validations/dandi-validations-records/${TAG}/manifest.json`,
+    );
+    expect(resultsUrl("000008", TAG, true)).toBe(`${resultsUrl("000008", TAG)}.gz`);
+  });
+
   it("reads a capsule's results from its branch of its Dandiset's repository", () => {
     expect(resultsUrl("000008", TAG)).toBe(
       `https://raw.githubusercontent.com/dandi-validations/000008/${TAG}/derivatives/validation.jsonl`,
@@ -43,6 +54,7 @@ describe("sources", () => {
   it.each([
     () => recordsFileUrl("../main", "capsules.tsv"),
     () => recordsFileUrl("a/b", "capsules.tsv"),
+    () => recordsManifestUrl("../main"),
     () => resultsUrl("8", TAG),
     () => resultsPageUrl("000008", "a/b"),
     () => neurosiftDandisetUrl("8"),

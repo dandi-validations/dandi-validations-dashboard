@@ -5,8 +5,8 @@
 import { routeFetch, textResponse } from "@brain-bbqs/test-utils/vitest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MOCK_OLDER_TAG, MOCK_TAG, mockFiles } from "../../src/lib/mockData";
-import { SUMMARY_URL, recordsFileUrl, resultsUrl } from "../../src/lib/sources";
-import { bootMain, el, stubScrolling } from "./helpers/mainHarness";
+import { SUMMARY_GZIP_URL, SUMMARY_URL, recordsFileUrl, resultsUrl } from "../../src/lib/sources";
+import { bootMain, el, fileResponse, stubScrolling } from "./helpers/mainHarness";
 
 const files = mockFiles();
 // The older tag's issues were never counted: its branch of the records has capsules.tsv alone.
@@ -17,14 +17,14 @@ let failResults = true;
 beforeAll(async () => {
   const fetch = routeFetch([
     {
-      match: (url) => url === resultsUrl("999001", MOCK_TAG),
+      match: (url) => url === resultsUrl("999001", MOCK_TAG, true),
       // Read again without the blobs the files were streamed from, so no file can open in Neurosift.
       respond: (url) =>
         failResults
           ? textResponse("Server error", 500, false)
-          : textResponse((files.get(url) ?? "").replaceAll(/https:\/\/dandiarchive\.s3[^"]*/g, "elsewhere")),
+          : fileResponse(url, (files.get(url) ?? "").replaceAll(/https:\/\/dandiarchive\.s3[^"]*/g, "elsewhere")),
     },
-    { match: (url) => files.has(url), respond: (url) => textResponse(files.get(url) ?? "") },
+    { match: (url) => files.has(url), respond: (url) => fileResponse(url, files.get(url) ?? "") },
     { match: () => true, respond: textResponse("404: Not Found", 404, false) },
   ]);
   await bootMain({ url: `?tag=${MOCK_TAG}&dandiset=999001`, fetch, beforeImport: stubScrolling });
@@ -65,6 +65,7 @@ describe("results GitHub fails to serve", () => {
   });
 
   it("keep what they showed when a refresh cannot read the records, and say so", async () => {
+    files.delete(SUMMARY_GZIP_URL);
     files.delete(SUMMARY_URL);
     el("refresh-btn").click();
     await vi.waitFor(() => expect(el("records-status").classList.contains("err")).toBe(true));
