@@ -211,10 +211,11 @@
 .heat-none {
   --mark: var(--heat-none);
 }
-/* A tile of the Dandisets' grid with nothing to flag, and one with no results to color it by: both the
-   faintest shade, the first ringed and the second hatched (see .dandiset-tile), so that neither takes a
-   hue of its own beside the severities, the shades or the statuses. */
-.tile-clear,
+/* A tile of the Dandisets' grid with nothing to flag is green, as a successful capsule is; one with no
+   results to color it by is the faintest shade, ringed and hatched (see .dandiset-tile). */
+.tile-clear {
+  --mark: var(--status-good);
+}
 .tile-missing {
   --mark: var(--heat-none);
 }
@@ -1721,9 +1722,7 @@ th[aria-sort="descending"] .sort-btn {
   outline-offset: 1px;
   text-decoration: none;
 }
-.swatch.tile-clear,
 .swatch.tile-missing,
-.dandiset-tile.tile-clear,
 .dandiset-tile.tile-missing {
   box-shadow: inset 0 0 0 1px var(--color-border);
 }

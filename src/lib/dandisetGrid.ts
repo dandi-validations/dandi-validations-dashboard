@@ -1,6 +1,6 @@
 // The Dandisets of a capsule tag as a grid of tiles, one each, for when they are too many to read down
-// a table: what each tile is colored by, and how the grid is set up. Color goes to what needs looking
-// at; a Dandiset with nothing to flag is a quiet tile, and one without results a hatched one.
+// a table: what each tile is colored by, and how the grid is set up. A Dandiset with nothing to flag is
+// green, and one without results a hatched tile.
 import type { Capsule } from "./capsules";
 import { SHARE_BINS, SHARE_BIN_LABELS, shareBin } from "./matrix";
 import { errorCount } from "./severity";
@@ -26,7 +26,7 @@ export interface TileCategory {
   label: string;
 }
 
-/** The class of a tile with nothing to flag, and of one with no results to color it by. */
+/** The class of a tile with nothing to flag (green), and of one with no results to color it by (hatched). */
 export const CLEAR_CLASS = "tile-clear";
 export const MISSING_CLASS = "tile-missing";
 
@@ -50,7 +50,7 @@ const SHARE_SHADES: readonly TileCategory[] = SHARE_BIN_LABELS.map((label, bin) 
 const NO_SHARE: TileCategory = { cls: CLEAR_CLASS, label: "None" };
 const SHARE_CATEGORIES: readonly TileCategory[] = [...SHARE_SHADES, NO_SHARE, NO_RESULTS];
 
-// Successful is the norm, so the quiet tile, leaving the colors to the capsules that did not complete.
+// Successful is green, as the table's status draws it, and listed last, after the capsules that did not complete.
 const STATUS_CATEGORY: Readonly<Record<CapsuleStatus, TileCategory>> = {
   failed: { cls: "status-failed", label: statusLabel("failed") },
   stalled: { cls: "status-stalled", label: statusLabel("stalled") },
