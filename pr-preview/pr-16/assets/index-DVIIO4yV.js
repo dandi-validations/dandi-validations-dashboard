@@ -6,7 +6,7 @@
 
 #### 🚀 Enhancement
 
-- Downloaded the records and results gzipped where they are published so, and kept them in the browser between visits, so a return visit downloads only what changed ([#13](https://github.com/dandi-validations/dandi-validations-dashboard/pull/13))
+- Downloaded the records and results gzipped where they are published so, and kept them in the browser between visits, so a return visit downloads only what changed ([#16](https://github.com/dandi-validations/dandi-validations-dashboard/pull/16))
 
 ## 0.3.0
 
