@@ -6,7 +6,8 @@
 // and filtered, how much of it is shown, which item is picked and what its assets are filtered to
 // are the page's state, which its URL holds.
 import type { Capsule } from "../lib/capsules";
-import { matchesIssue, matchesTerms, searchTerms, showsValidator, type IssueFilter } from "../lib/filters";
+import { filterFacets } from "../lib/facets";
+import { matchesControls, matchesTerms, searchTerms, showsValidator, type IssueFilter } from "../lib/filters";
 import {
   formatCount,
   formatDay,
@@ -21,7 +22,7 @@ import {
 import {
   compareIssues,
   issueKey,
-  validatorCounts,
+  validatorsOf,
   type DandisetIssue,
   type DandisetIssues,
   type IssueIdentity,
@@ -239,6 +240,12 @@ function capsuleNote(ctx: DandisetContext): string | null {
   return `${STATUS_DESCRIPTIONS[capsule.status]} This capsule is ${capsule.status}${exit}${time}, so it has no results.`;
 }
 
+/** Whether a result passes the search and the issue pinned, whatever the toggles. */
+function resultPasses(result: ValidationResult, terms: readonly string[], pinned: string | null): boolean {
+  if (pinned !== null && result.issue !== pinned) return false;
+  return matchesTerms(terms, result.issue, result.id, result.validator, result.message, result.path, result.object);
+}
+
 function resultMatches(
   result: ValidationResult,
   filter: IssueFilter,
@@ -246,15 +253,13 @@ function resultMatches(
   pinned: string | null,
 ): boolean {
   if (result.severity === "INFO" || !filter.severities.has(result.severity)) return false;
-  if (!showsValidator(filter, result.validator)) return false;
-  if (pinned !== null && result.issue !== pinned) return false;
-  return matchesTerms(terms, result.issue, result.id, result.validator, result.message, result.path, result.object);
+  return showsValidator(filter, result.validator) && resultPasses(result, terms, pinned);
 }
 
-function severityCounts(identities: readonly { severity: IssueSeverity }[]): Record<IssueSeverity, number> {
-  const counts = Object.fromEntries(ISSUE_SEVERITIES.map((severity) => [severity, 0])) as Record<IssueSeverity, number>;
-  for (const identity of identities) counts[identity.severity]++;
-  return counts;
+/** Whether an issue the records count passes the search and the issue pinned, whatever the toggles. */
+function countedPasses(issue: DandisetIssue, terms: readonly string[], pinned: string | null): boolean {
+  if (pinned !== null && issue.issue !== pinned) return false;
+  return matchesTerms(terms, issue.issue, issue.validator, issue.standard, ...Object.keys(issue.ids));
 }
 
 export function createDandisetView(
@@ -709,10 +714,9 @@ export function createDandisetView(
           };
     }
     const issues = ctx.line?.issues ?? [];
+    const terms = searchTerms(filter.query);
     const matching = issues.filter(
-      (issue) =>
-        matchesIssue(issue, filter, ...Object.keys(issue.ids)) &&
-        (ctx.pinnedIssue === null || issue.issue === ctx.pinnedIssue),
+      (issue) => matchesControls(issue, filter) && countedPasses(issue, terms, ctx.pinnedIssue),
     );
     return {
       items: matching.map((issue) => countedItem(issue, ctx)),
@@ -721,9 +725,21 @@ export function createDandisetView(
     };
   }
 
+  /** Counts each toggle's issues among those the search, the issue pinned and the other toggles keep. */
+  function renderCounts(ctx: DandisetContext): void {
+    const filter = controls.filter;
+    const terms = searchTerms(filter.query);
+    controls.setCounts(
+      ctx.results.kind === "loaded"
+        ? filterFacets(ctx.results.results.issues, filter, (result) => resultPasses(result, terms, ctx.pinnedIssue))
+        : filterFacets(ctx.line?.issues ?? [], filter, (issue) => countedPasses(issue, terms, ctx.pinnedIssue)),
+    );
+  }
+
   function renderList(): void {
     const ctx = context;
     if (!ctx) return;
+    renderCounts(ctx);
     const results = ctx.results.kind === "loaded" ? ctx.results.results : null;
     els.groupFilesBtn.disabled = results === null;
     const { items, all, kept } = matchingItems(ctx);
@@ -769,8 +785,7 @@ export function createDandisetView(
 
     const results = next.results.kind === "loaded" ? next.results.results : null;
     const identities = results ? groupByIssue(results.issues) : (next.line?.issues ?? []);
-    controls.setCounts(severityCounts(identities));
-    controls.setValidators(validatorCounts(identities));
+    controls.setValidators(validatorsOf(identities));
     // After the validators, to which a filter's are fitted.
     if (setUp !== null) controls.set(setUp.filter);
     renderList();

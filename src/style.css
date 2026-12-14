@@ -830,7 +830,7 @@ label,
 .chip[aria-pressed="false"] .swatch {
   opacity: 0.3;
 }
-/* A severity nothing has: its swatch fades, but its words stay readable. */
+/* A severity or validator nothing has, as the other filters leave it: its swatch fades, but its words stay readable. */
 .chip.none {
   color: var(--color-text-secondary);
 }

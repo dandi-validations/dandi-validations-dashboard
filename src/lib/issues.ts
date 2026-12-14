@@ -197,11 +197,7 @@ export function orderIssues(issues: readonly CommonIssue[], order: IssueOrder, a
   );
 }
 
-/** The validators the issues come from, sorted, each with how many of the issues it reported, for the filter. */
-export function validatorCounts(issues: readonly IssueIdentity[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const { validator } of issues) {
-    if (validator) counts.set(validator, (counts.get(validator) ?? 0) + 1);
-  }
-  return new Map([...counts].sort(([a], [b]) => a.localeCompare(b)));
+/** The validators the issues come from, sorted, without blanks, for the filter. */
+export function validatorsOf(issues: readonly IssueIdentity[]): string[] {
+  return [...new Set(issues.map((issue) => issue.validator).filter(Boolean))].sort();
 }

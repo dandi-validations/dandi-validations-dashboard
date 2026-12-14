@@ -7,6 +7,9 @@ import { MOCK_OLDER_TAG, MOCK_TAG } from "../../src/lib/mockData";
 import { bootMain, clickText, el, stubScrolling } from "./helpers/mainHarness";
 
 const rows = (id: string): HTMLTableRowElement[] => [...el(id).querySelectorAll<HTMLTableRowElement>("tbody tr")];
+/** Clicks the toggle of a filter's row whose words start with `label`, whatever its count. */
+const toggle = (id: string, label: string): void =>
+  [...el(id).querySelectorAll<HTMLButtonElement>(".chip")].find((chip) => chip.textContent?.startsWith(label))!.click();
 const texts = (root: ParentNode, selector: string): string[] =>
   [...root.querySelectorAll(selector)].map((node) => node.textContent?.trim() ?? "");
 
@@ -189,23 +192,23 @@ describe("the overview of a capsule tag", () => {
     const pressed = (): string[] =>
       [...el("issue-severity-filter").querySelectorAll("[aria-pressed='true']")].map((chip) => chip.textContent ?? "");
     // A severity's toggle is its tag in the search, as on an issue's tags.
-    clickText(el("issue-severity-filter"), "button", "Error3");
+    toggle("issue-severity-filter", "Error");
     expect(search.value).toBe("severity:error");
     expect(el("issues-count").textContent).toBe("3 of 7 issues");
     expect(pressed()).toEqual(["Error3"]);
-    clickText(el("issue-severity-filter"), "button", "Error3");
+    toggle("issue-severity-filter", "Error");
     expect(search.value).toBe("");
     expect(el("issues-count").textContent).toBe("7 issues");
     expect(pressed()).toEqual([]);
     search.value = "allen severity:warning";
     search.dispatchEvent(new Event("input"));
-    expect(pressed()).toEqual(["Warning3"]);
-    clickText(el("issue-severity-filter"), "button", "Warning3");
+    expect(pressed()).toEqual(["Warning1"]);
+    toggle("issue-severity-filter", "Warning");
     expect(search.value).toBe("allen");
     // Several severities join in one term, whether from the toggles or an issue's tags.
     search.value = "severity:hint";
     search.dispatchEvent(new Event("input"));
-    clickText(el("issue-severity-filter"), "button", "Error3");
+    toggle("issue-severity-filter", "Error");
     expect(search.value).toBe("severity:hint,error");
     expect(el("issues-count").textContent).toBe("4 of 7 issues");
     expect(pressed()).toEqual(["Error3", "Hint1"]);
@@ -225,16 +228,41 @@ describe("the overview of a capsule tag", () => {
     search.dispatchEvent(new Event("input"));
 
     // So is a validator's.
-    expect(texts(el("issue-validator-filter"), ".chip")).toEqual(["nwbinspector6", "pynwb1"]);
-    clickText(el("issue-validator-filter"), "button", "pynwb1");
+    toggle("issue-validator-filter", "pynwb");
     expect(search.value).toBe("validator:pynwb");
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["pynwb.VectorIndex/description: argument missing"]);
-    clickText(el("issue-validator-filter"), "button", "nwbinspector6");
+    toggle("issue-validator-filter", "nwbinspector");
     expect(search.value).toBe("validator:pynwb,nwbinspector");
     expect(el("issues-count").textContent).toBe("7 issues");
-    clickText(el("issue-validator-filter"), "button", "pynwb1");
-    clickText(el("issue-validator-filter"), "button", "nwbinspector6");
+    toggle("issue-validator-filter", "pynwb");
+    toggle("issue-validator-filter", "nwbinspector");
     expect(search.value).toBe("");
+  });
+
+  it("counts each row of toggles among the issues the rest of the search keeps", () => {
+    const search = el<HTMLInputElement>("issue-search");
+    const counts = (): string[] => [
+      ...texts(el("issue-severity-filter"), ".chip"),
+      ...texts(el("issue-validator-filter"), ".chip"),
+    ];
+    const faded = (): string[] =>
+      [...el("issue-filters").querySelectorAll(".chip.none")].map((chip) => chip.textContent ?? "");
+    expect(counts()).toEqual(["Error3", "Warning3", "Hint1", "nwbinspector6", "pynwb1"]);
+    // A validator picked recounts the severities among its issues; the validators keep theirs.
+    toggle("issue-validator-filter", "pynwb");
+    expect(counts()).toEqual(["Error1", "Warning0", "Hint0", "nwbinspector6", "pynwb1"]);
+    expect(faded()).toEqual(["Warning0", "Hint0"]);
+    // A severity picked as well recounts the validators among its issues.
+    toggle("issue-severity-filter", "Error");
+    expect(counts()).toEqual(["Error1", "Warning0", "Hint0", "nwbinspector2", "pynwb1"]);
+    // Words narrow both.
+    search.value = "allen";
+    search.dispatchEvent(new Event("input"));
+    expect(counts()).toEqual(["Error0", "Warning1", "Hint0", "nwbinspector1", "pynwb0"]);
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    expect(counts()).toEqual(["Error3", "Warning3", "Hint1", "nwbinspector6", "pynwb1"]);
+    expect(faded()).toEqual([]);
   });
 
   it("narrows the issues by qualifiers in the search, and names those it cannot read", () => {
@@ -255,7 +283,7 @@ describe("the overview of a capsule tag", () => {
     expect(note.hidden).toBe(true);
 
     // A toggle joins the severity typed, rather than repeating it.
-    clickText(el("issue-severity-filter"), "button", "Error3");
+    toggle("issue-severity-filter", "Error");
     expect(search.value).toBe("severity:w,error -validator:pynwb dandisets:>=2 dandiset:999001");
     type("severity:error severity:warning");
     expect(el("issues-count").textContent).toBe("3 of 7 issues");

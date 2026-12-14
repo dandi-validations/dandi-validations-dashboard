@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Replaced the validator dropdown with a row of validator toggles like the severities', each with its count, on the issue filters and a Dandiset's page ([#26](https://github.com/dandi-validations/dandi-validations-dashboard/pull/26))
+- Replaced the validator dropdown with a row of toggles like the severities', and made both rows count only the issues the other filters leave ([#26](https://github.com/dandi-validations/dandi-validations-dashboard/pull/26))
 
 ## 0.12.0
 

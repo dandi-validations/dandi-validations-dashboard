@@ -7,7 +7,7 @@ import {
   readCapsuleIssues,
   readCommonIssues,
   standardOf,
-  validatorCounts,
+  validatorsOf,
 } from "../../src/lib/issues";
 import { fixture } from "./helpers/fixtures";
 
@@ -135,10 +135,8 @@ describe("issues across the state", () => {
     expect(compareIssues(base, { ...base, issue: "a" })).toBeGreaterThan(0);
   });
 
-  it("counts the issues of each validator, sorted, without blanks", () => {
-    const counts = validatorCounts([...issues, { ...issues[0], validator: "" }]);
-    expect([...counts.keys()]).toEqual(["nwbinspector", "pynwb"]);
-    expect([...counts.values()].reduce((sum, count) => sum + count, 0)).toBe(issues.length);
+  it("lists the validators, sorted, without blanks", () => {
+    expect(validatorsOf([...issues, { ...issues[0], validator: "" }])).toEqual(["nwbinspector", "pynwb"]);
   });
 });
 

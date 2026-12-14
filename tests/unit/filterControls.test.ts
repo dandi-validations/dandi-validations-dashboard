@@ -26,11 +26,14 @@ const toggle = (label: string, group: HTMLElement = els.severities): HTMLButtonE
 /** Each toggle as `label:pressed`. */
 const pressed = (group: HTMLElement = els.severities): string[] =>
   chips(group).map((chip) => `${chip.textContent?.replace(/[\d,]+$/, "")}:${chip.getAttribute("aria-pressed")}`);
-const VALIDATORS = new Map([
-  ["dandi", 2],
-  ["nwbinspector", 1234],
-  ["pynwb", 5],
-]);
+const VALIDATORS = ["dandi", "nwbinspector", "pynwb"];
+const COUNTS = {
+  severities: { ERROR: 3, WARNING: 0, HINT: 1 },
+  validators: new Map([
+    ["nwbinspector", 1234],
+    ["pynwb", 5],
+  ]),
+};
 
 describe("severity toggles that show or hide a severity", () => {
   it("start on, and take a severity out of the filter apart from the search", () => {
@@ -104,15 +107,25 @@ describe("severity toggles that are the search's tags", () => {
 });
 
 describe("validator toggles that show or hide a validator", () => {
-  it("wait for the validators, then start on, each with its count", () => {
+  it("wait for the validators, then start on", () => {
     const controls = create();
     expect(els.validators.hidden).toBe(true);
     expect(chips(els.validators)).toEqual([]);
     controls.setValidators(VALIDATORS);
     expect(els.validators.hidden).toBe(false);
     expect(els.validators.classList.contains("search-tags")).toBe(false);
-    expect(chips(els.validators).map((chip) => chip.textContent)).toEqual(["dandi2", "nwbinspector1,234", "pynwb5"]);
     expect(pressed(els.validators)).toEqual(["dandi:true", "nwbinspector:true", "pynwb:true"]);
+  });
+
+  it("show each severity's and validator's count, fading those with none", () => {
+    const controls = create();
+    controls.setValidators(VALIDATORS);
+    controls.setCounts(COUNTS);
+    expect(chips().map((chip) => chip.textContent)).toEqual(["Error3", "Warning0", "Hint1"]);
+    expect(chips(els.validators).map((chip) => chip.textContent)).toEqual(["dandi0", "nwbinspector1,234", "pynwb5"]);
+    const faded = (group?: HTMLElement): boolean[] => chips(group).map((chip) => chip.classList.contains("none"));
+    expect(faded()).toEqual([false, true, false]);
+    expect(faded(els.validators)).toEqual([true, false, false]);
   });
 
   it("take a validator out of the filter apart from the search, and put it back", () => {
@@ -138,23 +151,19 @@ describe("validator toggles that show or hide a validator", () => {
     expect(controls.filter.validators).toBeNull();
   });
 
-  it("keep their toggles for the same validators, and fit the filter to others", () => {
+  it("keep their toggles and counts for the same validators, and fit the filter to others", () => {
     const controls = create();
     controls.setValidators(VALIDATORS);
+    controls.setCounts(COUNTS);
     const before = chips(els.validators);
     toggle("dandi", els.validators).click();
-    controls.setValidators(new Map([...VALIDATORS].map(([name, count]) => [name, count + 1])));
+    controls.setValidators([...VALIDATORS]);
     expect(chips(els.validators)).toEqual(before);
-    expect(chips(els.validators).map((chip) => chip.textContent)).toEqual(["dandi3", "nwbinspector1,235", "pynwb6"]);
-    controls.setValidators(
-      new Map([
-        ["nwbinspector", 1],
-        ["pynwb", 1],
-      ]),
-    );
+    expect(chips(els.validators).map((chip) => chip.textContent)).toEqual(["dandi0", "nwbinspector1,234", "pynwb5"]);
+    controls.setValidators(["nwbinspector", "pynwb"]);
     expect(controls.filter.validators).toBeNull();
     expect(pressed(els.validators)).toEqual(["nwbinspector:true", "pynwb:true"]);
-    controls.setValidators(new Map());
+    controls.setValidators([]);
     expect(els.validators.hidden).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 // The search box and the severity and validator toggles that filter a list of issues. The common
 // issues and a Dandiset's results each have a set of their own. Where the search reads qualifiers, as
 // the common issues' does, a toggle is its `severity:` or `validator:` tag, as on an issue's tags.
+import type { FacetCounts } from "../lib/facets";
 import { defaultFilter, fitValidators, showsValidator, toggleValidator, type IssueFilter } from "../lib/filters";
 import { formatCount } from "../lib/format";
 import { hasTag, toggleTag, withSeverityTag, withValidatorTag } from "../lib/issueSuggestions";
@@ -11,10 +12,10 @@ import { severityClass } from "./palette";
 
 export interface FilterControls {
   readonly filter: IssueFilter;
-  /** How many issues of each severity there are, shown on its toggle. */
-  setCounts(counts: Readonly<Record<IssueSeverity, number>>): void;
-  /** The validators to offer a toggle for, in order, each with how many issues it reported. */
-  setValidators(counts: ReadonlyMap<string, number>): void;
+  /** How many issues of each severity and from each validator there are, shown on its toggle. */
+  setCounts(counts: FacetCounts): void;
+  /** The validators to offer a toggle for, in order. */
+  setValidators(validators: readonly string[]): void;
   /**
    * Puts a filter in the controls, as a link or the Back button brings one, without calling back: its
    * validators fitted to those offered, and its search kept as typed where the two differ only in
@@ -136,21 +137,23 @@ export function createFilterControls(
     },
     setCounts(values) {
       for (const [severity, count] of counts) {
-        count.textContent = formatCount(values[severity]);
-        toggles.get(severity)?.classList.toggle("none", values[severity] === 0);
+        count.textContent = formatCount(values.severities[severity]);
+        toggles.get(severity)?.classList.toggle("none", values.severities[severity] === 0);
+      }
+      for (const [validator, { toggle, count }] of validatorToggles) {
+        const value = values.validators.get(validator) ?? 0;
+        count.textContent = formatCount(value);
+        toggle.classList.toggle("none", value === 0);
       }
     },
-    setValidators(values) {
-      const names = [...values.keys()];
-      // The same validators keep their toggles, and with them the focus a person left on one.
+    setValidators(names) {
+      // The same validators keep their toggles, and with them their counts and the focus left on one.
       if (offered === null || names.join("\n") !== offered.join("\n")) {
         validatorToggles.clear();
         els.validators.replaceChildren(...names.map(validatorToggle));
       }
       offered = names;
       els.validators.hidden = names.length === 0;
-      for (const [validator, { count }] of validatorToggles)
-        count.textContent = formatCount(values.get(validator) ?? 0);
       if (!searchTags) filter = { ...filter, validators: fitValidators(filter.validators, names) };
       pressToggles();
     },
