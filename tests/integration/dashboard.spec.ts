@@ -295,6 +295,21 @@ test.describe("the dashboard", () => {
     await expect(page.locator('#dandisets-table th[aria-sort="descending"]')).toHaveText(/Peak memory/);
     await page.keyboard.press("Escape");
 
+    // Shift adds a column to the order, by mouse or by keyboard.
+    const header = (label: string) => page.locator("#dandisets-table .sort-btn", { hasText: label });
+    const ids = page.locator("#dandisets-table tbody .dandiset-link");
+    await header("Status").click();
+    await header("Assets")
+      .first()
+      .click({ modifiers: ["Shift"] });
+    await expect(page.locator("#dandisets-table th.sorted")).toHaveText(["Status↑1", "Assets↓2"]);
+    await expect(ids).toHaveText(["999004", "999001", "999002", "999003", "999006", "999005"]);
+    await header("Assets").first().focus();
+    await page.keyboard.press("Shift+Enter");
+    await expect(page.locator("#dandisets-table th.sorted")).toHaveText(["Status↑1", "Assets↑2"]);
+    await header("Peak memory").click();
+    await expect(page.locator("#dandisets-table .sort-rank")).toHaveCount(0);
+
     // The next visit opens as this one left the tab.
     await page.reload();
     await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);

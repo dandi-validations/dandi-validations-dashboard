@@ -51,10 +51,12 @@ export function followInPlace(link: HTMLAnchorElement, open: () => void): HTMLAn
   return link;
 }
 
-/** Names each cell by its column's header, which a narrow screen shows beside the value once the
- * table's rows are stacked (see .data-table in src/style.css). */
+/** Names each cell by its column's header (its `data-label`, or else its text less a sort's arrow), which a
+ * narrow screen shows beside the value once the table's rows are stacked (see .data-table in src/style.css). */
 export function labelColumns(table: HTMLTableElement): void {
-  const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.replace(/[↑↓]/g, "").trim());
+  const headers = [...table.querySelectorAll<HTMLElement>("thead th")].map(
+    (th) => th.dataset.label ?? th.textContent.replace(/[↑↓]/g, "").trim(),
+  );
   for (const row of table.querySelectorAll("tbody tr")) {
     [...row.children].forEach((cell, index) => {
       if (headers[index]) (cell as HTMLElement).dataset.label = headers[index];

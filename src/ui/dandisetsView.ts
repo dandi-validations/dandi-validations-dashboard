@@ -2,7 +2,8 @@
 // has on a screen or two) or as the table of their figures, swapped by the switch beside the search: a
 // tag of fewer than GRID_FROM Dandisets opens on the table, and a larger one on the grid, until the switch
 // picks one. The gear beside them sets their order, in either layout (the table's headers set it too), and
-// with the grid how large its tiles are and what their color says. The switch's pick and the grid's size
+// with the grid how large its tiles are and what their color says; the table's headers order by several
+// columns as well, of which the gear shows and turns around the first. The switch's pick and the grid's size
 // and coloring are kept in the browser between visits; the search and the order are not, as the table's
 // never were.
 import {
@@ -64,7 +65,7 @@ export function createDandisetsView(
   win: Window = window,
 ): DandisetsView {
   let settings: GridSettings = load();
-  let sort: Sort = { key: "dandiset", descending: false };
+  let sorts: Sort[] = [{ key: "dandiset", descending: false }];
   let query = "";
   let rows: readonly DandisetRow[] = [];
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
@@ -100,8 +101,8 @@ export function createDandisetsView(
   function renderControls(): void {
     press(els.layout, layout());
     press(els.coloring, settings.coloring);
-    press(els.direction, sort.descending ? "descending" : "ascending");
-    els.order.value = sort.key;
+    press(els.direction, sorts[0].descending ? "descending" : "ascending");
+    els.order.value = sorts[0].key;
     els.tileSize.value = String(settings.tileSize);
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
     // The gear stays with both layouts, as the order it sets is the table's too (and its headers set it as
@@ -110,7 +111,7 @@ export function createDandisetsView(
   }
 
   function draw(): void {
-    const shown = shownRows(rows, query, sort);
+    const shown = shownRows(rows, query, sorts);
     const isGrid = layout() === "grid";
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = emptyMessage(rows.length);
@@ -126,12 +127,12 @@ export function createDandisetsView(
       grid.resize(settings.tileSize);
     } else {
       grid.render([], settings.coloring);
-      renderDandisetsTable(els.table, shown, sort, orderBy, links, tooltip);
+      renderDandisetsTable(els.table, shown, sorts, orderBy, links, tooltip);
     }
   }
 
-  function orderBy(next: Sort): void {
-    sort = next;
+  function orderBy(next: Sort[]): void {
+    sorts = next;
     renderControls();
     draw();
   }
@@ -164,11 +165,12 @@ export function createDandisetsView(
 
   els.order.addEventListener("change", () => {
     const column = SORT_COLUMNS.find((each) => each.key === els.order.value) ?? SORT_COLUMNS[0];
-    orderBy({ key: column.key, descending: column.first });
+    orderBy([{ key: column.key, descending: column.first }]);
   });
+  // The direction is the first column's; any column after it keeps its own.
   for (const direction of ["ascending", "descending"] as const) {
     els.direction[direction].addEventListener("click", () =>
-      orderBy({ key: sort.key, descending: direction === "descending" }),
+      orderBy([{ key: sorts[0].key, descending: direction === "descending" }, ...sorts.slice(1)]),
     );
   }
 

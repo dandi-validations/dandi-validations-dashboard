@@ -344,6 +344,51 @@ describe("the switch between the grid and the table", () => {
   });
 });
 
+describe("ordering the table by several columns", () => {
+  const header = (els: DandisetsElements, label: string): HTMLButtonElement =>
+    [...els.table.querySelectorAll<HTMLButtonElement>(".sort-btn")].find((button) =>
+      button.textContent.startsWith(label),
+    )!;
+  const shiftClick = (button: HTMLButtonElement) =>
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+  const marks = (els: DandisetsElements): string[] =>
+    [...els.table.querySelectorAll("thead th")].map(
+      (th) =>
+        `${th.getAttribute("aria-sort")}:${th.querySelector(".sort-arrow")?.textContent ?? ""}${th.querySelector(".sort-rank")?.textContent ?? ""}`,
+    );
+
+  it("adds a column with Shift, turns it around, drops it, and leaves the gear the first", () => {
+    const { els } = setup({ layout: "table", tileSize: TILE_SIZE.initial, coloring: "severity" });
+    header(els, "Status").click();
+    shiftClick(header(els, "Assets"));
+    expect(tableIds(els)).toEqual(["999004", "999001", "999002", "999003", "999006", "999005"]);
+    // aria-sort names the leading column alone; the headers show each one's place in the order.
+    expect(marks(els)).toEqual(["none:", "ascending:↑1", "none:↓2", "none:", "none:", "none:", "none:"]);
+    expect([...els.table.querySelectorAll("th.sorted")].map((th) => th.textContent)).toEqual(["Status↑1", "Assets↓2"]);
+    // A stacked row's labels name the columns without their marks.
+    expect(els.table.querySelector<HTMLElement>("tbody td:nth-child(3)")?.dataset.label).toBe("Assets");
+    expect(els.order.value).toBe("status");
+
+    // The gear's direction turns the first column around and keeps the second.
+    els.direction.descending.click();
+    expect(tableIds(els)).toEqual(["999005", "999004", "999001", "999002", "999003", "999006"]);
+    shiftClick(header(els, "Assets"));
+    expect(tableIds(els)).toEqual(["999005", "999006", "999003", "999002", "999001", "999004"]);
+    shiftClick(header(els, "Assets"));
+    expect(marks(els)).toEqual(["none:", "descending:↓", "none:", "none:", "none:", "none:", "none:"]);
+    expect(tableIds(els)).toEqual(["999005", "999001", "999002", "999003", "999004", "999006"]);
+
+    // The grid takes the same order, and a plain click orders by one column again.
+    shiftClick(header(els, "Peak memory"));
+    els.layout.grid.click();
+    expect(tileIds(els)).toEqual(["999005", "999001", "999003", "999006", "999002", "999004"]);
+    els.layout.table.click();
+    header(els, "Dandiset").click();
+    expect(marks(els)[0]).toBe("ascending:↑");
+    expect(els.table.querySelectorAll(".sort-rank").length).toBe(0);
+  });
+});
+
 describe("the settings kept between visits", () => {
   it("opens as they were left", () => {
     const { els } = setup({ layout: "table", tileSize: 56, coloring: "status" });

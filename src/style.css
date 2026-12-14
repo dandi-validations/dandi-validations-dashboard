@@ -1555,13 +1555,21 @@ label,
   color: var(--color-accent-strong);
 }
 th[aria-sort="ascending"] .sort-btn,
-th[aria-sort="descending"] .sort-btn {
+th[aria-sort="descending"] .sort-btn,
+th.sorted .sort-btn {
   color: var(--color-accent-strong);
 }
 .sort-arrow {
   display: inline-block;
   min-width: 0.6rem;
   font-size: 0.85em;
+}
+/* Which column of an order of several it is, raised beside its arrow. */
+.sort-rank {
+  align-self: flex-start;
+  margin-left: -2px;
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
 }
 
 .dandiset-link {

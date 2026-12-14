@@ -72,8 +72,12 @@ const FIGURES: Record<string, () => HTMLElement> = {
       severityLegend(capsules.flatMap((capsule) => (capsule.severities ? [capsule.severities] : []))),
     );
     const table = el("table", "data-table dandisets-table");
-    const sort = { key: "issues", descending: true } as const;
-    renderDandisetsTable(table, shownRows(dandisetRows(capsules, state), "", sort), sort, () => {}, links, tooltip);
+    // Ordered by two columns, so the headers show which column of the order each is.
+    const sorts = [
+      { key: "status", descending: false },
+      { key: "issues", descending: true },
+    ] as const;
+    renderDandisetsTable(table, shownRows(dandisetRows(capsules, state), "", sorts), sorts, () => {}, links, tooltip);
     return card("Dandisets", legend, el("div", "table-scroll", table));
   },
   // Every coloring of the grid, at the size that labels each tile with its Dandiset.
@@ -84,7 +88,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
         const legend = el("div", "legend");
         const list = el("ul", "dandiset-grid");
         const grid = createDandisetGrid(list, legend, links, tooltip);
-        grid.render(shownRows(dandisetRows(capsules, state), "", { key: "dandiset", descending: false }), coloring);
+        grid.render(shownRows(dandisetRows(capsules, state), "", [{ key: "dandiset", descending: false }]), coloring);
         grid.resize(LABELLED_TILE);
         return [el("h3", "figure-label", COLORING_LABELS[coloring]), legend, list];
       }),
