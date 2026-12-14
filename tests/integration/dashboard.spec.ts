@@ -174,9 +174,17 @@ test.describe("the dashboard", () => {
     await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
     await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
-    // The wheel over the grid zooms its squares in.
+    // Ctrl and the wheel over the grid zoom its squares in; the wheel alone scrolls the page, so the square
+    // is hovered again.
     await expect(running).toHaveCSS("height", "5px");
     await page.mouse.wheel(0, -100);
+    await expect(running).toHaveCSS("height", "5px");
+    await running.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await running.hover();
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
     await expect(running).toHaveCSS("height", "7px");
 
     await page.locator("#jobs-day-btn").click();

@@ -47,7 +47,7 @@ import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 export const POLL_MS = 5 * 60_000;
 const TICK_MS = 1_000;
 const RESIZE_DELAY_MS = 150;
-/** The grid's cells: square, as small as can be told apart until the wheel zooms them in, up to the
+/** The grid's cells: square, as small as can be told apart until Ctrl and the wheel zoom them in, up to the
  * largest, from a size that shows a few weeks of every Dandiset at a glance. */
 const SMALLEST_CELL = 3;
 const LARGEST_CELL = 16;
@@ -564,12 +564,15 @@ export function createJobsView(
     timesShown += TIME_STEP;
     draw();
   });
-  // The wheel over the grid zooms its cells in (turned away) or out, about the Dandiset under the
-  // pointer, and scrolls the page as ever once they are as large, or as small, as they go.
+  // Ctrl or ⌘ and the wheel over the grid (or a pinch, which browsers send as one) zoom its cells in
+  // (turned away) or out, about the Dandiset under the pointer, the page never zooming in their place;
+  // the wheel alone scrolls the page as ever.
   let wheeled = 0;
   els.grid.addEventListener(
     "wheel",
     (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const scale = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? win.innerHeight : 1;
       const pixels = event.deltaY * scale;
@@ -577,7 +580,6 @@ export function createJobsView(
         wheeled = 0;
         return;
       }
-      event.preventDefault();
       wheeled = Math.sign(wheeled) === -Math.sign(pixels) ? pixels : wheeled + pixels;
       const steps = Math.trunc(wheeled / WHEEL_STEP);
       wheeled -= steps * WHEEL_STEP;

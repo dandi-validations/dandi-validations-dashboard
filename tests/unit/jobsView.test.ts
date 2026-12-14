@@ -480,38 +480,53 @@ describe("the Status tab", () => {
     view.hide();
   });
 
-  it("zooms its squares in or out on the wheel over the grid, about the Dandiset under the pointer, and lets the page scroll past the sizes they go to", async () => {
+  it("zooms its squares in or out on Ctrl or ⌘ and the wheel over the grid, about the Dandiset under the pointer, the wheel alone scrolling the page", async () => {
     const els = elements();
     const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
     view.show();
     await flush();
-    /** Whether a turn of the wheel, 20 pixels down the grid, zoomed it rather than scroll the page. */
+    /** Whether a turn of the wheel with Ctrl held, 20 pixels down the grid, was kept from the page. */
     const wheel = (deltaY: number, init: WheelEventInit = {}): boolean =>
       !els.grid.dispatchEvent(
-        new WheelEvent("wheel", { deltaY, clientX: 0, clientY: 20, cancelable: true, bubbles: true, ...init }),
+        new WheelEvent("wheel", {
+          deltaY,
+          clientX: 0,
+          clientY: 20,
+          ctrlKey: true,
+          cancelable: true,
+          bubbles: true,
+          ...init,
+        }),
       );
     const size = (): string | undefined => square(els, "999001", "Jan 2")?.style.height;
+    expect(size()).toBe("5px");
+    // The wheel alone scrolls the page.
+    expect(wheel(-100, { ctrlKey: false })).toBe(false);
     expect(size()).toBe("5px");
     // A notch away (100 pixels) is 2 pixels larger, about the 4th Dandiset, a third of the way into its
     // square: from 18 + 2 pixels down to 24 + 2.67, the page scrolls by the difference.
     expect(wheel(-100)).toBe(true);
     expect(size()).toBe("7px");
     expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(20 / 3));
-    // What is left of a turn adds to the next, about the same Dandiset while the pointer stays.
-    expect(wheel(-20)).toBe(true);
+    // What is left of a turn adds to the next, about the same Dandiset while the pointer stays; ⌘ does
+    // as Ctrl does.
+    expect(wheel(-20, { ctrlKey: false, metaKey: true })).toBe(true);
     expect(size()).toBe("8px");
     expect(scrollBy).toHaveBeenLastCalledWith(0, expect.closeTo(10));
-    // Turned the other way, the grid zooms out, but no further than its smallest; there, and at its
-    // largest, the wheel scrolls the page instead.
+    // Turned the other way, the grid zooms out, but no further than its smallest, nor in past its
+    // largest; there the turn is kept from the page all the same, so that it never zooms instead.
     expect(wheel(1000)).toBe(true);
     expect(size()).toBe("2px");
-    expect(wheel(100)).toBe(false);
+    expect(wheel(100)).toBe(true);
+    expect(size()).toBe("2px");
     expect(wheel(-1000, { clientY: 2 })).toBe(true);
     expect(size()).toBe("15px");
-    expect(wheel(-100)).toBe(false);
-    // A sideways turn scrolls the page; a turn by lines counts each as 16 pixels.
-    expect(wheel(10, { deltaX: 100 })).toBe(false);
+    expect(wheel(-100)).toBe(true);
+    expect(size()).toBe("15px");
+    // A sideways turn zooms nothing; a turn by lines counts each as 16 pixels.
+    expect(wheel(10, { deltaX: 100 })).toBe(true);
+    expect(size()).toBe("15px");
     expect(wheel(3, { deltaMode: 1 })).toBe(true);
     expect(size()).toBe("14px");
     // The squares keep their size whatever else is picked.
