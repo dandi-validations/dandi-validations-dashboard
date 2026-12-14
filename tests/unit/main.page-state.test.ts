@@ -136,6 +136,13 @@ describe("every view's state in its URL", () => {
     expect(names()).toEqual(["NWBI.check_units_resolution_is_set"]);
   });
 
+  it("puts the validator an older link to the issues keeps apart from its search in it", async () => {
+    go("?test&mock_data&view=issues&validator=pynwb");
+    await vi.waitFor(() => expect(url()).toBe("/?test&mock_data&view=issues&q=validator:pynwb"));
+    expect(chips("issue-validator-filter")).toEqual(["nwbinspector:false", "pynwb:true"]);
+    expect(names()).toEqual(["pynwb.VectorIndex/description: argument missing"]);
+  });
+
   it("sets the Dandisets up as their URL says, keeping none of it in the browser", async () => {
     go("?test&mock_data&layout=grid&color=status&tile=48&sort=-assets&find=99900");
     await vi.waitFor(() => expect(el("dandisets-card").hidden).toBe(false));
@@ -179,6 +186,24 @@ describe("every view's state in its URL", () => {
     expect(url()).toBe("/?test&mock_data&dandiset=999001&severity=warning");
     el("dandiset-more-btn").click();
     expect(url()).toBe("/?test&mock_data&dandiset=999001&severity=warning&shown=100");
+  });
+
+  it("sets a Dandiset's validators up as its URL says, and writes each toggled back", async () => {
+    go("?test&mock_data&dandiset=999001&validator=pynwb");
+    await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
+    expect(chips("result-validator-filter")).toEqual(["nwbinspector:false", "pynwb:true"]);
+    expect(picked()).toBe("pynwb.VectorIndex/description: argument missing");
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&validator=pynwb");
+    const toggle = (name: string): void =>
+      [...el("result-validator-filter").querySelectorAll<HTMLButtonElement>(".chip")]
+        .find((chip) => chip.textContent?.startsWith(name))
+        ?.click();
+    toggle("nwbinspector");
+    expect(url()).toBe("/?test&mock_data&dandiset=999001");
+    toggle("pynwb");
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&validator=nwbinspector");
+    toggle("nwbinspector");
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&validator=none");
   });
 
   it("keeps what an issue's assets are filtered to, once typing pauses, until another issue is picked", async () => {

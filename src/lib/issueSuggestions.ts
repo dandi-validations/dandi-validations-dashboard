@@ -326,6 +326,11 @@ export function toggleTag(query: string, key: string, value: string): string {
   return addTag(query, key, value);
 }
 
+/** The search with each value put in its `key:` term, where it is not in it already. */
+function withTags(query: string, key: string, values: readonly string[]): string {
+  return values.reduce((folded, value) => (hasTag(folded, key, value) ? folded : toggleTag(folded, key, value)), query);
+}
+
 /**
  * The search with the severities a link keeps apart from it (as links did before the severity toggles
  * became the search's tags) put in it as a `severity:` tag. Every severity needs none, and none at all,
@@ -334,10 +339,14 @@ export function toggleTag(query: string, key: string, value: string): string {
 export function withSeverityTag(query: string, severities: ReadonlySet<IssueSeverity>): string {
   const kept = ISSUE_SEVERITIES.filter((severity) => severities.has(severity));
   if (kept.length === 0 || kept.length === ISSUE_SEVERITIES.length) return query;
-  return kept
-    .map(severityKey)
-    .reduce(
-      (folded, value) => (hasTag(folded, "severity", value) ? folded : toggleTag(folded, "severity", value)),
-      query,
-    );
+  return withTags(query, "severity", kept.map(severityKey));
+}
+
+/**
+ * The search with the validators a link keeps apart from it (as links did before the validator toggles
+ * became the search's tags) put in it as a `validator:` tag. Every validator (null) needs none, and none
+ * at all, which would find nothing, is dropped.
+ */
+export function withValidatorTag(query: string, validators: ReadonlySet<string> | null): string {
+  return validators === null ? query : withTags(query, "validator", [...validators]);
 }

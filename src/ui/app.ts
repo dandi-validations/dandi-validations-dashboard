@@ -11,7 +11,7 @@ import { matchesControls } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
 import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
 import { hasTag, suggestIssueTerms, suggestionTip, toggleTag } from "../lib/issueSuggestions";
-import { ISSUE_ORDERS, issueKey, orderIssues, validatorsOf, type CommonIssue } from "../lib/issues";
+import { ISSUE_ORDERS, issueKey, orderIssues, validatorCounts, type CommonIssue } from "../lib/issues";
 import { MATRIX_ORDERS, buildMatrix, orderMatrix } from "../lib/matrix";
 import {
   DEFAULT_DANDISET_PAGE,
@@ -246,9 +246,9 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   }
 
   const issueControls = createFilterControls(
-    { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
+    { search: els.issueSearch, severities: els.issueSeverityFilter, validators: els.issueValidatorFilter },
     (_filter, typing) => onIssueFilter(typing),
-    { severityTags: true },
+    { searchTags: true },
   );
 
   const issueTags: IssueTags = {
@@ -384,7 +384,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     >;
     for (const issue of issues) counts[issue.severity]++;
     issueControls.setCounts(counts);
-    issueControls.setValidators(validatorsOf(issues));
+    issueControls.setValidators(validatorCounts(issues));
     // A tab of the issues draws them once it has set their filters up as its URL says (see applyTab).
     if (tabOf(route) === "dandisets") renderIssues();
     dandisetsView.render(dandisetRows(loaded.capsules, loaded.state));

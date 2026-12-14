@@ -6,7 +6,7 @@
 // and filtered, how much of it is shown, which item is picked and what its assets are filtered to
 // are the page's state, which its URL holds.
 import type { Capsule } from "../lib/capsules";
-import { matchesIssue, matchesTerms, searchTerms, type IssueFilter } from "../lib/filters";
+import { matchesIssue, matchesTerms, searchTerms, showsValidator, type IssueFilter } from "../lib/filters";
 import {
   formatCount,
   formatDay,
@@ -21,7 +21,7 @@ import {
 import {
   compareIssues,
   issueKey,
-  validatorsOf,
+  validatorCounts,
   type DandisetIssue,
   type DandisetIssues,
   type IssueIdentity,
@@ -246,7 +246,7 @@ function resultMatches(
   pinned: string | null,
 ): boolean {
   if (result.severity === "INFO" || !filter.severities.has(result.severity)) return false;
-  if (filter.validator !== "" && result.validator !== filter.validator) return false;
+  if (!showsValidator(filter, result.validator)) return false;
   if (pinned !== null && result.issue !== pinned) return false;
   return matchesTerms(terms, result.issue, result.id, result.validator, result.message, result.path, result.object);
 }
@@ -285,7 +285,7 @@ export function createDandisetView(
     {
       search: els.resultSearch,
       severities: els.resultSeverityFilter,
-      validator: els.resultValidatorFilter,
+      validators: els.resultValidatorFilter,
     },
     (_filter, typing) => {
       limit = RESULTS_PAGE;
@@ -770,8 +770,8 @@ export function createDandisetView(
     const results = next.results.kind === "loaded" ? next.results.results : null;
     const identities = results ? groupByIssue(results.issues) : (next.line?.issues ?? []);
     controls.setCounts(severityCounts(identities));
-    controls.setValidators(validatorsOf(identities));
-    // After the validators, which a filter's validator must be one of.
+    controls.setValidators(validatorCounts(identities));
+    // After the validators, to which a filter's are fitted.
     if (setUp !== null) controls.set(setUp.filter);
     renderList();
   }

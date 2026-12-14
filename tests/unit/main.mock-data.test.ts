@@ -224,13 +224,17 @@ describe("the overview of a capsule tag", () => {
     search.value = "";
     search.dispatchEvent(new Event("input"));
 
-    const validator = el<HTMLSelectElement>("issue-validator-filter");
-    expect([...validator.options].map((option) => option.value)).toEqual(["", "nwbinspector", "pynwb"]);
-    validator.value = "pynwb";
-    validator.dispatchEvent(new Event("change"));
+    // So is a validator's.
+    expect(texts(el("issue-validator-filter"), ".chip")).toEqual(["nwbinspector6", "pynwb1"]);
+    clickText(el("issue-validator-filter"), "button", "pynwb1");
+    expect(search.value).toBe("validator:pynwb");
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["pynwb.VectorIndex/description: argument missing"]);
-    validator.value = "";
-    validator.dispatchEvent(new Event("change"));
+    clickText(el("issue-validator-filter"), "button", "nwbinspector6");
+    expect(search.value).toBe("validator:pynwb,nwbinspector");
+    expect(el("issues-count").textContent).toBe("7 issues");
+    clickText(el("issue-validator-filter"), "button", "pynwb1");
+    clickText(el("issue-validator-filter"), "button", "nwbinspector6");
+    expect(search.value).toBe("");
   });
 
   it("narrows the issues by qualifiers in the search, and names those it cannot read", () => {

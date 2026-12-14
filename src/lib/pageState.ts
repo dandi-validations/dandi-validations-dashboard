@@ -98,6 +98,24 @@ function writeSubset<T extends string>(
   params.set(name, named.length > 0 ? named.join(",") : NONE);
 }
 
+/**
+ * Names of things not known ahead, such as validators, as a comma-separated list, `none` naming none
+ * of them: or null where the parameter is absent or blank.
+ */
+function names(params: URLSearchParams, name: PageParam): Set<string> | null {
+  const named = (params.get(name) ?? "")
+    .split(",")
+    .map((each) => each.trim())
+    .filter(Boolean);
+  if (named.length === 0) return null;
+  return named.length === 1 && named[0].toLowerCase() === NONE ? new Set() : new Set(named);
+}
+
+/** Names, unless that is null for every one. */
+function writeNames(params: URLSearchParams, name: PageParam, chosen: ReadonlySet<string> | null): void {
+  if (chosen !== null) params.set(name, chosen.size > 0 ? [...chosen].join(",") : NONE);
+}
+
 /** A size in pixels, as `clamp` takes it onto a slider's steps, or undefined where there is none. */
 function size(params: URLSearchParams, name: PageParam, clamp: (size: number) => number): number | undefined {
   const value = params.get(name)?.trim();
@@ -157,14 +175,14 @@ export function readIssueFilter(params: URLSearchParams): IssueFilter {
   return {
     query: text(params, "q"),
     severities: subset(params, "severity", ISSUE_SEVERITIES, spellSeverity) ?? defaultFilter().severities,
-    validator: text(params, "validator"),
+    validators: names(params, "validator"),
   };
 }
 
 export function writeIssueFilter(params: URLSearchParams, filter: IssueFilter): void {
   writeText(params, "q", filter.query);
   writeSubset(params, "severity", filter.severities, ISSUE_SEVERITIES, spellSeverity);
-  writeText(params, "validator", filter.validator);
+  writeNames(params, "validator", filter.validators);
 }
 
 // ---------------------------------------------------------------------------------------------

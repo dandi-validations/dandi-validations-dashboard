@@ -7,6 +7,7 @@ import {
   toggleTag,
   suggestIssueTerms,
   withSeverityTag,
+  withValidatorTag,
   type Suggestion,
   type SuggestionGroup,
 } from "../../src/lib/issueSuggestions";
@@ -211,6 +212,18 @@ describe("withSeverityTag", () => {
     ["allen", [], "allen"],
   ] as const)("puts the severities of %j, %j, in it as %j", (query, severities, written) => {
     expect(withSeverityTag(query, new Set(severities))).toBe(written);
+  });
+});
+
+describe("withValidatorTag", () => {
+  it.each([
+    ["allen", ["pynwb"], "allen validator:pynwb"],
+    ["", ["nwbinspector", "pynwb"], "validator:nwbinspector,pynwb"],
+    ["validator:pynwb x", ["pynwb", "dandi"], "validator:pynwb,dandi x"],
+    ["allen", null, "allen"],
+    ["allen", [], "allen"],
+  ] as const)("puts the validators of %j, %j, in it as %j", (query, validators, written) => {
+    expect(withValidatorTag(query, validators === null ? null : new Set(validators))).toBe(written);
   });
 });
 

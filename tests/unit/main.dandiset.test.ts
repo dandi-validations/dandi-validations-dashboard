@@ -197,12 +197,16 @@ describe("one Dandiset", () => {
     type(search, "");
     expect(pane().hidden).toBe(false);
 
-    const validator = el<HTMLSelectElement>("result-validator-filter");
-    validator.value = "pynwb";
-    validator.dispatchEvent(new Event("change"));
+    // A validator's toggle hides its issues, as a severity's does.
+    expect(texts(el("result-validator-filter"), ".chip")).toEqual(["nwbinspector3", "pynwb1"]);
+    clickText(el("result-validator-filter"), "button", "nwbinspector3");
     expect(names()).toEqual([MISSING]);
-    validator.value = "";
-    validator.dispatchEvent(new Event("change"));
+    expect(el("dandiset-count").textContent).toBe("1 of 4 issues · 36 results");
+    clickText(el("result-validator-filter"), "button", "pynwb1");
+    expect(el("dandiset-empty").hidden).toBe(false);
+    clickText(el("result-validator-filter"), "button", "nwbinspector3");
+    clickText(el("result-validator-filter"), "button", "pynwb1");
+    expect(names()).toEqual([AGE, MISSING, RESOLUTION, LOCATION]);
   });
 
   it("lists the assets instead, each opening onto its results", () => {
