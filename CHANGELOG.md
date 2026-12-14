@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+#### 🚀 Enhancement
+
+- Redrew a Dandiset's page as a split view: its issues or assets listed beside the one picked, under a bar of what the run was and found ([#23](https://github.com/dandi-validations/dandi-validations-dashboard/pull/23))
+
 ## 0.9.0
 
 #### 🚀 Enhancement

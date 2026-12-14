@@ -160,15 +160,16 @@ describe("a Dandiset", () => {
     expect(readDandisetPage(params())).toEqual(DEFAULT_DANDISET_PAGE);
   });
 
-  it("round-trips its grouping, filters, rows shown and rows open", () => {
+  it("round-trips its grouping, filters, rows shown, item picked and what its assets are filtered to", () => {
     const state: DandisetPageState = {
       grouping: "file",
       filter: { query: "electrodes", severities: new Set(["WARNING"] as const), validator: "nwbinspector" },
       shown: RESULTS_PAGE * 3,
       open: new Set(["sub-01/sub-01_ses-01_ecephys.nwb", "."]),
+      assets: "ses-02",
     };
     expect(written((out) => writeDandisetPage(out, state))).toBe(
-      "group=file&q=electrodes&severity=warning&validator=nwbinspector&shown=150&open=sub-01/sub-01_ses-01_ecephys.nwb&open=.",
+      "group=file&q=electrodes&severity=warning&validator=nwbinspector&shown=150&open=sub-01/sub-01_ses-01_ecephys.nwb&open=.&find=ses-02",
     );
     const out = params();
     writeDandisetPage(out, state);
@@ -244,7 +245,9 @@ describe("the parameters", () => {
     collect((out) =>
       writeDandisetsTab(out, { ...KEPT, tileSize: 8, sort: { key: "memory", descending: true }, query: "x" }),
     );
-    collect((out) => writeDandisetPage(out, { grouping: "file", filter, shown: 100, open: new Set(["x"]) }));
+    collect((out) =>
+      writeDandisetPage(out, { grouping: "file", filter, shown: 100, open: new Set(["x"]), assets: "x" }),
+    );
     collect((out) => writeStatusTab(out, { range: "day", query: "x", states: new Set(), cellSize: 3, shown: 90 }));
     expect([...names].sort()).toEqual([...PAGE_PARAMS].sort());
   });

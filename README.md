@@ -31,7 +31,8 @@ The tabs, as on DANDI Compute's page:
   The gear beside the search sets the order, in either layout, and with the grid the tiles' size (labelling each with its Dandiset once there is room) and their coloring; the browser keeps the layout and the grid's settings for the next visit.
 - **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's assets with the issue.
 - **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, searchable with qualifiers such as `validator:pynwb dandisets:>10` (suggested as you type, set by clicking an issue's severity, validator and standard tags, and kept in the URL as `q`), and opening onto the Dandisets that have it.
-- **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.
+- **One Dandiset**, opened from any of them: what its capsule's run was and found, then its full results, read from its `derivatives/validation.jsonl`, as a list of its issues or of its assets beside the one picked, with each issue's messages and assets, a box to filter those assets, and a link to open each NWB asset in Neurosift.
+  On a narrow screen the one picked opens under itself in the list.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
 - **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, with their totals and the distribution of their run times, and a gear whose slider sizes the grid's squares, kept between visits.
@@ -42,14 +43,14 @@ The tabs, as on DANDI Compute's page:
 
 Every view is a URL that holds where it is and how it is set up, so that it can be reloaded, bookmarked or linked to as it stands:
 
-| View                            | Its parameters                                                                                                                                                                          |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any view of a capsule tag       | `tag`, or the newest when left out                                                                                                                                                      |
-| Dandisets, where the page opens | `layout` (`grid` or `table`), `tile` (the tiles' size in pixels), `color` (`share` or `status`), `sort` (a column, after a `-` for the greatest first, as in `sort=-assets`) and `find` |
-| Issue Grid (`view=grid`)        | the issue filters, `q` (the search), `severity` (those shown, as in `error,warning`, or `none`) and `validator`, and `sort` (`issues` or `results`)                                     |
-| Common Issues (`view=issues`)   | the issue filters, `sort` (`results`, `files`, `severity` or `dandisets`, after a `-` for the most first), `shown=all`, and `open` once for each issue open                             |
-| One Dandiset (`dandiset=…`)     | `issue` (the one issue shown), `group=file`, the issue filters, `shown` (how many rows) and `open` once for each issue, or asset by its path, open (`.` for the Dandiset as a whole)    |
-| Status (`view=status`)          | `range` (`day` or `week`), `find`, `state` (those shown, as in `failed,running`, or `none`), `cell` (the cells' size in pixels) and `shown` (how many hours, days or weeks)             |
+| View                            | Its parameters                                                                                                                                                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any view of a capsule tag       | `tag`, or the newest when left out                                                                                                                                                                                                        |
+| Dandisets, where the page opens | `layout` (`grid` or `table`), `tile` (the tiles' size in pixels), `color` (`share` or `status`), `sort` (a column, after a `-` for the greatest first, as in `sort=-assets`) and `find`                                                   |
+| Issue Grid (`view=grid`)        | the issue filters, `q` (the search), `severity` (those shown, as in `error,warning`, or `none`) and `validator`, and `sort` (`issues` or `results`)                                                                                       |
+| Common Issues (`view=issues`)   | the issue filters, `sort` (`results`, `files`, `severity` or `dandisets`, after a `-` for the most first), `shown=all`, and `open` once for each issue open                                                                               |
+| One Dandiset (`dandiset=…`)     | `issue` (the one issue shown), `group=file`, the issue filters, `shown` (how many are listed), `open` (the issue picked, or the asset by its path, `.` for the Dandiset as a whole) and `find` (what that issue's assets are filtered to) |
+| Status (`view=status`)          | `range` (`day` or `week`), `find`, `state` (those shown, as in `failed,running`, or `none`), `cell` (the cells' size in pixels) and `shown` (how many hours, days or weeks)                                                               |
 
 A URL leaves out every setting at its default, and anything it holds that a view cannot use is dropped from it.
 Setting a control rewrites the URL in place, while following a link to another view adds that view to the browser's history, set up as it was last left.

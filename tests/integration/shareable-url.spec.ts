@@ -60,19 +60,34 @@ test.describe("a shareable URL", () => {
     await other.close();
   });
 
-  test("keeps a Dandiset's grouping, filters and the assets open", async ({ page }) => {
+  test("keeps a Dandiset's grouping, filters and the asset picked", async ({ page }) => {
     await page.goto("/?test&mock_data&dandiset=999001");
     await expect(page.locator("#results-status")).toHaveClass(/loaded/);
     await page.locator("#group-files-btn").click();
     await page.locator("#result-search").fill("ecephys");
-    await page.locator("#dandiset-issues > li").first().locator("summary").click();
-    await expect(page).toHaveURL(/[?&]group=file&q=ecephys&open=sub-/);
+    await page.locator("#dandiset-issues .pick-btn").nth(1).click();
+    await expect(page).toHaveURL(/[?&]group=file&q=ecephys&open=sub-01\/sub-01_ses-02_ecephys.nwb$/);
 
     await reopen(page);
     await expect(page.locator("#group-files-btn")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#result-search")).toHaveValue("ecephys");
-    await expect(page.locator("#dandiset-issues > li").first().locator("details")).toHaveAttribute("open", "");
-    await expect(page.locator("#dandiset-issues > li").first().locator(".result-list")).toBeVisible();
+    await expect(page.locator('#dandiset-issues [aria-current="true"] .pick-name')).toHaveText(
+      "sub-01/sub-01_ses-02_ecephys.nwb",
+    );
+    await expect(page.locator("#dandiset-detail .result-list")).toBeVisible();
+  });
+
+  test("keeps the issue a Dandiset has picked, and what its assets are filtered to", async ({ page }) => {
+    await page.goto("/?test&mock_data&dandiset=999001");
+    await expect(page.locator("#results-status")).toHaveClass(/loaded/);
+    await page.locator("#dandiset-issues .pick-btn").nth(2).click();
+    await page.locator("#dandiset-detail .asset-filter").fill("sub-03");
+    await expect(page).toHaveURL(/[?&]open=NWBI.check_units_resolution_is_set&find=sub-03$/);
+
+    await reopen(page);
+    await expect(page.locator("#dandiset-detail .detail-name")).toHaveText("NWBI.check_units_resolution_is_set");
+    await expect(page.locator("#dandiset-detail .asset-filter")).toHaveValue("sub-03");
+    await expect(page.locator("#dandiset-detail .asset-table tbody tr")).toHaveCount(4);
   });
 
   test("keeps the Status tab's range, search, states and cell size", async ({ page }) => {

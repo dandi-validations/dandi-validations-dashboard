@@ -10,6 +10,7 @@ import { bootMain, el, stubScrolling } from "./helpers/mainHarness";
 
 const OPEN = "NWBI.check_units_resolution_is_set";
 const ASSET = "sub-01/sub-01_ses-01_ecephys.nwb";
+const LATER_ASSET = "sub-02/sub-02_ses-03_ecephys.nwb";
 
 const url = (): string => `${window.location.pathname}${window.location.search}`;
 const pressed = (id: string): string | null => el(id).getAttribute("aria-pressed");
@@ -20,6 +21,9 @@ const chips = (id: string): string[] =>
     (chip) => `${chip.textContent?.replace(/\d+$/, "")}:${chip.getAttribute("aria-pressed")}`,
   );
 const href = (id: string): string | null => el(id).getAttribute("href");
+/** The item a Dandiset's pane shows, as its list marks it. */
+const picked = (): string | undefined =>
+  el("dandiset-issues").querySelector('[aria-current="true"] .pick-name')?.textContent ?? undefined;
 
 function go(search: string): void {
   window.history.pushState(null, "", search);
@@ -148,39 +152,48 @@ describe("every view's state in its URL", () => {
     expect(url()).toBe(back);
   });
 
-  it("sets a Dandiset up as its URL says: grouped, filtered, with rows open", async () => {
-    go(`?test&mock_data&dandiset=999001&group=file&severity=warning&open=${ASSET}`);
+  it("sets a Dandiset up as its URL says: grouped, filtered, with an item picked", async () => {
+    go(`?test&mock_data&dandiset=999001&group=file&severity=warning&open=${LATER_ASSET}`);
     await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
     expect(pressed("group-files-btn")).toBe("true");
     expect(chips("result-severity-filter")).toEqual(["Error:false", "Warning:true", "Hint:false"]);
-    const rows = [...el("dandiset-issues").querySelectorAll<HTMLDetailsElement>(":scope > li > details")];
-    const open = rows.filter((row) => row.open);
-    expect(open.map((row) => row.querySelector(".issue-name")?.textContent)).toEqual([ASSET]);
-    expect(open[0].querySelector(".result-list")).not.toBe(null);
+    expect(picked()).toBe(LATER_ASSET);
+    expect(el("dandiset-detail").querySelector(".result-list")).not.toBe(null);
+    expect(url()).toBe(`/?test&mock_data&dandiset=999001&group=file&severity=warning&open=${LATER_ASSET}`);
+    // Another picked takes its place.
+    el("dandiset-issues").querySelector<HTMLButtonElement>(".pick-btn")?.click();
+    expect(picked()).toBe(ASSET);
     expect(url()).toBe(`/?test&mock_data&dandiset=999001&group=file&severity=warning&open=${ASSET}`);
-    // Closed by hand, and opened again.
-    open[0].open = false;
-    open[0].dispatchEvent(new Event("toggle"));
-    expect(url()).toBe("/?test&mock_data&dandiset=999001&group=file&severity=warning");
-    open[0].open = true;
-    open[0].dispatchEvent(new Event("toggle"));
-    expect(url()).toBe(`/?test&mock_data&dandiset=999001&group=file&severity=warning&open=${ASSET}`);
-    // Grouped by issue again, no asset is open; each page more of them is shown is written as they are.
+    // Grouped by issue again, no asset is picked; each page more of them is shown is written as they are.
     el("group-issues-btn").click();
     expect(url()).toBe("/?test&mock_data&dandiset=999001&severity=warning");
     el("dandiset-more-btn").click();
     expect(url()).toBe("/?test&mock_data&dandiset=999001&severity=warning&shown=100");
   });
 
+  it("keeps what an issue's assets are filtered to, once typing pauses, until another issue is picked", async () => {
+    go("?test&mock_data&dandiset=999001&open=NWBI.check_subject_age&find=sub-06");
+    await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
+    const filter = el("dandiset-detail").querySelector<HTMLInputElement>(".asset-filter")!;
+    expect(filter.value).toBe("sub-06");
+    expect(el("dandiset-detail").querySelectorAll(".asset-table tbody tr").length).toBe(4);
+    filter.value = "sub-05";
+    filter.dispatchEvent(new Event("input"));
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&open=NWBI.check_subject_age&find=sub-06");
+    await vi.waitFor(() =>
+      expect(url()).toBe("/?test&mock_data&dandiset=999001&open=NWBI.check_subject_age&find=sub-05"),
+    );
+    el("dandiset-issues").querySelectorAll<HTMLButtonElement>(".pick-btn")[2].click();
+    expect(url()).toBe(`/?test&mock_data&dandiset=999001&open=${OPEN}`);
+  });
+
   it("unpins an issue to the Dandiset as it is set up, from its first page", async () => {
     go("?test&mock_data&dandiset=999001&issue=NWBI.check_subject_age&q=age&shown=100");
     await vi.waitFor(() => expect(el("pinned-issue").hidden).toBe(false));
     await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
-    // The issue pinned is open, though the URL opens nothing, and closing it writes nothing either.
-    const pinned = el("dandiset-issues").querySelector<HTMLDetailsElement>("details")!;
-    expect(pinned.open).toBe(true);
-    pinned.open = false;
-    pinned.dispatchEvent(new Event("toggle"));
+    // The issue pinned is in the pane, though the URL picks nothing, and picking it writes nothing either.
+    expect(picked()).toBe("NWBI.check_subject_age");
+    el("dandiset-issues").querySelector<HTMLButtonElement>(".pick-btn")?.click();
     expect(url()).toBe("/?test&mock_data&dandiset=999001&issue=NWBI.check_subject_age&q=age&shown=100");
     expect(href("unpin-issue-link")).toBe("/?test&mock_data&dandiset=999001&q=age");
     const search = el<HTMLInputElement>("result-search");

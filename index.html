@@ -315,46 +315,57 @@
             All Dandisets
           </a>
 
-          <section class="view-section dandiset-head" aria-labelledby="dandiset-title">
-            <h2 id="dandiset-title" class="section-title"></h2>
-            <div id="dandiset-status" class="dandiset-status"></div>
-            <ul id="dandiset-links" class="link-row"></ul>
-            <div id="dandiset-kpis" class="totals"></div>
-            <div id="dandiset-severity" class="tall-bar-figure"></div>
-            <p id="dandiset-note" class="note" hidden></p>
+          <!-- The capsule at a glance: what the run was, what it found, and where else to see it. -->
+          <section class="dandiset-head" aria-labelledby="dandiset-title">
+            <div class="dandiset-identity">
+              <div class="dandiset-name">
+                <h2 id="dandiset-title" class="dandiset-title"></h2>
+                <span id="dandiset-status"></span>
+              </div>
+              <ul id="dandiset-meta" class="dandiset-meta" aria-label="The run"></ul>
+            </div>
+            <ul id="dandiset-stats" class="dandiset-stats" aria-label="What the run found"></ul>
+            <ul id="dandiset-links" class="dandiset-links" aria-label="Elsewhere"></ul>
           </section>
+          <p id="dandiset-note" class="note" hidden></p>
 
-          <section class="view-section" id="dandiset-issues-card" aria-labelledby="dandiset-issues-title">
-            <h2 id="dandiset-issues-title" class="section-title">Issues</h2>
-            <div id="results-status" class="results-status" aria-live="polite"></div>
-            <div class="ControllerContainer" role="group" aria-label="Filter the results">
-              <div class="SubControllerContainer">
-                <span class="radio-label">Group:</span>
-                <div class="radio-toggle" role="group" aria-label="Group the results">
-                  <button type="button" id="group-issues-btn" aria-pressed="true">By issue</button>
-                  <button type="button" id="group-files-btn" aria-pressed="false">By asset</button>
+          <!-- The issues to pick from, and the one picked in a pane beside them (under it, on a narrow screen). -->
+          <div id="dandiset-issues-card" class="split">
+            <section class="split-list" aria-labelledby="dandiset-issues-title">
+              <div class="split-list-head">
+                <h2 id="dandiset-issues-title" class="split-title">Issues</h2>
+                <span id="dandiset-count" class="split-count"></span>
+              </div>
+              <div id="results-status" class="results-status" aria-live="polite"></div>
+              <div class="split-controls" role="group" aria-label="Filter the results">
+                <input
+                  type="search"
+                  id="result-search"
+                  class="search-input"
+                  placeholder="Search issues, messages and assets"
+                  aria-label="Search issues, messages and assets"
+                  autocomplete="off"
+                />
+                <div id="result-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
+                <div class="split-controls-row">
+                  <div class="radio-toggle" role="group" aria-label="Group the results">
+                    <button type="button" id="group-issues-btn" aria-pressed="true">By issue</button>
+                    <button type="button" id="group-files-btn" aria-pressed="false">By asset</button>
+                  </div>
+                  <select id="result-validator-filter" aria-label="Validator"></select>
                 </div>
               </div>
-              <input
-                type="search"
-                id="result-search"
-                class="search-input"
-                placeholder="Search issues, messages and assets"
-                aria-label="Search issues, messages and assets"
-                autocomplete="off"
-              />
-              <div id="result-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
-              <select id="result-validator-filter" aria-label="Validator"></select>
-            </div>
-            <p id="pinned-issue" class="pinned-issue" hidden>
-              <span class="pinned-issue-label">Only</span>
-              <code id="pinned-issue-name"></code>
-              <a id="unpin-issue-link" href="?">Show every issue</a>
-            </p>
-            <ol id="dandiset-issues" class="issue-list"></ol>
-            <p id="dandiset-empty" class="empty" hidden></p>
-            <button type="button" id="dandiset-more-btn" class="more-btn" hidden></button>
-          </section>
+              <p id="pinned-issue" class="pinned-issue" hidden>
+                <span class="pinned-issue-label">Only</span>
+                <code id="pinned-issue-name"></code>
+                <a id="unpin-issue-link" href="?">Show every issue</a>
+              </p>
+              <ol id="dandiset-issues" class="pick-list"></ol>
+              <p id="dandiset-empty" class="empty" hidden></p>
+              <button type="button" id="dandiset-more-btn" class="more-btn" hidden></button>
+            </section>
+            <section id="dandiset-detail" class="split-detail" aria-label="What was picked" hidden></section>
+          </div>
         </div>
 
         <!-- Every job of the Validate workflow of every Dandiset repository, as DANDI Compute's Status page

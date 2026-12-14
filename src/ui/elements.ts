@@ -108,11 +108,12 @@ export function getElements() {
     backLink: required<HTMLAnchorElement>("back-link"),
     dandisetTitle: required<HTMLHeadingElement>("dandiset-title"),
     dandisetStatus: required<HTMLSpanElement>("dandiset-status"),
+    dandisetMeta: required<HTMLUListElement>("dandiset-meta"),
+    dandisetStats: required<HTMLUListElement>("dandiset-stats"),
     dandisetLinks: required<HTMLUListElement>("dandiset-links"),
-    dandisetKpis: required<HTMLDivElement>("dandiset-kpis"),
-    dandisetSeverity: required<HTMLDivElement>("dandiset-severity"),
     dandisetNote: required<HTMLParagraphElement>("dandiset-note"),
-    dandisetIssuesCard: required<HTMLElement>("dandiset-issues-card"),
+    dandisetIssuesCard: required<HTMLDivElement>("dandiset-issues-card"),
+    dandisetCount: required<HTMLSpanElement>("dandiset-count"),
     groupIssuesBtn: required<HTMLButtonElement>("group-issues-btn"),
     groupFilesBtn: required<HTMLButtonElement>("group-files-btn"),
     resultsStatus: required<HTMLDivElement>("results-status"),
@@ -125,6 +126,7 @@ export function getElements() {
     dandisetIssues: required<HTMLOListElement>("dandiset-issues"),
     dandisetEmpty: required<HTMLParagraphElement>("dandiset-empty"),
     dandisetMoreBtn: required<HTMLButtonElement>("dandiset-more-btn"),
+    dandisetDetail: required<HTMLElement>("dandiset-detail"),
 
     statusView: required<HTMLDivElement>("status-view"),
     jobs: {

@@ -43,14 +43,10 @@ describe("results GitHub fails to serve", () => {
     const retry = el("results-status").querySelector("button");
     retry?.click();
     await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
-    expect(el("dandiset-issues").querySelectorAll(".issue-name").length).toBe(4);
+    expect(el("dandiset-issues").querySelectorAll(".pick-name").length).toBe(4);
     el("group-files-btn").click();
-    const file = el("dandiset-issues").querySelector<HTMLDetailsElement>(":scope > li > details");
-    if (file === null) throw new Error("No file to open");
-    file.open = true;
-    file.dispatchEvent(new Event("toggle"));
-    expect(file.querySelectorAll(".result-list > li").length).toBe(8);
-    expect(file.querySelector(".file-links")).toBe(null);
+    expect(el("dandiset-detail").querySelectorAll(".result-list > li").length).toBe(8);
+    expect(el("dandiset-detail").querySelector(".file-links")).toBe(null);
     el("group-issues-btn").click();
   });
 

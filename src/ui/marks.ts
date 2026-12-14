@@ -1,6 +1,6 @@
 // The marks the dashboard draws, plain HTML styled by src/style.css: thin segmented bars for a
-// whole split into parts, meters for a share of a whole, the tall bar of one Dandiset's results,
-// and the legends and swatches that name their colors.
+// whole split into parts, meters for a share of a whole, and the legends and swatches that name
+// their colors.
 import { formatCount, formatPercent } from "../lib/format";
 import { clear, el } from "./dom";
 import type { Tooltip, TooltipRow } from "./tooltip";
@@ -71,39 +71,6 @@ export function meter(value: number, whole: number, figure: string, label: strin
   const node = el("span", "meter", track, el("span", "meter-figure", figure));
   node.setAttribute("title", label);
   return node;
-}
-
-/**
- * One whole split into its parts at a glance: each part a block, its amount printed inside when it
- * fits. Its legend names the parts; the tooltip and accessible name carry every figure.
- */
-export function tallBar(parts: readonly Part[], tooltip: Tooltip | null, title: string): HTMLElement {
-  const shown = parts.filter((part) => part.value > 0);
-  const total = shown.reduce((sum, part) => sum + part.value, 0);
-  const bar = el("div", "tallbar");
-  bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", total > 0 ? `${title}: ${describe(shown, total)}` : `${title}: none`);
-  for (const part of shown) {
-    const label = el("span", "tallbar-label", formatCount(part.value));
-    const block = el("span", `tallbar-block ${part.cls}`, label);
-    block.style.flexGrow = String(part.value);
-    tooltip?.bind(block, () => ({
-      title,
-      rows: [
-        { key: part.cls, value: formatCount(part.value), label: `${part.label} · ${formatPercent(part.value, total)}` },
-      ],
-    }));
-    bar.append(block);
-  }
-  return bar;
-}
-
-/** Hides each tall-bar label that does not fit its block, rather than letting the block clip it. */
-export function fitTallBarLabels(bar: HTMLElement): void {
-  for (const label of bar.querySelectorAll<HTMLElement>(".tallbar-label")) {
-    const block = label.parentElement as HTMLElement;
-    label.hidden = label.scrollWidth + 12 > block.clientWidth;
-  }
 }
 
 /** One figure of a row of totals: its label over its value, and a line under it only where one

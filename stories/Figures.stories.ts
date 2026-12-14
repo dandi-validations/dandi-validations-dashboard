@@ -11,10 +11,10 @@ import { COLORINGS, COLORING_LABELS, LABELLED_TILE } from "../src/lib/dandisetGr
 import { createDandisetGrid } from "../src/ui/dandisetGrid";
 import { dandisetRows, renderDandisetsTable, shownRows } from "../src/ui/dandisets";
 import { el } from "../src/ui/dom";
-import { renderLegend, tallBar } from "../src/ui/marks";
+import { renderLegend } from "../src/ui/marks";
 import { renderMatrix, renderMatrixLegend } from "../src/ui/matrix";
 import { renderStatusLegend, renderTagsTable } from "../src/ui/overview";
-import { severityLegend, severityParts } from "../src/ui/palette";
+import { severityLegend } from "../src/ui/palette";
 import { createTooltip } from "../src/ui/tooltip";
 import { withTheme } from "./utils";
 
@@ -91,12 +91,6 @@ const FIGURES: Record<string, () => HTMLElement> = {
         return [el("h3", "figure-label", COLORING_LABELS[coloring]), legend, list];
       }),
     ),
-  severity: () => {
-    const counts = capsules[0].severities ?? { error: 0, warning: 0, hint: 0, info: 0 };
-    const legend = el("div", "legend");
-    renderLegend(legend, severityLegend([counts]));
-    return card("Issue results by severity", tallBar(severityParts(counts), null, "Issue results"), legend);
-  },
 };
 
 function story(name: string, theme: "light" | "dark", figure: string) {
@@ -117,5 +111,3 @@ export const DandisetsLight = story("Dandisets (light)", "light", "dandisets");
 export const DandisetsDark = story("Dandisets (dark)", "dark", "dandisets");
 export const DandisetGridLight = story("Dandisets as a grid (light)", "light", "dandisetGrid");
 export const DandisetGridDark = story("Dandisets as a grid (dark)", "dark", "dandisetGrid");
-export const SeverityLight = story("Issue results by severity (light)", "light", "severity");
-export const SeverityDark = story("Issue results by severity (dark)", "dark", "severity");

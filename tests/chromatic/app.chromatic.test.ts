@@ -78,15 +78,33 @@ forEachViewport(test, "Main page - all capsule tags", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+// Named by the URL, the issue is in the pane beside the list, or open under itself where that is too narrow.
 forEachViewport(test, "Dandiset - results by issue", async ({ page }) => {
   await page.goto("/?test&mock_data&dandiset=999001&issue=pynwb.VectorIndex/description: argument missing");
-  await expect(page.locator("#results-status.loaded")).toBeVisible();
+  await expect(page.locator("#dandiset-detail .asset-table tbody tr")).toHaveCount(18);
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Dandiset - results by asset", async ({ page }) => {
+  await page.goto("/?test&mock_data&dandiset=999001");
+  await page.locator("#group-files-btn").click();
+  await expect(page.locator("#dandiset-issues > li")).toHaveCount(24);
+  // The first asset is already in a pane beside the list; where the pane opens under its item, this opens it.
+  if (await page.locator("#dandiset-detail").isHidden())
+    await page.locator("#dandiset-issues .pick-btn").first().click();
+  await expect(page.locator("#dandiset-detail .result-list > li")).toHaveCount(8);
   await expectNoHorizontalOverflow(page);
 });
 
 forEachViewport(test, "Dandiset - results not public", async ({ page }) => {
   await page.goto("/?test&mock_data&dandiset=999006");
   await expect(page.locator("#results-status.unpublished")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Dandiset - failed capsule", async ({ page }) => {
+  await page.goto("/?test&mock_data&dandiset=999005");
+  await expect(page.locator("#dandiset-note")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 

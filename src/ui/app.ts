@@ -408,6 +408,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       },
     },
     stateChanged,
+    win,
+    clock,
   );
 
   function context(tag: string, dandisetId: string): DandisetContext {

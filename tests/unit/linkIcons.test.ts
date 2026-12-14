@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { siteLink } from "../../src/ui/linkIcons";
+import { iconLink, siteLink } from "../../src/ui/linkIcons";
 
 describe("siteLink", () => {
   it.each([
@@ -24,5 +24,24 @@ describe("siteLink", () => {
     expect(icon?.getAttribute("class")).toBe("link-icon");
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
     expect(icon?.querySelector("path")?.getAttribute("d")).toMatch(/^M8 0C/);
+  });
+
+  it("leads a link to a file with a sheet of paper, stroked in the text's color", () => {
+    const icon = siteLink("https://example.org/results.jsonl", "results.jsonl", "file").firstElementChild;
+    expect(icon?.tagName).toBe("svg");
+    expect(icon?.getAttribute("class")).toBe("link-icon stroked");
+    expect([...(icon?.children ?? [])].map((shape) => shape.tagName)).toEqual(["path", "polyline", "line", "line"]);
+  });
+});
+
+describe("iconLink", () => {
+  it("is its icon alone, named by its label and its tooltip", () => {
+    const link = iconLink("https://github.com/", "Capsule on GitHub", "github");
+    expect(link.className).toBe("icon-link");
+    expect(link.textContent).toBe("");
+    expect(link.getAttribute("aria-label")).toBe("Capsule on GitHub");
+    expect(link.title).toBe("Capsule on GitHub");
+    expect(link.target).toBe("_blank");
+    expect(link.querySelector("svg.link-icon")).not.toBe(null);
   });
 });
