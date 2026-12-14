@@ -36,7 +36,6 @@ import {
   timeTicks,
   type GridCell,
   type GridLayout,
-  type GridOrder,
 } from "../lib/jobGrid";
 import { JOBS_URL, runUrl } from "../lib/sources";
 import { clear, el, externalLink } from "./dom";
@@ -92,7 +91,6 @@ export interface JobsElements {
   grid: HTMLDivElement;
   empty: HTMLParagraphElement;
   moreBtn: HTMLButtonElement;
-  order: Record<GridOrder, HTMLButtonElement>;
 }
 
 export interface JobsView {
@@ -164,9 +162,8 @@ export function createJobsView(
   let visible = false;
   let range: JobsRange = "all";
   let query = "";
-  /** How many of the latest hours, days or weeks the grid shows, and how it orders the Dandisets. */
+  /** How many of the latest hours, days or weeks the grid shows. */
   let timesShown = TIME_STEP;
-  let order: GridOrder = "id";
   let cellSize = FIRST_CELL;
   /** The grid as last drawn, for the wheel to zoom it about the Dandiset under the pointer. */
   let drawn: { layout: GridLayout; count: number } | null = null;
@@ -377,7 +374,7 @@ export function createJobsView(
 
   /**
    * The jobs as a grid of every Dandiset by time: a block for each hour, day or week, the oldest on the
-   * left, and every Dandiset a square in every block, at the same place in each, in the order picked,
+   * left, and every Dandiset a square in every block, at the same place in each, by identifier,
    * as many across as the block has room for. Only the latest blocks are shown until earlier ones are
    * asked for.
    */
@@ -388,7 +385,6 @@ export function createJobsView(
       unit,
       now: at,
       since: range === "all" ? null : gridSince(range, at),
-      order,
     });
     const first = Math.max(0, grid.times - timesShown);
     const columns = grid.times - first;
@@ -616,17 +612,6 @@ export function createJobsView(
     // much as it moved, to keep it under the pointer.
     const { layout } = drawn;
     win.scrollBy(0, (placeInBlock(anchor.dandiset, layout).band + anchor.into) * layout.cellHeight - y);
-  }
-  function pressOrder(): void {
-    for (const [name, button] of Object.entries(els.order)) button.setAttribute("aria-pressed", String(name === order));
-  }
-  pressOrder();
-  for (const [name, button] of Object.entries(els.order) as [GridOrder, HTMLButtonElement][]) {
-    button.addEventListener("click", () => {
-      order = name;
-      pressOrder();
-      draw();
-    });
   }
   els.retryBtn.addEventListener("click", () => void read());
   // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.

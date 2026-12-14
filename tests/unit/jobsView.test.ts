@@ -35,7 +35,6 @@ function elements(): JobsElements {
     grid: el("div"),
     empty: el("p"),
     moreBtn: el("button"),
-    order: { id: el("button"), latest: el("button"), failures: el("button") },
   };
   document.body.append(...Object.values(els).filter((node): node is HTMLElement => node instanceof HTMLElement));
   return els;
@@ -531,7 +530,8 @@ describe("the Status tab", () => {
     expect(wheel(3, { deltaMode: 1 })).toBe(true);
     expect(size()).toBe("14px");
     // The squares keep their size whatever else is picked.
-    els.order.latest.click();
+    els.range.week.click();
+    els.range.all.click();
     expect(size()).toBe("14px");
     // Zoomed out, the grid shrinks from under the pointer: the turns that follow close on it still zoom it,
     // not the page, but once the zoom has paused, those off the grid are the page's again.
@@ -606,28 +606,6 @@ describe("the Status tab", () => {
     expect(titleOf()).toBe(pinned);
     view.hide();
     expect(tip.hidden).toBe(true);
-  });
-
-  it("orders the Dandisets by identifier, by their latest job or by their failed jobs", async () => {
-    const els = elements();
-    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(el("div")), window, clock);
-    view.show();
-    await flush();
-    const firstRow = (): string | undefined =>
-      cells(els)
-        .find((cell) => cell.style.top === "1px")
-        ?.getAttribute("aria-label")
-        ?.split(",")[0];
-    expect(els.order.id.getAttribute("aria-pressed")).toBe("true");
-    expect(firstRow()).toBe("Dandiset 999001");
-    els.order.latest.click();
-    expect(els.order.latest.getAttribute("aria-pressed")).toBe("true");
-    expect(els.order.id.getAttribute("aria-pressed")).toBe("false");
-    // 999004's job, queued 56 s before the mock's clock, is the latest.
-    expect(firstRow()).toBe("Dandiset 999004");
-    els.order.failures.click();
-    expect(firstRow()).toBe("Dandiset 999005");
-    view.hide();
   });
 
   it("names the Dandisets of a column of run times on hover: each with its run time, or as many as fit", async () => {

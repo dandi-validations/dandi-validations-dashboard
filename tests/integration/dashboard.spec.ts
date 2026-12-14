@@ -159,12 +159,11 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
     await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1"]);
     await expect(page.locator("#jobs-grid .jobs-dandisets")).toHaveCount(0);
-    const firstOfJan2 = page.locator('#jobs-grid .job-cell[style*="left: 41px"][style*="top: 1px"]');
-    await expect(firstOfJan2).toHaveAttribute("aria-label", /^Dandiset 999001,/);
-    // In another order, 999004's job is the latest, so its square is the first.
-    await page.locator("#jobs-sort-latest-btn").click();
-    await expect(firstOfJan2).toHaveAttribute("aria-label", /^Dandiset 999004,/);
-    await page.locator("#jobs-sort-id-btn").click();
+    await expect(page.locator('#jobs-grid .job-cell[style*="left: 41px"][style*="top: 1px"]')).toHaveAttribute(
+      "aria-label",
+      /^Dandiset 999001,/,
+    );
+    await expect(page.locator("#status-view").getByText("Sort Dandisets:")).toHaveCount(0);
     await expect(page.locator("#jobs-more-btn")).toBeHidden();
     const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');
     await expect(running).toHaveClass("job-cell job-running");

@@ -81,19 +81,15 @@ describe("buildJobGrid", () => {
     ]);
   });
 
-  it("orders the Dandisets by identifier, by their latest job, or by their failed jobs, ties by identifier", () => {
+  it("orders the Dandisets by identifier, each once", () => {
     const jobs = [
       job("000010", "2026-12-12T02:00:00Z", { state: "failed" }),
       job("000010", "2026-12-12T03:00:00Z", { state: "failed" }),
       job("000009", "2026-12-13T02:00:00Z", { state: "failed" }),
       job("000008", "2026-12-13T02:00:00Z"),
     ];
-    const order = (by: "id" | "latest" | "failures"): string[] =>
-      buildJobGrid(jobs, { unit: "day", now: NOW, since: null, order: by }).dandisets;
-    expect(order("id")).toEqual(["000008", "000009", "000010"]);
-    expect(order("latest")).toEqual(["000008", "000009", "000010"]);
-    expect(order("failures")).toEqual(["000010", "000009", "000008"]);
-    expect(buildJobGrid(jobs.slice(0, 3), { unit: "day", now: NOW, since: null, order: "latest" }).dandisets).toEqual([
+    expect(buildJobGrid(jobs, { unit: "day", now: NOW, since: null }).dandisets).toEqual([
+      "000008",
       "000009",
       "000010",
     ]);

@@ -122,11 +122,6 @@ export function getElements() {
       grid: required<HTMLDivElement>("jobs-grid"),
       empty: required<HTMLParagraphElement>("jobs-empty"),
       moreBtn: required<HTMLButtonElement>("jobs-more-btn"),
-      order: {
-        id: required<HTMLButtonElement>("jobs-sort-id-btn"),
-        latest: required<HTMLButtonElement>("jobs-sort-latest-btn"),
-        failures: required<HTMLButtonElement>("jobs-sort-failures-btn"),
-      },
     },
 
     tooltip: required<HTMLDivElement>("tooltip"),
