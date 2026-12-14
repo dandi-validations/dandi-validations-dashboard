@@ -141,6 +141,7 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#status-view").getByText(/^(Live|Stale)$/)).toHaveCount(0);
     await expect(page.locator("#jobs-status")).toHaveText("6 repositories checked 2 min ago");
     await expect(page.locator("#jobs-kpis .stat-value")).toHaveText([
+      "30",
       "2",
       "2",
       "21",
@@ -174,6 +175,7 @@ test.describe("the dashboard", () => {
     await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
     await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
+    await expect(page.locator("#jobs-grid .jobs-hint")).toHaveText("Ctrl + scroll to zoom");
     // Ctrl and the wheel over the grid zoom its squares in; the wheel alone scrolls the page, so the square
     // is hovered again.
     await expect(running).toHaveCSS("height", "5px");
@@ -188,9 +190,9 @@ test.describe("the dashboard", () => {
     await expect(running).toHaveCSS("height", "7px");
 
     await page.locator("#jobs-day-btn").click();
-    await expect(page.locator("#jobs-count")).toHaveText("26 jobs");
+    await expect(page.locator("#jobs-kpis .stat-value").first()).toHaveText("26");
     await page.locator("#jobs-all-btn").click();
-    await expect(page.locator("#jobs-count")).toHaveText("30 jobs");
+    await expect(page.locator("#jobs-kpis .stat-value").first()).toHaveText("30");
     await page.locator("#jobs-day-btn").click();
     await page.locator("#jobs-search").fill("999005");
     await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);

@@ -1102,6 +1102,18 @@ label,
 .jobs-plot {
   position: relative;
 }
+/* How to zoom, under the grid's bottom right; not where there is no wheel to zoom with. */
+.jobs-hint {
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  text-align: right;
+}
+@media (hover: none) {
+  .jobs-hint {
+    display: none;
+  }
+}
 .jobs-block {
   position: absolute;
   background-color: var(--heat-none);

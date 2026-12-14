@@ -85,7 +85,6 @@ export interface JobsElements {
   note: HTMLParagraphElement;
   runtimes: HTMLDivElement;
   runtimesEmpty: HTMLParagraphElement;
-  count: HTMLSpanElement;
   stateFilter: HTMLDivElement;
   grid: HTMLDivElement;
   empty: HTMLParagraphElement;
@@ -203,6 +202,7 @@ export function createJobsView(
     const times = endedRunTimes(jobs);
     const median = quantile(times, 0.5);
     els.kpis.append(
+      statTile("Total jobs", formatCount(jobs.length)),
       stateTile("running", counts.running),
       stateTile("queued", counts.queued),
       stateTile("succeeded", counts.succeeded),
@@ -442,7 +442,7 @@ export function createJobsView(
       label.style.left = `${(tick.time - first) * layout.pitch + Math.floor(layout.blockWidth / 2) + 0.5}px`;
       times.append(label);
     }
-    const matrix = el("div", "jobs-matrix", times, plot);
+    const matrix = el("div", "jobs-matrix", times, plot, el("p", "jobs-hint", "Ctrl + scroll to zoom"));
     matrix.setAttribute("aria-label", `The jobs of ${plural(count, "Dandiset")}, by ${unit}`);
     els.grid.replaceChildren(count > 0 ? matrix : "");
     els.moreBtn.hidden = first === 0;
@@ -466,7 +466,6 @@ export function createJobsView(
       toggle.button.classList.toggle("none", counts[state] === 0);
     }
     const shown = jobs.filter((job) => shownStates.has(job.state));
-    els.count.textContent = plural(shown.length, "job");
     renderMatrix(shown);
     els.empty.hidden = shown.length > 0;
     els.empty.textContent = jobs.length === 0 ? "No job was queued in this time." : "No job matches.";

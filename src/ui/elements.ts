@@ -118,7 +118,6 @@ export function getElements() {
       note: required<HTMLParagraphElement>("jobs-note"),
       runtimes: required<HTMLDivElement>("runtimes"),
       runtimesEmpty: required<HTMLParagraphElement>("runtimes-empty"),
-      count: required<HTMLSpanElement>("jobs-count"),
       stateFilter: required<HTMLDivElement>("jobs-state-filter"),
       grid: required<HTMLDivElement>("jobs-grid"),
       empty: required<HTMLParagraphElement>("jobs-empty"),

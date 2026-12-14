@@ -31,7 +31,6 @@ function elements(): JobsElements {
     note: el("p"),
     runtimes: el("div"),
     runtimesEmpty: el("p"),
-    count: el("span"),
     stateFilter: el("div"),
     grid: el("div"),
     empty: el("p"),
@@ -111,6 +110,7 @@ describe("the Status tab", () => {
     expect(els.status.textContent).toBe("6 repositories checked 2 min ago");
     expect(els.status.title.replace(/\s/gu, " ")).toBe("Checked Jan 2, 2000, 4:03:00 AM UTC");
     expect(tiles(els)).toEqual([
+      "Total jobs | 30",
       "Running | 2",
       "Queued | 2",
       "Succeeded | 21",
@@ -158,7 +158,6 @@ describe("the Status tab", () => {
     expect(runtimeRows[0].querySelectorAll(".runtime-axis span")).toHaveLength(14);
     expect(els.runtimesEmpty.hidden).toBe(true);
 
-    expect(els.count.textContent).toBe("30 jobs");
     // A column per Dandiset, a row per day, the oldest at the bottom: the mock's 30 jobs fill 12 cells.
     expect(cells(els)).toHaveLength(12);
     const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
@@ -188,6 +187,7 @@ describe("the Status tab", () => {
     // The Dandisets are not named beside the grid: each square names its own. Blocks 10 pixels apart are
     // too near for a label each: only the first day is named.
     expect(els.grid.querySelector(".jobs-dandisets")).toBe(null);
+    expect(els.grid.querySelector(".jobs-hint")?.textContent).toBe("Ctrl + scroll to zoom");
     expect([...els.grid.querySelectorAll(".jobs-times span")].map((label) => label.textContent)).toEqual(["Jan 1"]);
     const plot = els.grid.querySelector<HTMLElement>(".jobs-plot");
     expect([plot?.style.width, plot?.style.height]).toEqual(["16px", "36px"]);
@@ -294,17 +294,16 @@ describe("the Status tab", () => {
     els.range.day.click();
     expect(els.range.day.getAttribute("aria-pressed")).toBe("true");
     expect(els.range.week.getAttribute("aria-pressed")).toBe("false");
-    expect(els.count.textContent).toBe("26 jobs");
+    expect(tiles(els)[0]).toBe("Total jobs | 26");
     els.range.all.click();
     expect(els.range.all.getAttribute("aria-pressed")).toBe("true");
-    expect(els.count.textContent).toBe("30 jobs");
+    expect(tiles(els)[0]).toBe("Total jobs | 30");
     els.range.week.click();
-    expect(els.count.textContent).toBe("30 jobs");
+    expect(tiles(els)[0]).toBe("Total jobs | 30");
 
     els.search.value = "999005";
     els.search.dispatchEvent(new Event("input"));
-    expect(els.count.textContent).toBe("4 jobs");
-    expect(tiles(els)[0]).toBe("Running | 0");
+    expect(tiles(els).slice(0, 2)).toEqual(["Total jobs | 4", "Running | 0"]);
     const running = els.stateFilter.querySelector<HTMLButtonElement>(".chip");
     expect(running?.classList.contains("none")).toBe(true);
     els.search.value = "";
@@ -313,9 +312,10 @@ describe("the Status tab", () => {
     const [, , succeeded, failed] = [...els.stateFilter.querySelectorAll<HTMLButtonElement>(".chip")];
     succeeded.click();
     expect(succeeded.getAttribute("aria-pressed")).toBe("false");
-    expect(els.count.textContent).toBe("9 jobs");
+    // The 9 jobs left fill 7 squares.
+    expect(cells(els)).toHaveLength(7);
     // The totals and the run times are of every job, whichever the grid shows.
-    expect(tiles(els)[2]).toBe("Succeeded | 21");
+    expect(tiles(els).slice(0, 4)).toEqual(["Total jobs | 30", "Running | 2", "Queued | 2", "Succeeded | 21"]);
     for (const chip of els.stateFilter.querySelectorAll<HTMLButtonElement>(".chip")) {
       if (chip !== succeeded) chip.click();
     }
@@ -323,7 +323,8 @@ describe("the Status tab", () => {
     expect(els.empty.textContent).toBe("No job matches.");
     expect(cells(els)).toHaveLength(0);
     failed.click();
-    expect(els.count.textContent).toBe("4 jobs");
+    // 999005's 4 failed jobs, on its 2 days.
+    expect(cells(els)).toHaveLength(2);
     view.hide();
   });
 
