@@ -202,7 +202,6 @@ export function groupByFile(results: readonly ValidationResult[]): FileGroup[] {
     })
     .sort(
       (a, b) =>
-        b.counts.critical - a.counts.critical ||
         b.counts.error - a.counts.error ||
         b.results.length - a.results.length ||
         (a.path ?? "").localeCompare(b.path ?? ""),

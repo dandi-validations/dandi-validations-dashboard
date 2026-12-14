@@ -15,7 +15,7 @@ describe("readSummary", () => {
       dandisets: 15,
       status: { successful: 14, pending: 0, stalled: 0, failed: 1, unknown: 0 },
       withoutErrors: 1,
-      severities: { critical: 0, error: 7092, warning: 10973, hint: 0, info: 2823 },
+      severities: { error: 7092, warning: 10973, hint: 0, info: 2823 },
       filesStreamed: 2823,
       filesWithIssues: 2735,
       wallClockSeconds: 13788.5,
@@ -45,7 +45,7 @@ describe("readCapsules", () => {
       assets: 1328,
       exitCode: 0,
       totalResults: 2658,
-      severities: { critical: 0, error: 2, warning: 1328, hint: 0, info: 1328 },
+      severities: { error: 2, warning: 1328, hint: 0, info: 1328 },
       filesStreamed: 1328,
       filesWithIssues: 1328,
     });
@@ -75,7 +75,7 @@ describe("readCapsules", () => {
 
   it("orders the capsules by Dandiset and counts one without errors", () => {
     expect(capsules.map((capsule) => capsule.dandisetId)).toEqual(["000004", "000008", "000016"]);
-    const clean = { ...capsules[1], severities: { critical: 0, error: 0, warning: 3, hint: 0, info: 1 } };
+    const clean = { ...capsules[1], severities: { error: 0, warning: 3, hint: 0, info: 1 } };
     expect(isWithoutErrors(clean)).toBe(true);
   });
 });

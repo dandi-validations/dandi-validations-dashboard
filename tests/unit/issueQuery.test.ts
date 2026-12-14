@@ -65,7 +65,7 @@ describe("parseIssueQuery", () => {
   });
 
   it.each([
-    ["severity:info", "a severity is critical, error, warning or hint"],
+    ["severity:info", "a severity is error, warning or hint"],
     ["-results:lots", "a count is a number, a comparison such as >10, or a range such as 5..20"],
     ["ids:>=x", "a count is a number, a comparison such as >10, or a range such as 5..20"],
     ["dandiset:>3", "a Dandiset is its ID, such as 000020 (dandisets: counts them)"],

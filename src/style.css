@@ -59,7 +59,6 @@
   --color-on-header-title: #a0a0b0;
 
   --track: #e3e8ee;
-  --sev-critical: #6a4ce2;
   --sev-error: #d6393a;
   --sev-warning: #f2a600;
   --sev-hint: #257de0;
@@ -77,8 +76,6 @@
   /* A label set inside a filled mark: white, or near-black on the light warning fill. */
   --on-mark: #ffffff;
   --on-mark-light: #0b0b0b;
-  /* Critical's fill is dark in the light theme and light in the dark one. */
-  --on-sev-critical: var(--on-mark);
 
   /* The tokens the shared What's New modal reads, in this page's palette. */
   --card: var(--color-surface);
@@ -111,8 +108,6 @@
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --con-logo-filter: brightness(0) invert(1);
     --track: #2a3352;
-    --sev-critical: #9887ef;
-    --on-sev-critical: var(--on-mark-light);
     --sev-warning: #c49500;
     --sev-hint: #338ced;
     --status-neutral: #5b6478;
@@ -144,8 +139,6 @@
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --con-logo-filter: brightness(0) invert(1);
   --track: #2a3352;
-  --sev-critical: #9887ef;
-  --on-sev-critical: var(--on-mark-light);
   --sev-warning: #c49500;
   --sev-hint: #338ced;
   --status-neutral: #5b6478;
@@ -159,9 +152,6 @@
   --heat-none: #1f2a48;
 }
 
-.sev-critical {
-  --mark: var(--sev-critical);
-}
 .sev-error {
   --mark: var(--sev-error);
 }
@@ -1068,9 +1058,6 @@ label,
 .tallbar-block.sev-warning,
 .tallbar-block.sev-hint {
   color: var(--on-mark-light);
-}
-.tallbar-block.sev-critical {
-  color: var(--on-sev-critical);
 }
 .tallbar + .legend {
   margin: 8px 0 0;

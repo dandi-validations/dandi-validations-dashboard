@@ -32,8 +32,6 @@ export const MISSING_CLASS = "tile-missing";
 
 const NO_RESULTS: TileCategory = { cls: MISSING_CLASS, label: "No results" };
 
-// Critical is drawn as an error, as errorCount counts it: dandi validate never reports it, and its
-// color would be the hint's twin across a grid where any two tiles can sit side by side.
 const SEVERITY_CATEGORIES: readonly TileCategory[] = [
   { cls: "sev-error", label: "Error" },
   { cls: "sev-warning", label: "Warning" },

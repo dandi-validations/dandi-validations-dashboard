@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Showed the Dandisets as a grid of tiles set up from a gear, counted Dandisets with errors, and colored capsule and job statuses apart from the severities ([#15](https://github.com/dandi-validations/dandi-validations-dashboard/pull/15))
+- Showed the Dandisets as a grid of tiles set up from a gear, counted those with errors, colored statuses apart from severities, and dropped Critical, which never occurs ([#15](https://github.com/dandi-validations/dandi-validations-dashboard/pull/15))
 
 ## 0.6.0
 

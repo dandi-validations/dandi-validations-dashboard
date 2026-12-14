@@ -104,7 +104,7 @@ describe("the grid of Dandisets", () => {
     expect(els.severityLegend.hidden).toBe(true);
     expect(els.table.children.length).toBe(0);
     expect(tileIds(els)).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
-    // 999003's one critical result is drawn as an error; 999005 failed, so has no results.
+    // 999005 failed, so has no results.
     expect(tileClasses(els)).toEqual([
       "sev-error",
       "sev-error",

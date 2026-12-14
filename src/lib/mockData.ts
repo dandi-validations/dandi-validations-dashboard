@@ -113,7 +113,7 @@ const CAPSULES: Record<string, MockCapsule[]> = {
       wallClockSeconds: 2532.6,
       peakRssBytes: 2_761_793_536,
       issues: [
-        NWBI("check_read_nwb", "CRITICAL", "The file could not be read as NWB.", 1),
+        NWBI("check_read_nwb", "ERROR", "The file could not be read as NWB.", 1),
         NWBI("check_subject_age", "ERROR", SUBJECT_AGE, 8),
         NWBI("check_intracellular_electrode_cell_id_exists", "WARNING", CELL_ID, 8),
       ],
@@ -278,14 +278,14 @@ function countIssues(capsule: MockCapsule): CountedIssue[] {
 }
 
 function severityCounts(capsule: MockCapsule): Record<string, number> {
-  const counts: Record<string, number> = { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+  const counts: Record<string, number> = { error: 0, warning: 0, hint: 0, info: 0 };
   for (const result of resultsOf(capsule)) counts[severityKey(result.severity)]++;
   return counts;
 }
 
 function filesWithIssues(capsule: MockCapsule): number {
   const paths = resultsOf(capsule)
-    .filter((result) => result.severity === "CRITICAL" || result.severity === "ERROR" || result.severity === "WARNING")
+    .filter((result) => result.severity === "ERROR" || result.severity === "WARNING")
     .map((result) => result.path);
   return new Set(paths).size;
 }
@@ -305,6 +305,8 @@ function capsulesTsv(tag: string): string {
     "wall_clock_seconds",
     "peak_rss_bytes",
     "total_results",
+    // The records keep a column for CRITICAL, which dandi validate never reports.
+    "critical",
     ...SEVERITIES.map(severityKey),
     "files_streamed",
     "files_missing_content",
@@ -326,6 +328,7 @@ function capsulesTsv(tag: string): string {
       capsule.wallClockSeconds || "n/a",
       capsule.peakRssBytes || "n/a",
       done ? resultsOf(capsule).length : "n/a",
+      done ? 0 : "n/a",
       ...SEVERITIES.map((severity) => (done ? counts[severityKey(severity)] : "n/a")),
       done ? capsule.files : "n/a",
       done ? 0 : "n/a",
@@ -397,6 +400,7 @@ function summaryTsv(): string {
     "failed",
     "unknown",
     "without_errors",
+    "critical",
     ...SEVERITIES.map(severityKey),
     "assets",
     "files_streamed",
@@ -415,7 +419,7 @@ function summaryTsv(): string {
     const severity = (key: string) => done.reduce((total, capsule) => total + severityCounts(capsule)[key], 0);
     const withoutErrors = done.filter((capsule) => {
       const counts = severityCounts(capsule);
-      return counts.critical + counts.error === 0;
+      return counts.error === 0;
     }).length;
     return [
       tag,
@@ -426,6 +430,7 @@ function summaryTsv(): string {
       status("failed"),
       status("unknown"),
       withoutErrors,
+      0,
       ...SEVERITIES.map((name) => severity(severityKey(name))),
       sum((capsule) => capsule.files),
       done.reduce((total, capsule) => total + capsule.files, 0),

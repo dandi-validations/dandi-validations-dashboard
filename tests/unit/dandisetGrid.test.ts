@@ -29,7 +29,7 @@ function counts(values: Partial<SeverityCounts>): SeverityCounts {
 
 describe("categoryOf by worst severity", () => {
   it.each([
-    [{ critical: 1, hint: 4 }, "sev-error", "Error"],
+    [{ error: 1, hint: 4 }, "sev-error", "Error"],
     [{ error: 2, warning: 9 }, "sev-error", "Error"],
     [{ warning: 1, hint: 3 }, "sev-warning", "Warning"],
     [{ hint: 1, info: 30 }, "sev-hint", "Hint"],

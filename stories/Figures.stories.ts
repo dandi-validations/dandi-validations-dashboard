@@ -90,7 +90,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
       }),
     ),
   severity: () => {
-    const counts = capsules[0].severities ?? { critical: 0, error: 0, warning: 0, hint: 0, info: 0 };
+    const counts = capsules[0].severities ?? { error: 0, warning: 0, hint: 0, info: 0 };
     const legend = el("div", "legend");
     renderLegend(legend, severityLegend([counts]));
     return card("Issue results by severity", tallBar(severityParts(counts), null, "Issue results"), legend);
