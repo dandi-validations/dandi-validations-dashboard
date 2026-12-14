@@ -112,6 +112,11 @@ export function parseTerms(query: string): QueryTerm[] {
   return terms;
 }
 
+/** The qualifier a name stands for, if any. */
+export function qualifierOf(name: string): Qualifier | null {
+  return NAMES.get(name.toLowerCase()) ?? null;
+}
+
 /** The term the caret is in or just after, or an empty one where a new term would start. */
 export function termAt(query: string, caret: number): QueryTerm {
   return (

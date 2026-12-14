@@ -1,12 +1,15 @@
-// What the dropdown under the issue search suggests for the term being typed, after the record
-// search of CodyCBakerPhD/website and the DANDI Compute dashboard's: the qualifiers, then the values
-// the issues in view actually have, each with how many issues the search would then show.
+// What the issue search's dropdown and an issue's tags write into it, after the record search of
+// CodyCBakerPhD/website and the DANDI Compute dashboard's: the dropdown suggests, for the term being
+// typed, the qualifiers, then the values the issues in view actually have, each with how many issues
+// the search would then show; a tag puts its term in the search, or takes it out.
 import { plural } from "./format";
 import {
   QUALIFIERS,
   closestQualifier,
   matchesIssueQuery,
   parseIssueQuery,
+  parseTerms,
+  qualifierOf,
   readCountRange,
   termAt,
   type CountField,
@@ -207,4 +210,25 @@ export function applySuggestion(
   const inserted = suggestion.complete ? `${suggestion.text} ` : suggestion.text;
   const next = before + inserted + (suggestion.complete ? after.trimStart() : after);
   return { query: next, caret: before.length + inserted.length };
+}
+
+/** Whether a term is the tag `key:value`, written as it is or in another case, and not excluded. */
+function isTag(term: QueryTerm, key: string, value: string): boolean {
+  return (
+    !term.negated && term.qualifier === qualifierOf(key) && term.value.trim().toLowerCase() === value.toLowerCase()
+  );
+}
+
+/** Whether the search has the tag `key:value` in it. */
+export function hasTag(query: string, key: string, value: string): boolean {
+  return parseTerms(query).some((term) => isTag(term, key, value));
+}
+
+/** The search with the tag `key:value` taken out if it has it, or else added at its end. */
+export function toggleTag(query: string, key: string, value: string): string {
+  const terms = parseTerms(query);
+  const kept = terms.filter((term) => !isTag(term, key, value));
+  if (kept.length < terms.length) return kept.map((term) => query.slice(term.start, term.end)).join(" ");
+  const before = query.trimEnd();
+  return `${before}${before ? " " : ""}${formatTerm(key, value)}`;
 }

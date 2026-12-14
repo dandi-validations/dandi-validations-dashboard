@@ -3,6 +3,8 @@ import { dandisetsByIssue } from "../../src/lib/issueQuery";
 import {
   applySuggestion,
   formatTerm,
+  hasTag,
+  toggleTag,
   suggestIssueTerms,
   type Suggestion,
   type SuggestionGroup,
@@ -133,5 +135,37 @@ describe("formatTerm", () => {
   it("quotes a value with a space or a quote, and marks an excluded one", () => {
     expect(formatTerm("validator", "pynwb")).toBe("validator:pynwb");
     expect(formatTerm("standard", 'a "b" c', true)).toBe('-standard:"a b c"');
+  });
+});
+
+describe("hasTag and toggleTag", () => {
+  it.each([
+    ["validator:pynwb", true],
+    ["x Validator:PYNWB", true],
+    ['validator:"pynwb"', true],
+    ["-validator:pynwb", false],
+    ["validator:pynwb,nwbinspector", false],
+    ["pynwb", false],
+  ])("finds the tag validator:pynwb in %j: %s", (query, found) => {
+    expect(hasTag(query, "validator", "pynwb")).toBe(found);
+  });
+
+  it("finds assets under their other name", () => {
+    expect(hasTag("files:>10", "assets", ">10")).toBe(true);
+  });
+
+  it.each([
+    ["", "standard:NWB"],
+    ["allen  ", "allen standard:NWB"],
+    ["allen standard:nwb  x", "allen x"],
+    ["standard:NWB", ""],
+    ["-standard:NWB", "-standard:NWB standard:NWB"],
+  ])("toggles standard:NWB in %j to %j", (query, toggled) => {
+    expect(toggleTag(query, "standard", "NWB")).toBe(toggled);
+  });
+
+  it("quotes a value with a space", () => {
+    expect(toggleTag("", "standard", "DANDI LAYOUT")).toBe('standard:"DANDI LAYOUT"');
+    expect(toggleTag('standard:"DANDI LAYOUT"', "standard", "DANDI LAYOUT")).toBe("");
   });
 });

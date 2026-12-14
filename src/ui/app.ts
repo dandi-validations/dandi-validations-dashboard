@@ -4,17 +4,17 @@
 // Following a link changes the query string in place, so every view can be linked to and the
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
-import { matchesControls } from "../lib/filters";
+import { matchesControls, type IssueFilter } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
 import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
-import { suggestIssueTerms } from "../lib/issueSuggestions";
+import { hasTag, suggestIssueTerms, toggleTag } from "../lib/issueSuggestions";
 import { issueKey, orderIssues, validatorsOf, type CommonIssue, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
-import { renderCommonIssues, renderQueryNotes, type DandisetLinks } from "./commonIssues";
+import { renderCommonIssues, renderQueryNotes, type DandisetLinks, type IssueTags } from "./commonIssues";
 import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
 import { dandisetRows, renderDandisetsTable, type Sort } from "./dandisets";
 import type { AppElements } from "./elements";
@@ -150,19 +150,34 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   // The overview of a tag
   // ---------------------------------------------------------------------------------------------
 
+  /** Redraws the issues for the filters, and keeps the URL and the tabs' links up with the search. */
+  function onIssueFilter(filter: IssueFilter): void {
+    issuesShown = ISSUES_SHOWN;
+    const search = filter.query.trim() || null;
+    if (search !== route.search) {
+      route = { ...route, search };
+      writeSearchSoon();
+      renderTabs();
+    }
+    renderIssues();
+  }
+
   const issueControls = createFilterControls(
     { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
-    (filter) => {
-      issuesShown = ISSUES_SHOWN;
-      const search = filter.query.trim() || null;
-      if (search !== route.search) {
-        route = { ...route, search };
-        writeSearchSoon();
-        renderTabs();
-      }
-      renderIssues();
-    },
+    onIssueFilter,
   );
+
+  const issueTags: IssueTags = {
+    has: (key, value) => hasTag(issueControls.filter.query, key, value),
+    toggle: (key, value) => {
+      issueControls.setQuery(toggleTag(issueControls.filter.query, key, value));
+      onIssueFilter(issueControls.filter);
+      // Brings the search back into view, so that what the click did can be seen.
+      const top = els.issueFilters.getBoundingClientRect().top;
+      const header = win.document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      if (top < header) win.scrollTo({ top: win.scrollY + top - header - 12, behavior: "smooth" });
+    },
+  };
   createIssueSearch({ input: els.issueSearch, list: els.issueSearchSuggestions }, (query, caret) => {
     const issues = (records?.commonIssues ?? []).filter((issue) => matchesControls(issue, issueControls.filter));
     return suggestIssueTerms(query, caret, issues, dandisetsOf);
@@ -236,6 +251,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       records.state,
       issuesShown,
       dandisetLinks,
+      issueTags,
     );
     if (records.commonIssues === null) els.issuesEmpty.textContent = "The issues of this capsule tag were not counted.";
     const matrix = orderMatrix(

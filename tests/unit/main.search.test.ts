@@ -63,6 +63,21 @@ describe("a search of the common issues in the URL", () => {
     expect(names()).toEqual(["NWBI.check_electrodes_location_allen_ccf"]);
   });
 
+  it("puts an issue's tag in the search, and takes it out again", async () => {
+    type("allen");
+    const tag = (): HTMLButtonElement =>
+      [...el("issues-list").querySelectorAll<HTMLButtonElement>(".issue-tag")].find((each) =>
+        each.textContent?.endsWith("nwbinspector"),
+      )!;
+    tag().click();
+    expect(el<HTMLInputElement>("issue-search").value).toBe("allen validator:nwbinspector");
+    expect(tag().getAttribute("aria-pressed")).toBe("true");
+    await vi.waitFor(() => expect(query()).toBe("allen validator:nwbinspector"));
+    tag().click();
+    expect(el<HTMLInputElement>("issue-search").value).toBe("allen");
+    expect(tag().getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("notes a slip in a qualifier's name", () => {
     type("validatr:pynwb");
     expect(el("issue-search-note").hidden).toBe(false);

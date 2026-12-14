@@ -180,14 +180,15 @@ describe("the overview of a capsule tag", () => {
   });
 
   it("opens an issue onto the Dandisets that have it", () => {
-    const details = el("issues-list").querySelectorAll("details")[3];
+    const row = el("issues-list").querySelectorAll("li")[3];
+    const details = row.querySelector("details")!;
     details.open = true;
     details.dispatchEvent(new Event("toggle"));
-    expect(texts(details, ".mini-table tbody td:first-child")).toEqual(["999001", "999002"]);
-    expect(details.querySelector(".issue-body .hint")?.textContent).toContain("Grouped from 2 IDs");
+    expect(texts(row, ".mini-table tbody td:first-child")).toEqual(["999001", "999002"]);
+    expect(row.querySelector(".issue-body .hint")?.textContent).toContain("Grouped from 2 IDs");
     // Toggling again keeps the body it built.
     details.dispatchEvent(new Event("toggle"));
-    expect(details.querySelectorAll(".issue-body").length).toBe(1);
+    expect(row.querySelectorAll(".mini-table").length).toBe(1);
   });
 
   it("filters the issues by severity, search and validator, and counts what is shown", () => {
