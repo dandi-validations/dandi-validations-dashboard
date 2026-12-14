@@ -41,7 +41,8 @@ Both workflows print how far behind `main` the branch is; if it is behind, merge
 
 ## TurboSnap: a story's inputs outside its imports are externals
 
-The Storybook project runs TurboSnap (`--only-changed` in `chromatic-publish.yml`): a story is snapshotted again only when a file it imports changed since the baseline, and every other story keeps its old snapshot.
+The Storybook project runs TurboSnap (`--only-changed` in the `publish` job of `chromatic-storybook.yml`) for this repository's own commits: a story is snapshotted again only when a file it imports changed since the baseline, and every other story keeps its old snapshot.
+A fork's pull request, uploaded by `chromatic-publish.yml` with none of its files on disk, is snapshotted in full.
 TurboSnap follows imports alone, so a file a story depends on some other way never marks it changed, and a change to it is accepted unseen.
 Every such file is an `--externals` entry in that workflow, which retakes every story when it changes: today the assets `staticDirs` serves to the App story (`src/assets/**`) and the Vite config the Storybook build loads.
 When a story starts reading something it does not import (a `staticDirs` path, a file fetched at runtime, a build-time define), add it there.
