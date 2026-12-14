@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-DV52S4_s.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Ch301N-y.css">
+    <script type="module" crossorigin src="./assets/index-CT9sC8NF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CabLvP9S.css">
   </head>
   <body>
     <header class="site-header">
@@ -231,7 +231,26 @@
           <section class="view-section" id="dandisets-card" aria-labelledby="dandisets-title">
             <h2 id="dandisets-title" class="section-title">Dandisets</h2>
             <div id="kpis" class="totals" aria-label="This capsule tag at a glance"></div>
-            <div class="ControllerContainer" role="group" aria-label="Find a Dandiset">
+            <!-- A grid of a tile each, for the hundreds of Dandisets a tag has, or the table of their figures;
+                 the gear sets the grid up. -->
+            <div class="ControllerContainer dandisets-controls" role="group" aria-label="Show the Dandisets">
+              <div class="radio-toggle layout-toggle" role="group" aria-label="Show the Dandisets as">
+                <button type="button" id="layout-grid-btn" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+                    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+                    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+                    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+                  </svg>
+                  Grid
+                </button>
+                <button type="button" id="layout-table-btn" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3.5 5.5h17M3.5 12h17M3.5 18.5h17" />
+                  </svg>
+                  Table
+                </button>
+              </div>
               <input
                 type="search"
                 id="dandiset-search"
@@ -240,9 +259,57 @@
                 aria-label="Find a Dandiset"
                 autocomplete="off"
               />
+              <button
+                type="button"
+                id="grid-settings-btn"
+                class="settings-btn"
+                aria-expanded="false"
+                aria-controls="grid-settings-panel"
+                aria-label="Settings"
+                title="Settings"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  />
+                </svg>
+              </button>
+              <!-- The order is the table's too; the tiles' size and coloring are the grid's alone. -->
+              <div id="grid-settings-panel" class="settings-panel" role="group" aria-label="Settings" hidden>
+                <div id="tile-settings" class="settings-group">
+                  <div class="setting">
+                    <label for="tile-size">Tile size</label>
+                    <div class="setting-control">
+                      <input type="range" id="tile-size" min="8" max="72" step="4" value="20" />
+                      <output id="tile-size-value" for="tile-size">20 px</output>
+                    </div>
+                  </div>
+                  <div class="setting">
+                    <span id="coloring-label" class="radio-label">Color by</span>
+                    <div class="radio-toggle" role="group" aria-labelledby="coloring-label">
+                      <button type="button" id="coloring-severity-btn" aria-pressed="true">Worst severity</button>
+                      <button type="button" id="coloring-share-btn" aria-pressed="false">Assets with issues</button>
+                      <button type="button" id="coloring-status-btn" aria-pressed="false">Status</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="setting">
+                  <label for="grid-order">Order by</label>
+                  <div class="setting-control">
+                    <select id="grid-order"></select>
+                    <div class="radio-toggle" role="group" aria-label="Order direction">
+                      <button type="button" id="grid-ascending-btn" aria-pressed="true">Ascending</button>
+                      <button type="button" id="grid-descending-btn" aria-pressed="false">Descending</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div id="severity-legend" class="legend" aria-label="Results by severity"></div>
-            <div class="table-scroll">
+            <div id="grid-legend" class="legend" aria-label="What the tiles' colors say"></div>
+            <ul id="dandisets-grid" class="dandiset-grid" aria-label="The Dandisets"></ul>
+            <div id="severity-legend" class="legend" aria-label="Results by severity" hidden></div>
+            <div id="dandisets-table-scroll" class="table-scroll" hidden>
               <table id="dandisets-table" class="data-table dandisets-table"></table>
             </div>
             <p id="dandisets-empty" class="empty" hidden></p>
