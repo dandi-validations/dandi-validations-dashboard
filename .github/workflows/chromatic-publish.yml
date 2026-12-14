@@ -1,14 +1,15 @@
 name: Chromatic publish
 
 # Uploads what `chromatic-storybook.yml` and `chromatic-playwright.yml` built for a fork's pull
-# request to Chromatic; this repository's own commits upload from those workflows' `publish` jobs.
-# `workflow_run` runs this file as it is on the default branch, with the repository's secrets, which
-# a fork's own runs never get. It holds the project tokens while handling a commit from a fork, so
+# request, or for a branch Dependabot pushed, to Chromatic; this repository's other commits upload
+# from those workflows' `publish` jobs. `workflow_run` runs this file as it is on the default branch,
+# with the repository's secrets, which a fork's own runs never get and Dependabot's runs get only as
+# Dependabot secrets. It holds the project tokens while handling a commit from a fork, so
 # nothing from that commit executes here: the CLI is installed from the default branch, the commit is
 # fetched but never checked out (the CLI needs only its git history, which is how Chromatic picks the
 # baselines to compare against), and the Storybook is the artifact. With no files on disk TurboSnap
-# cannot trace a change, so a fork's commit is snapshotted in full. GitHub reports this run on the
-# default branch, not on the pull request, so it reports its result on the fork's commit itself.
+# cannot trace a change, so such a commit is snapshotted in full. GitHub reports this run on the
+# default branch, not on the pull request, so it reports its result on the built commit itself.
 
 on:
   workflow_run:
@@ -26,16 +27,17 @@ jobs:
   publish:
     name: Publish to Chromatic
     # The template has no Chromatic projects, and a fork running these workflows on its own pushes
-    # has no project tokens to publish with. Only a fork's commit is uploaded here.
+    # has no project tokens to publish with. Only a fork's commit, or Dependabot's, is uploaded here.
     if: >-
       github.event.repository.fork == false
       && github.event.workflow_run.conclusion == 'success'
-      && github.event.workflow_run.head_repository.full_name != github.repository
+      && (github.event.workflow_run.head_repository.full_name != github.repository
+          || github.event.workflow_run.actor.login == 'dependabot[bot]')
     runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
-      # For the status this job reports on the fork's commit.
+      # For the status this job reports on the built commit.
       statuses: write
     steps:
       - name: Report the upload as started

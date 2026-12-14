@@ -73,22 +73,23 @@ jobs:
           CHROMATIC_STATIC_VERSION: "true"
 
       - name: Upload Storybook
-        # For the `publish` job below, or, for a fork's pull request, under the name
-        # `chromatic-publish.yml` downloads; kept a day, long enough for either to run.
+        # For the `publish` job below, or, for a fork's pull request or Dependabot's branch, under
+        # the name `chromatic-publish.yml` downloads; kept a day, long enough for either to run.
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ github.event_name == 'push' && 'storybook' || 'chromatic-build' }}
+          name: ${{ github.event_name == 'push' && github.actor != 'dependabot[bot]' && 'storybook' || 'chromatic-build' }}
           path: storybook-static/
           retention-days: 1
 
   publish:
     # This repository's own commits upload here, in the run that built them, so the upload is a check
     # on the commit and its pull request like any other, and a change to it runs on its own branch
-    # before it merges. A fork's pull request gets no token in its run; `chromatic-publish.yml`
-    # uploads it instead.
+    # before it merges. A fork's pull request, and a branch Dependabot pushed, get no token in
+    # their runs (Dependabot's get only Dependabot secrets); `chromatic-publish.yml` uploads them
+    # instead.
     name: Publish to Chromatic (Storybook)
     needs: chromatic
-    if: github.event_name == 'push' && github.event.repository.fork == false
+    if: github.event_name == 'push' && github.event.repository.fork == false && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
