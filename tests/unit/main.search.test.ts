@@ -36,6 +36,9 @@ describe("a search of the common issues in the URL", () => {
     el("issue-search").dispatchEvent(new Event("focus"));
     expect(el("issue-search-suggestions").hidden).toBe(false);
     expect(options().map((option) => option.textContent)).toEqual(["validator:nwbinspector3 issues"]);
+    expect(el("issue-search-suggestions").querySelector(".search-tip")?.textContent).toBe(
+      "Commas take any of several, as in validator:pynwb,nwbinspector.",
+    );
     options()[0].click();
     expect(el<HTMLInputElement>("issue-search").value).toBe("severity:warning validator:nwbinspector ");
     expect(el("issue-search-suggestions").hidden).toBe(true);

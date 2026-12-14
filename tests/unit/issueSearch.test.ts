@@ -114,6 +114,31 @@ describe("the issue search's dropdown", () => {
     expect(suggest).toHaveBeenLastCalledWith("validator:", 10);
   });
 
+  it("ends the list with a hint, when one is given, which the arrow keys pass over", () => {
+    document.body.innerHTML = '<input id="search"><ul id="suggestions" hidden></ul>';
+    input = document.querySelector("input")!;
+    list = document.querySelector("ul")!;
+    const tip = vi.fn((query: string) => (query === "" ? ["Put ", { code: "-" }, " in front."] : null));
+    createIssueSearch({ input, list }, suggest, tip);
+    input.dispatchEvent(new Event("focus"));
+    const hint = list.lastElementChild!;
+    expect(hint.className).toBe("search-tip");
+    expect(hint.getAttribute("role")).toBe("presentation");
+    expect(hint.textContent).toBe("Put - in front.");
+    expect(hint.querySelector("code")?.textContent).toBe("-");
+    expect(tip).toHaveBeenLastCalledWith("", 0);
+    key("ArrowUp");
+    expect(input.getAttribute("aria-activedescendant")).toBe("suggestions-2");
+    input.value = "x";
+    input.dispatchEvent(new Event("input"));
+    expect(list.querySelector(".search-tip")).toBe(null);
+  });
+
+  it("gives no hint unless asked to", () => {
+    input.dispatchEvent(new Event("focus"));
+    expect(list.querySelector(".search-tip")).toBe(null);
+  });
+
   it("keeps the focus in the search when the list is pressed, and follows the caret", () => {
     input.dispatchEvent(new Event("focus"));
     const press = new MouseEvent("mousedown", { cancelable: true });
