@@ -166,7 +166,10 @@
   --mark: var(--status-good);
 }
 /* A capsule that stalled is no severity's color, and one that failed is an error's red struck through with
-   dark bars, which every mark that can be failed lays over its color (see --mark-pattern below). */
+   dark bars, which every mark that can be failed lays over its color (see --mark-pattern below). Those marks
+   set background-color and background-image apart, never the background shorthand from a var() beside a
+   longhand: the CSSOM writes such a shorthand's longhands out empty, and Chromatic's archive, which keeps
+   the CSSOM's text, then draws them without their color. */
 .status-failed {
   --mark: var(--status-failed);
   --mark-pattern: repeating-linear-gradient(135deg, transparent 0 3px, var(--status-failed-bars) 3px 5px);
@@ -955,7 +958,7 @@ label,
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--mark, var(--color-text-secondary));
+  background-color: var(--mark, var(--color-text-secondary));
   background-image: var(--mark-pattern, none);
 }
 
@@ -992,7 +995,7 @@ label,
 .segment {
   flex: 1 1 0;
   min-width: 3px;
-  background: var(--mark);
+  background-color: var(--mark);
   background-image: var(--mark-pattern, none);
 }
 .segment:hover {
@@ -1362,7 +1365,7 @@ label,
   width: 100%;
   max-width: 24px;
   border-radius: 4px 4px 0 0;
-  background: var(--mark);
+  background-color: var(--mark);
   background-image: var(--mark-pattern, none);
 }
 .runtime-count {
