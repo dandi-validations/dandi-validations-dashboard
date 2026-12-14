@@ -3,6 +3,7 @@
 // Status tab is about no tag: it reads only the jobs, and reads nothing of the records until left.
 // Following a link changes the query string in place, so every view can be linked to and the
 // browser's Back button walks back through them.
+import type { Capsule } from "../lib/capsules";
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesControls, type IssueFilter } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
@@ -363,10 +364,11 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     return shownTag === tag && route.dandiset === dandisetId;
   }
 
-  function readResultsOf(tag: string, dandisetId: string): void {
+  function readResultsOf(tag: string, capsule: Capsule): void {
+    const { dandisetId } = capsule;
     const key = `${tag}/${dandisetId}`;
     results.set(key, { kind: "loading", loaded: 0, total: null });
-    loadResults(dandisetId, tag, fetchText, {
+    loadResults(capsule, tag, fetchText, {
       fresh: revalidate,
       onProgress: (progress) => {
         results.set(key, { kind: "loading", loaded: progress.loaded, total: progress.total });
@@ -389,7 +391,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     const dandisetId = route.dandiset;
     if (!tag || !dandisetId) return;
     const capsule = records?.capsules.find((each) => each.dandisetId === dandisetId);
-    if (capsule?.status === "successful" && !results.has(`${tag}/${dandisetId}`)) readResultsOf(tag, dandisetId);
+    if (capsule?.status === "successful" && !results.has(`${tag}/${dandisetId}`)) readResultsOf(tag, capsule);
     dandisetView.show(context(tag, dandisetId));
   }
 

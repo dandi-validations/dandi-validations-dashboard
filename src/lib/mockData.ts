@@ -2,7 +2,10 @@
 // written out as the very files the records publish (summary.tsv, capsules.tsv,
 // common_issues.tsv, capsule_issues.jsonl, each capsule's validation.jsonl and the jobs.json of
 // their Validate jobs) and served at their real URLs, so every view of them is drawn by the code
-// that draws the real ones.
+// that draws the real ones. The newer tag's branch and capsules also publish gzipped copies, listed
+// in a manifest, as the records do now; the older tag's are as they were before. Each copy is
+// served here as the text it unpacks to, and no SHA-256 is given, since the mock records are never
+// kept between visits.
 //
 // Every value is fixed, so every snapshot of them comes out alike, and obviously made up: the
 // Dandisets are 999001 and up, the validators are all version 0.0.x, and the runs are in 2000.
@@ -11,11 +14,22 @@ import type { Clock } from "./format";
 import { issueKey, type IssueIdentity } from "./issues";
 import { issueName } from "./results";
 import { SEVERITIES, severityKey, type Severity } from "./severity";
-import { JOBS_URL, SUMMARY_URL, recordsFileUrl, resultsUrl } from "./sources";
+import {
+  JOBS_URL,
+  SUMMARY_GZIP_URL,
+  SUMMARY_URL,
+  recordsFileUrl,
+  recordsManifestUrl,
+  resultsUrl,
+  type RecordsFile,
+} from "./sources";
 import type { CapsuleStatus } from "./status";
 
 export const MOCK_TAG = "d0.0.2s0.0.2n0.0.2p0.0.2h0.0.2b0.0.2v0.0.2";
 export const MOCK_OLDER_TAG = "d0.0.1s0.0.1n0.0.1p0.0.1h0.0.1b0.0.1v0.0.1";
+
+/** Whether a tag's branch and capsules publish gzipped copies, as the newer one's do. */
+const gzipped = (tag: string): boolean => tag === MOCK_TAG;
 
 interface MockIssue {
   id: string;
@@ -295,6 +309,7 @@ function capsulesTsv(tag: string): string {
     "files_streamed",
     "files_missing_content",
     "files_with_issues",
+    ...(gzipped(tag) ? ["results_sha256", "results_gzipped"] : []),
   ];
   const rows = CAPSULES[tag].map((capsule) => {
     const done = capsule.status === "successful";
@@ -315,6 +330,7 @@ function capsulesTsv(tag: string): string {
       done ? capsule.files : "n/a",
       done ? 0 : "n/a",
       done ? filesWithIssues(capsule) : "n/a",
+      ...(gzipped(tag) ? ["n/a", done ? "true" : "n/a"] : []),
     ];
   });
   return tsv([header, ...rows]);
@@ -532,17 +548,31 @@ function jobsJson(): string {
 
 /** Every file the mock records hold, by the URL the real one is read from. */
 export function mockFiles(): Map<string, string> {
+  const summary = summaryTsv();
   const files = new Map<string, string>([
-    [SUMMARY_URL, summaryTsv()],
+    [SUMMARY_URL, summary],
+    [SUMMARY_GZIP_URL, summary],
     [JOBS_URL, jobsJson()],
   ]);
   for (const tag of [MOCK_TAG, MOCK_OLDER_TAG]) {
-    files.set(recordsFileUrl(tag, "capsules.tsv"), capsulesTsv(tag));
-    files.set(recordsFileUrl(tag, "common_issues.tsv"), commonIssuesTsv(tag));
-    files.set(recordsFileUrl(tag, "capsule_issues.jsonl"), capsuleIssuesJsonl(tag));
+    const tables: [RecordsFile, string][] = [
+      ["capsules.tsv", capsulesTsv(tag)],
+      ["common_issues.tsv", commonIssuesTsv(tag)],
+      ["capsule_issues.jsonl", capsuleIssuesJsonl(tag)],
+    ];
+    for (const [file, text] of tables) {
+      files.set(recordsFileUrl(tag, file), text);
+      if (gzipped(tag)) files.set(recordsFileUrl(tag, file, true), text);
+    }
+    if (gzipped(tag)) {
+      const listed = Object.fromEntries(tables.map(([file]) => [file, { gzip: `${file}.gz` }]));
+      files.set(recordsManifestUrl(tag), JSON.stringify({ files: listed }));
+    }
     for (const capsule of CAPSULES[tag]) {
       if (capsule.status === "successful" && capsule.published !== false) {
-        files.set(resultsUrl(capsule.dandisetId, tag), validationJsonl(capsule, tag));
+        const results = validationJsonl(capsule, tag);
+        files.set(resultsUrl(capsule.dandisetId, tag), results);
+        if (gzipped(tag)) files.set(resultsUrl(capsule.dandisetId, tag, true), results);
       }
     }
   }

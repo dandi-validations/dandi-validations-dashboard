@@ -11,7 +11,7 @@ import { countChangelogVersions } from "@brain-bbqs/ui";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MOCK_TAG } from "../../src/lib/mockData";
 import { THEME_KEY } from "../../src/lib/settings";
-import { SUMMARY_URL } from "../../src/lib/sources";
+import { SUMMARY_GZIP_URL, recordsFileUrl, recordsManifestUrl } from "../../src/lib/sources";
 import { bootMain, el, githubFetch, stubScrolling } from "./helpers/mainHarness";
 
 const WHATS_NEW_RECENT_VERSIONS = 3;
@@ -27,11 +27,16 @@ describe("main.ts boot", () => {
     expect(el("version-indicator").textContent).toMatch(/^v\d+\.\d+\.\d+$/);
   });
 
-  it("reads the summary, then the newest tag's records, from GitHub", async () => {
+  it("reads the summary, then the newest tag's manifest and the gzipped records it lists, from GitHub", async () => {
     await vi.waitFor(() => expect(el("dashboard").hidden).toBe(false));
     expect(el("load-card").hidden).toBe(true);
-    expect(fetchMock.calls[0].url).toBe(SUMMARY_URL);
-    expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`).length).toBe(1);
+    expect(fetchMock.calls.slice(0, 2).map((call) => call.url)).toEqual([
+      SUMMARY_GZIP_URL,
+      recordsManifestUrl(MOCK_TAG),
+    ]);
+    expect(fetchMock.callsTo(`/${MOCK_TAG}/capsules.tsv`).map((call) => call.url)).toEqual([
+      recordsFileUrl(MOCK_TAG, "capsules.tsv", true),
+    ]);
     expect(el("tags-table").querySelector("[aria-current='true'] .tag-link")?.textContent).toBe(MOCK_TAG);
     expect(document.title).toBe("DANDI Validations");
   });
