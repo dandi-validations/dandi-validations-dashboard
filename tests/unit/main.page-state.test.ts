@@ -158,6 +158,13 @@ describe("every view's state in its URL", () => {
     expect(open.map((row) => row.querySelector(".issue-name")?.textContent)).toEqual([ASSET]);
     expect(open[0].querySelector(".result-list")).not.toBe(null);
     expect(url()).toBe(`/?test&mock_data&dandiset=999001&group=file&severity=warning&open=${ASSET}`);
+    // Closed by hand, and opened again.
+    open[0].open = false;
+    open[0].dispatchEvent(new Event("toggle"));
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&group=file&severity=warning");
+    open[0].open = true;
+    open[0].dispatchEvent(new Event("toggle"));
+    expect(url()).toBe(`/?test&mock_data&dandiset=999001&group=file&severity=warning&open=${ASSET}`);
     // Grouped by issue again, no asset is open; each page more of them is shown is written as they are.
     el("group-issues-btn").click();
     expect(url()).toBe("/?test&mock_data&dandiset=999001&severity=warning");
@@ -169,8 +176,12 @@ describe("every view's state in its URL", () => {
     go("?test&mock_data&dandiset=999001&issue=NWBI.check_subject_age&q=age&shown=100");
     await vi.waitFor(() => expect(el("pinned-issue").hidden).toBe(false));
     await vi.waitFor(() => expect(el("results-status").classList.contains("loaded")).toBe(true));
-    // The issue pinned is open, though the URL opens nothing.
-    expect(el("dandiset-issues").querySelector<HTMLDetailsElement>("details")?.open).toBe(true);
+    // The issue pinned is open, though the URL opens nothing, and closing it writes nothing either.
+    const pinned = el("dandiset-issues").querySelector<HTMLDetailsElement>("details")!;
+    expect(pinned.open).toBe(true);
+    pinned.open = false;
+    pinned.dispatchEvent(new Event("toggle"));
+    expect(url()).toBe("/?test&mock_data&dandiset=999001&issue=NWBI.check_subject_age&q=age&shown=100");
     expect(href("unpin-issue-link")).toBe("/?test&mock_data&dandiset=999001&q=age");
     const search = el<HTMLInputElement>("result-search");
     search.value = "subject";
