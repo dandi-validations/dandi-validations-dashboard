@@ -7,7 +7,7 @@ import { SourceError, type FetchText } from "../lib/fetchText";
 import { matchesControls, type IssueFilter } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
 import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
-import { hasTag, suggestIssueTerms, toggleTag } from "../lib/issueSuggestions";
+import { hasTag, suggestIssueTerms, suggestionTip, toggleTag } from "../lib/issueSuggestions";
 import { issueKey, orderIssues, validatorsOf, type CommonIssue, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
@@ -178,10 +178,14 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       if (top < header) win.scrollTo({ top: win.scrollY + top - header - 12, behavior: "smooth" });
     },
   };
-  createIssueSearch({ input: els.issueSearch, list: els.issueSearchSuggestions }, (query, caret) => {
-    const issues = (records?.commonIssues ?? []).filter((issue) => matchesControls(issue, issueControls.filter));
-    return suggestIssueTerms(query, caret, issues, dandisetsOf);
-  });
+  createIssueSearch(
+    { input: els.issueSearch, list: els.issueSearchSuggestions },
+    (query, caret) => {
+      const issues = (records?.commonIssues ?? []).filter((issue) => matchesControls(issue, issueControls.filter));
+      return suggestIssueTerms(query, caret, issues, dandisetsOf);
+    },
+    suggestionTip,
+  );
 
   /** Puts the route's search in the issue filters, redrawing the issues if it changed. */
   function applySearch(): void {

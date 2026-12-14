@@ -683,6 +683,22 @@ label,
   font-weight: 600;
   color: var(--color-text);
 }
+/* A hint on what the options do not show, under them; the arrow keys pass over it. */
+.search-tip {
+  max-width: 26rem;
+  margin: 4px 0 0;
+  padding: 7px 10px 5px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.78em;
+  line-height: 1.45;
+}
+.search-tip code {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  white-space: nowrap;
+}
 /* A qualifier's description lines up in a column beside its key. */
 .search-option-qualifier .search-option-term {
   flex: 0 0 auto;
@@ -2194,6 +2210,11 @@ details[open] > .issue-summary::before {
   .search-input,
   .search-field {
     width: 100%;
+  }
+  /* As wide as the search box, which spans the bar, and no wider. */
+  .search-suggestions {
+    width: 100%;
+    max-width: 100%;
   }
   /* A row's figures over its columns, two to a line. */
   .runtime-row {

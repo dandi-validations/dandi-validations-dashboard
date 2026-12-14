@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+#### 🚀 Enhancement
+
+- Added a hint under the common issues' search suggestions on excluding a term, quoting a phrase, taking several values or typing a count ([#18](https://github.com/dandi-validations/dandi-validations-dashboard/pull/18))
+
 ## 0.4.1
 
 #### 🐛 Bug Fix

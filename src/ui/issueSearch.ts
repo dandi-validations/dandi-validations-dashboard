@@ -2,7 +2,7 @@
 // Compute dashboard's: it suggests the qualifiers and their values for the term at the caret, and a
 // click (or the arrow keys and Enter) puts one in that term's place. A whole term then applies at
 // once; a qualifier's key leaves the dropdown open on its values.
-import { applySuggestion, type Suggestion, type SuggestionGroup } from "../lib/issueSuggestions";
+import { applySuggestion, type Suggestion, type SuggestionGroup, type TipPart } from "../lib/issueSuggestions";
 import { el } from "./dom";
 
 export interface IssueSearchElements {
@@ -14,10 +14,11 @@ export interface IssueSearch {
   close(): void;
 }
 
-/** Wires the dropdown; `suggest` gives the groups for a search and its caret. */
+/** Wires the dropdown; `suggest` gives the groups for a search and its caret, and `tip` a hint under them. */
 export function createIssueSearch(
   els: IssueSearchElements,
   suggest: (query: string, caret: number) => SuggestionGroup[],
+  tip: (query: string, caret: number) => TipPart[] | null = () => null,
 ): IssueSearch {
   const { input, list } = els;
   let suggestions: Suggestion[] = [];
@@ -65,8 +66,20 @@ export function createIssueSearch(
     return item;
   }
 
+  /** A hint under the options, which the arrow keys pass over. */
+  function tipRow(parts: readonly TipPart[]): HTMLLIElement {
+    const row = el(
+      "li",
+      "search-tip",
+      ...parts.map((part) => (typeof part === "string" ? part : el("code", null, part.code))),
+    );
+    row.setAttribute("role", "presentation");
+    return row;
+  }
+
   function open(): void {
-    const groups = suggest(input.value, input.selectionStart ?? input.value.length);
+    const caret = input.selectionStart ?? input.value.length;
+    const groups = suggest(input.value, caret);
     suggestions = groups.flatMap((group) => group.suggestions);
     if (suggestions.length === 0) {
       close();
@@ -78,6 +91,8 @@ export function createIssueSearch(
       label.setAttribute("role", "presentation");
       return [label, ...group.suggestions.map((suggestion) => option(suggestion, index++))];
     });
+    const hint = tip(input.value, caret);
+    if (hint) rows.push(tipRow(hint));
     list.replaceChildren(...rows);
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");

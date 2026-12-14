@@ -13,6 +13,7 @@ import {
   readCountRange,
   termAt,
   type CountField,
+  type Qualifier,
   type QualifierInfo,
   type QueryTerm,
 } from "./issueQuery";
@@ -196,6 +197,52 @@ export function suggestIssueTerms(
     }
   }
   return groups.filter((group) => group.suggestions.length > 0);
+}
+
+/** A hint's words, some of them code to type. */
+export type TipPart = string | { code: string };
+
+const EVERY_TERM: TipPart[] = [
+  "Every term must match. Put ",
+  { code: "-" },
+  " in front to leave a term out, as in ",
+  { code: "-severity:hint" },
+  ", and quotes around words to find them together, as in ",
+  { code: '"argument missing"' },
+  ".",
+];
+
+/** A value each qualifier with names for its values takes several of, as an example. */
+const SEVERAL: Partial<Record<Qualifier, string>> = {
+  severity: "severity:error,warning",
+  validator: "validator:pynwb,nwbinspector",
+  standard: "standard:NWB,BIDS",
+  dandiset: "dandiset:000020,000021",
+};
+
+const OWN_COUNT: TipPart[] = [
+  "Or type your own: ",
+  { code: "12" },
+  ", ",
+  { code: "<=5" },
+  ", or a range such as ",
+  { code: "5..20" },
+  " or ",
+  { code: "10..*" },
+  ".",
+];
+
+/**
+ * The hint under the suggestions for the term at the caret, on what the dropdown does not show:
+ * for a new term, leaving one out and quoting a phrase; for a qualifier's value, taking several, or
+ * a count of one's own. None while words are typed.
+ */
+export function suggestionTip(query: string, caret: number): TipPart[] | null {
+  const term = termAt(query, caret);
+  if (term.key === null) return term.value === "" || term.value === "-" ? EVERY_TERM : null;
+  if (term.qualifier === null) return null;
+  const several = SEVERAL[term.qualifier];
+  return several === undefined ? OWN_COUNT : ["Commas take any of several, as in ", { code: several }, "."];
 }
 
 /** The search with a suggestion in place of the term at the caret, and where the caret goes. */
