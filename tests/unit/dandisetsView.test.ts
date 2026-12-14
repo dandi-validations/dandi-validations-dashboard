@@ -29,6 +29,7 @@ function elements(): DandisetsElements {
     search: el("input"),
     settingsBtn: el("button"),
     settingsPanel: el("div"),
+    tileSettings: el("div"),
     tileSize: el("input"),
     tileSizeValue: el("output"),
     coloring: { severity: el("button"), share: el("button"), status: el("button") },
@@ -58,13 +59,8 @@ function elements(): DandisetsElements {
     els.tableScroll,
     els.empty,
   );
-  els.settingsPanel.append(
-    els.tileSize,
-    els.tileSizeValue,
-    ...Object.values(els.coloring),
-    els.order,
-    ...Object.values(els.direction),
-  );
+  els.tileSettings.append(els.tileSize, els.tileSizeValue, ...Object.values(els.coloring));
+  els.settingsPanel.append(els.tileSettings, els.order, ...Object.values(els.direction));
   return els;
 }
 
@@ -275,7 +271,7 @@ describe("the gear", () => {
 });
 
 describe("the switch between the grid and the table", () => {
-  it("swaps the grid for the table, in the same order, hiding the gear, and keeps the choice", () => {
+  it("swaps the grid for the table, in the same order, keeping the gear for the order alone, and keeps the choice", () => {
     const { els } = setup();
     els.order.value = "issues";
     els.order.dispatchEvent(new Event("change"));
@@ -287,9 +283,15 @@ describe("the switch between the grid and the table", () => {
     expect(els.grid.hidden).toBe(true);
     expect(els.gridLegend.hidden).toBe(true);
     expect(els.grid.children.length).toBe(0);
-    expect(els.settingsBtn.hidden).toBe(true);
+    // The gear stays, offering only the order, which the table shares; a click on the switch folded it away.
+    expect(els.settingsBtn.hidden).toBe(false);
     expect(els.settingsPanel.hidden).toBe(true);
+    expect(els.tileSettings.hidden).toBe(true);
     expect(tableIds(els)).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
+    els.settingsBtn.click();
+    els.direction.ascending.click();
+    expect(tableIds(els)).toEqual(["999004", "999006", "999003", "999002", "999001", "999005"]);
+    expect(els.settingsPanel.hidden).toBe(false);
     expect(stored()).toEqual({ layout: "table", tileSize: TILE_SIZE.initial, coloring: "severity" });
 
     // A header of the table orders the grid too.
@@ -300,7 +302,7 @@ describe("the switch between the grid and the table", () => {
     expect(els.order.value).toBe("dandiset");
     els.layout.grid.click();
     expect(tileIds(els)).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
-    expect(els.settingsBtn.hidden).toBe(false);
+    expect(els.tileSettings.hidden).toBe(false);
     expect(els.table.children.length).toBe(0);
   });
 });

@@ -281,8 +281,14 @@ test.describe("the dashboard", () => {
 
     await page.locator("#layout-table-btn").click();
     await expect(page.locator("#dandisets-table tbody tr")).toHaveCount(6);
-    await expect(page.locator("#grid-settings-btn")).toBeHidden();
     await expect(page.locator("#dandisets-grid")).toBeHidden();
+    // The gear stays with the table, for the order they share.
+    await page.locator("#grid-settings-btn").click();
+    await expect(page.locator("#grid-order")).toBeVisible();
+    await expect(page.locator("#tile-size")).toBeHidden();
+    await page.locator("#grid-order").selectOption("memory");
+    await expect(page.locator('#dandisets-table th[aria-sort="descending"]')).toHaveText(/Peak memory/);
+    await page.keyboard.press("Escape");
 
     // The next visit opens as this one left the tab.
     await page.reload();

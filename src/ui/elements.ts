@@ -83,6 +83,7 @@ export function getElements() {
       search: required<HTMLInputElement>("dandiset-search"),
       settingsBtn: required<HTMLButtonElement>("grid-settings-btn"),
       settingsPanel: required<HTMLDivElement>("grid-settings-panel"),
+      tileSettings: required<HTMLDivElement>("tile-settings"),
       tileSize: required<HTMLInputElement>("tile-size"),
       tileSizeValue: required<HTMLOutputElement>("tile-size-value"),
       coloring: {

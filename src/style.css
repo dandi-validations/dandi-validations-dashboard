@@ -1636,6 +1636,11 @@ th[aria-sort="descending"] .sort-btn {
   border-radius: var(--radius);
   box-shadow: 0 8px 24px var(--color-shadow);
 }
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .setting {
   display: flex;
   flex-direction: column;
