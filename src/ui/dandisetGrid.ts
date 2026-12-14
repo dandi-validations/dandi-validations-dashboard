@@ -12,14 +12,15 @@ import { swatch } from "./marks";
 import { severityClass, statusClass } from "./palette";
 import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
 
-/** What a Dandiset's tile says on hover: what the table's row gives, one figure a line. */
+/**
+ * What a Dandiset's tile says on hover: what the table's row gives, one figure a line. Its capsule's
+ * status is named only where there are no results to show for it; results say it completed.
+ */
 export function describeDandiset(row: DandisetRow): TooltipContent {
   const { capsule } = row;
-  const rows: TooltipRow[] = [
-    { key: statusClass(capsule.status), value: statusLabel(capsule.status), label: "capsule" },
-  ];
+  const rows: TooltipRow[] = [];
   if (capsule.severities === null) {
-    rows.push({ value: "No results", label: "" });
+    rows.push({ key: statusClass(capsule.status), value: statusLabel(capsule.status), label: "capsule, no results" });
   } else if (issueCount(capsule.severities) === 0) {
     rows.push({ value: "No issues", label: "" });
   } else {
@@ -41,7 +42,7 @@ export function describeDandiset(row: DandisetRow): TooltipContent {
     rows.push({ value: formatCount(row.distinct), label: row.distinct === 1 ? "distinct issue" : "distinct issues" });
   }
   if (capsule.peakRssBytes !== null) rows.push({ value: formatSize(capsule.peakRssBytes), label: "peak memory" });
-  return { title: `Dandiset ${capsule.dandisetId}`, rows, note: "Opens its results" };
+  return { title: `Dandiset ${capsule.dandisetId}`, rows };
 }
 
 /** The tooltip's figures in a line, for a tile's accessible name. */
