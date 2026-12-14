@@ -53,6 +53,8 @@ const FIGURES: Record<string, () => HTMLElement> = {
       state,
       12,
       links,
+      // One tag pressed, as when its term is in the search.
+      { has: (key, value) => key === "validator" && value === "pynwb", toggle: () => {} },
     );
     return card("Common issues", list);
   },

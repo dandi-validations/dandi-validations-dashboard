@@ -10,14 +10,20 @@ const GITHUB = "https://github.com";
 /** One row per capsule tag, on the records' `summary` branch, which every collection replaces. */
 export const SUMMARY_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/summary/summary.tsv`;
 
+/** The same, gzipped, which GitHub serves as it is rather than compressing it again for each of its caches. */
+export const SUMMARY_GZIP_URL = `${SUMMARY_URL}.gz`;
+
 /**
  * Every job there has been of the Validate workflow of every Dandiset repository, on the records'
  * `jobs` branch, which their Watch jobs workflow replaces every 6 hours.
  */
 export const JOBS_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/jobs/jobs.json`;
 
-/** The files every capsule tag's branch of the records holds. */
+/** The files every capsule tag's branch of the records holds, each also gzipped where it has a manifest. */
 export type RecordsFile = "capsules.tsv" | "common_issues.tsv" | "capsule_issues.jsonl";
+
+/** How a gzipped copy is named: the file's name, with `.gz` added. */
+export const GZIP_SUFFIX = ".gz";
 
 const TAG = /^[A-Za-z0-9_.+-]+$/;
 const DANDISET = /^\d{6}$/;
@@ -40,16 +46,23 @@ function checkDandiset(dandisetId: string): void {
   if (!isDandisetId(dandisetId)) throw new Error(`Not a Dandiset: ${dandisetId}`);
 }
 
-export function recordsFileUrl(tag: string, file: RecordsFile): string {
+/** One of a tag's files, or its gzipped copy. */
+export function recordsFileUrl(tag: string, file: RecordsFile, gzip = false): string {
   checkTag(tag);
-  return `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/${tag}/${file}`;
+  return `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/${tag}/${file}${gzip ? GZIP_SUFFIX : ""}`;
 }
 
-/** A capsule's results, on its branch of its Dandiset's repository. */
-export function resultsUrl(dandisetId: string, tag: string): string {
+/** The SHA-256 of each of a tag's files, and the name of its gzipped copy. */
+export function recordsManifestUrl(tag: string): string {
+  checkTag(tag);
+  return `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/${tag}/manifest.json`;
+}
+
+/** A capsule's results, or their gzipped copy, on its branch of its Dandiset's repository. */
+export function resultsUrl(dandisetId: string, tag: string, gzip = false): string {
   checkTag(tag);
   checkDandiset(dandisetId);
-  return `${RAW}/${ORGANIZATION}/${dandisetId}/${tag}/derivatives/validation.jsonl`;
+  return `${RAW}/${ORGANIZATION}/${dandisetId}/${tag}/derivatives/validation.jsonl${gzip ? GZIP_SUFFIX : ""}`;
 }
 
 /** A run of a Dandiset repository's Validate workflow, on GitHub Actions. */

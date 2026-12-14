@@ -1,5 +1,6 @@
 // capsules.tsv: one row per Dandiset validated with a capsule tag, described by capsules.json.
 import { tagOfCapsule } from "./capsuleTag";
+import { readSha256 } from "./digest";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
 import type { SeverityCounts } from "./severity";
 import { readStatus, type CapsuleStatus } from "./status";
@@ -20,6 +21,10 @@ export interface Capsule {
   filesStreamed: number | null;
   filesMissingContent: number | null;
   filesWithIssues: number | null;
+  /** The SHA-256 of its results, or null where the records give none (as before they did). */
+  resultsSha256: string | null;
+  /** Whether its results are also published gzipped. */
+  resultsGzipped: boolean;
 }
 
 const COLUMNS = ["dandiset_id", "capsule", "status", "created_at"];
@@ -51,6 +56,8 @@ export function readCapsules(text: string): Capsule[] {
       filesStreamed: numberCell(row.files_streamed),
       filesMissingContent: numberCell(row.files_missing_content),
       filesWithIssues: numberCell(row.files_with_issues),
+      resultsSha256: readSha256(row.results_sha256),
+      resultsGzipped: textCell(row.results_gzipped) === "true",
     }))
     .sort((a, b) => a.dandisetId.localeCompare(b.dandisetId));
 }

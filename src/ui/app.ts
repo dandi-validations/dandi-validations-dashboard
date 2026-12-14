@@ -3,22 +3,26 @@
 // Status tab is about no tag: it reads only the jobs, and reads nothing of the records until left.
 // Following a link changes the query string in place, so every view can be linked to and the
 // browser's Back button walks back through them.
+import type { Capsule } from "../lib/capsules";
 import { SourceError, type FetchText } from "../lib/fetchText";
-import { matchesIssue } from "../lib/filters";
+import { matchesControls, type IssueFilter } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
-import { orderIssues, validatorsOf, type IssueOrder } from "../lib/issues";
+import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
+import { hasTag, suggestIssueTerms, suggestionTip, toggleTag } from "../lib/issueSuggestions";
+import { issueKey, orderIssues, validatorsOf, type CommonIssue, type IssueOrder } from "../lib/issues";
 import { buildMatrix, orderMatrix, type MatrixOrder } from "../lib/matrix";
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "../lib/severity";
 import type { TagSummary } from "../lib/summary";
-import { renderCommonIssues, type DandisetLinks } from "./commonIssues";
+import { renderCommonIssues, renderQueryNotes, type DandisetLinks, type IssueTags } from "./commonIssues";
 import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
 import { dandisetRows } from "./dandisets";
 import { createDandisetsView } from "./dandisetsView";
 import type { AppElements } from "./elements";
 import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
+import { createIssueSearch } from "./issueSearch";
 import { createJobsView } from "./jobs";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
@@ -27,6 +31,9 @@ import { severityLegend } from "./palette";
 import { createTooltip } from "./tooltip";
 
 const ISSUES_SHOWN = 12;
+const NO_DANDISETS: ReadonlySet<string> = new Set();
+/** How long the URL waits for typing in the search to pause, as Safari throttles frequent history updates. */
+const SEARCH_URL_DELAY_MS = 300;
 const MATRIX_ROWS = 15;
 const TITLE = "DANDI Validations";
 const TAB_TITLES: Record<View, string> = {
@@ -53,6 +60,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   const tags = new Map<string, Promise<TagRecords>>();
   const results = new Map<string, ResultsState>();
   let records: TagRecords | null = null;
+  /** The Dandisets with each issue of the records shown, worked out the first time a search asks. */
+  let issueDandisets: Map<string, ReadonlySet<string>> | null = null;
   let shownTag: string | null = null;
   let issuesShown = ISSUES_SHOWN;
   let matrixOrder: MatrixOrder = "id";
@@ -77,7 +86,24 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     return `${win.location.pathname}${writeRoute(win.location.search, next)}`;
   }
 
+  /** A search typed but not yet in the URL, which catches up once typing pauses. */
+  let searchWrite: number | undefined;
+
+  function writeSearchSoon(): void {
+    win.clearTimeout(searchWrite);
+    searchWrite = win.setTimeout(flushSearch, SEARCH_URL_DELAY_MS);
+  }
+
+  /** Puts a search still waiting in the URL now, before the URL is read or added to. */
+  function flushSearch(): void {
+    if (searchWrite === undefined) return;
+    win.clearTimeout(searchWrite);
+    searchWrite = undefined;
+    win.history.replaceState(win.history.state, "", href(route));
+  }
+
   function navigate(next: Route): void {
+    flushSearch();
     win.history.pushState(null, "", href(next));
     void render();
     win.scrollTo({ top: 0 });
@@ -88,6 +114,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     view: "dandisets",
     dandiset,
     issue: issue ?? null,
+    search: null,
   });
   const dandisetLinks: DandisetLinks = {
     href: (dandiset, issue) => href(dandisetRoute(dandiset, issue)),
@@ -97,8 +124,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock);
 
-  /** A tab of the tag the page shows, as a bare URL leaves it: the newest. */
-  const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view });
+  /** A tab of the tag the page shows (as a bare URL leaves it, the newest), keeping its search. */
+  const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view, search: route.search });
   for (const view of VIEWS) followInPlace(els.tabs[view], () => navigate(tabRoute(view)));
 
   function renderTabs(): void {
@@ -112,20 +139,63 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     }
   }
 
-  win.addEventListener("popstate", () => void render());
+  win.addEventListener("popstate", () => {
+    // The entry left behind keeps the search it had; a search still waiting belonged to it.
+    win.clearTimeout(searchWrite);
+    searchWrite = undefined;
+    void render();
+  });
   followInPlace(els.backLink, () => navigate({ ...EMPTY_ROUTE, tag: shownTag, view: "dandisets" }));
 
   // ---------------------------------------------------------------------------------------------
   // The overview of a tag
   // ---------------------------------------------------------------------------------------------
 
+  /** Redraws the issues for the filters, and keeps the URL and the tabs' links up with the search. */
+  function onIssueFilter(filter: IssueFilter): void {
+    issuesShown = ISSUES_SHOWN;
+    const search = filter.query.trim() || null;
+    if (search !== route.search) {
+      route = { ...route, search };
+      writeSearchSoon();
+      renderTabs();
+    }
+    renderIssues();
+  }
+
   const issueControls = createFilterControls(
     { search: els.issueSearch, severities: els.issueSeverityFilter, validator: els.issueValidatorFilter },
-    () => {
-      issuesShown = ISSUES_SHOWN;
-      renderIssues();
-    },
+    onIssueFilter,
   );
+
+  const issueTags: IssueTags = {
+    has: (key, value) => hasTag(issueControls.filter.query, key, value),
+    toggle: (key, value) => {
+      issueControls.setQuery(toggleTag(issueControls.filter.query, key, value));
+      onIssueFilter(issueControls.filter);
+      // Brings the search back into view, so that what the click did can be seen.
+      const top = els.issueFilters.getBoundingClientRect().top;
+      const header = win.document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      if (top < header) win.scrollTo({ top: win.scrollY + top - header - 12, behavior: "smooth" });
+    },
+  };
+  createIssueSearch(
+    { input: els.issueSearch, list: els.issueSearchSuggestions },
+    (query, caret) => {
+      const issues = (records?.commonIssues ?? []).filter((issue) => matchesControls(issue, issueControls.filter));
+      return suggestIssueTerms(query, caret, issues, dandisetsOf);
+    },
+    suggestionTip,
+  );
+
+  /** Puts the route's search in the issue filters, redrawing the issues if it changed. */
+  function applySearch(): void {
+    const query = route.search ?? "";
+    if (issueControls.filter.query.trim() === query) return;
+    issueControls.setQuery(query);
+    issuesShown = ISSUES_SHOWN;
+    renderIssues();
+  }
   els.issuesMoreBtn.addEventListener("click", () => {
     issuesShown = Infinity;
     renderIssues();
@@ -161,10 +231,20 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     });
   }
 
+  function dandisetsOf(issue: CommonIssue): ReadonlySet<string> {
+    issueDandisets ??= dandisetsByIssue(records?.commonIssues ?? [], records?.state ?? null);
+    return issueDandisets.get(issueKey(issue)) ?? NO_DANDISETS;
+  }
+
   function renderIssues(): void {
     if (!records) return;
     const all = records.commonIssues ?? [];
-    const issues = all.filter((issue) => matchesIssue(issue, issueControls.filter, issue.exampleId));
+    const filter = issueControls.filter;
+    const query = parseIssueQuery(filter.query);
+    renderQueryNotes(els.issueSearchNote, query.notes);
+    const issues = all.filter(
+      (issue) => matchesControls(issue, filter) && matchesIssueQuery(issue, query, dandisetsOf),
+    );
     renderCommonIssues(
       { list: els.issuesList, empty: els.issuesEmpty, more: els.issuesMoreBtn, count: els.issuesCount },
       orderIssues(issues, issueOrder, issuesAscending),
@@ -172,6 +252,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       records.state,
       issuesShown,
       dandisetLinks,
+      issueTags,
     );
     if (records.commonIssues === null) els.issuesEmpty.textContent = "The issues of this capsule tag were not counted.";
     const matrix = orderMatrix(
@@ -205,6 +286,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   function renderTag(tag: string, loaded: TagRecords): void {
     records = loaded;
+    issueDandisets = null;
     shownTag = tag;
     if (tag !== controlsTag) {
       // A tag just picked folds the list back up, and starts its issues unfiltered.
@@ -213,6 +295,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       issuesShown = ISSUES_SHOWN;
       controlsTag = tag;
     }
+    issueControls.setQuery(route.search ?? "");
     renderTagsBar();
     const row = summary.find((each) => each.tag === tag) ?? null;
     renderTagDetails(els.tagVersions, els.tagRecordsLink, tag);
@@ -260,10 +343,11 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     return shownTag === tag && route.dandiset === dandisetId;
   }
 
-  function readResultsOf(tag: string, dandisetId: string): void {
+  function readResultsOf(tag: string, capsule: Capsule): void {
+    const { dandisetId } = capsule;
     const key = `${tag}/${dandisetId}`;
     results.set(key, { kind: "loading", loaded: 0, total: null });
-    loadResults(dandisetId, tag, fetchText, {
+    loadResults(capsule, tag, fetchText, {
       fresh: revalidate,
       onProgress: (progress) => {
         results.set(key, { kind: "loading", loaded: progress.loaded, total: progress.total });
@@ -286,7 +370,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     const dandisetId = route.dandiset;
     if (!tag || !dandisetId) return;
     const capsule = records?.capsules.find((each) => each.dandisetId === dandisetId);
-    if (capsule?.status === "successful" && !results.has(`${tag}/${dandisetId}`)) readResultsOf(tag, dandisetId);
+    if (capsule?.status === "successful" && !results.has(`${tag}/${dandisetId}`)) readResultsOf(tag, capsule);
     dandisetView.show(context(tag, dandisetId));
   }
 
@@ -328,7 +412,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   /** The tags to pick from, each a link to the same view of that tag. */
   function renderTagSelector(): void {
     if (shownTag === null) return;
-    const switchTo = (tag: string): Route => ({ ...route, tag, issue: null });
+    // A tag just picked starts its issues unfiltered.
+    const switchTo = (tag: string): Route => ({ ...route, tag, issue: null, search: null });
     renderTagsTable(
       els.tagsTable,
       summary,
@@ -373,6 +458,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     els.overviewView.hidden = one;
     els.dandisetView.hidden = !one;
     els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
+    els.issueSearchNote.hidden = els.issueFilters.hidden || els.issueSearchNote.childElementCount === 0;
     els.issuesCard.hidden = tab !== "issues";
     els.matrixCard.hidden = tab !== "grid";
     els.dandisetsCard.hidden = tab !== "dandisets";
@@ -412,6 +498,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
 
   let rendering = 0;
   async function render(): Promise<void> {
+    flushSearch();
     route = readRoute(win.location.search);
     const ticket = ++rendering;
     if (tabOf(route) === "status") {
@@ -447,6 +534,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       els.dashboard.classList.remove("is-loading");
       renderTag(tag, loaded);
     }
+    applySearch();
     els.loadCard.hidden = true;
     els.dashboard.hidden = false;
     showView();

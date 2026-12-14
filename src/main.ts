@@ -1,7 +1,8 @@
 import "./style.css";
 import { initThemeToggle, initWhatsNew, renderVersion } from "@brain-bbqs/ui";
 import changelog from "../CHANGELOG.md?raw";
-import { fetchText, SourceError, type FetchText } from "./lib/fetchText";
+import { createFetchText, SourceError, type FetchText } from "./lib/fetchText";
+import { openFileCache } from "./lib/fileCache";
 import { createMockSource, MOCK_CLOCK } from "./lib/mockData";
 import { THEME_KEY } from "./lib/settings";
 import { INJECTED_LOAD_ERROR, readTestInjection } from "./lib/testInjection";
@@ -24,7 +25,8 @@ initWhatsNew(els.whatsNew, { changelog });
 initThemeToggle(shell.themeToggle, { storageKey: THEME_KEY });
 
 // ---------------------------------------------------------------------------------------------
-// The dashboard: the records, read from GitHub, or the stand-in a `?test` injection asks for.
+// The dashboard: the records, read from GitHub and kept between visits, or the stand-in a `?test`
+// injection asks for, which keeps nothing.
 // ---------------------------------------------------------------------------------------------
 
 const injection = readTestInjection(window.location.search);
@@ -33,7 +35,7 @@ function source(): FetchText {
   if (injection?.freezeLoading) return () => new Promise<string>(() => {});
   if (injection?.loadError) return () => Promise.reject(new SourceError(INJECTED_LOAD_ERROR));
   if (injection?.mockData) return createMockSource();
-  return fetchText;
+  return createFetchText(openFileCache(() => window.indexedDB));
 }
 
 // Mock records keep a fixed clock, so no snapshot of them shows the time or zone of its run.

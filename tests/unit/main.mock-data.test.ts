@@ -175,14 +175,15 @@ describe("the overview of a capsule tag", () => {
   });
 
   it("opens an issue onto the Dandisets that have it", () => {
-    const details = el("issues-list").querySelectorAll("details")[3];
+    const row = el("issues-list").querySelectorAll("li")[3];
+    const details = row.querySelector("details")!;
     details.open = true;
     details.dispatchEvent(new Event("toggle"));
-    expect(texts(details, ".mini-table tbody td:first-child")).toEqual(["999001", "999002"]);
-    expect(details.querySelector(".issue-body .hint")?.textContent).toContain("Grouped from 2 IDs");
+    expect(texts(row, ".mini-table tbody td:first-child")).toEqual(["999001", "999002"]);
+    expect(row.querySelector(".issue-body .hint")?.textContent).toContain("Grouped from 2 IDs");
     // Toggling again keeps the body it built.
     details.dispatchEvent(new Event("toggle"));
-    expect(details.querySelectorAll(".issue-body").length).toBe(1);
+    expect(row.querySelectorAll(".mini-table").length).toBe(1);
   });
 
   it("filters the issues by severity, search and validator, and counts what is shown", () => {
@@ -210,6 +211,38 @@ describe("the overview of a capsule tag", () => {
     expect(texts(el("issues-list"), ".issue-name")).toEqual(["pynwb.VectorIndex/description: argument missing"]);
     validator.value = "";
     validator.dispatchEvent(new Event("change"));
+  });
+
+  it("narrows the issues by qualifiers in the search, and names those it cannot read", () => {
+    const search = el<HTMLInputElement>("issue-search");
+    const note = el("issue-search-note");
+    const type = (query: string): void => {
+      search.value = query;
+      search.dispatchEvent(new Event("input"));
+    };
+    expect(note.hidden).toBe(true);
+    type("severity:w -validator:pynwb dandisets:>=2 dandiset:999001");
+    expect(texts(el("issues-list"), ".issue-name")).toEqual([
+      "NWBI.check_units_resolution_is_set",
+      "NWBI.check_electrodes_location_allen_ccf",
+    ]);
+    expect(el("issues-count").textContent).toBe("2 of 7 issues");
+    expect(el("matrix").querySelectorAll("tbody tr").length).toBe(2);
+    expect(note.hidden).toBe(true);
+
+    // The toggles still apply on top of the search.
+    clickText(el("issue-severity-filter"), "button", "Warning3");
+    expect(el("issues-empty").textContent).toBe("No issue matches the filters.");
+    clickText(el("issue-severity-filter"), "button", "Warning3");
+
+    type("assets:>40 severity:info dandiset:x");
+    expect(texts(el("issues-list"), ".issue-name")).toEqual(["NWBI.check_subject_age"]);
+    expect(note.hidden).toBe(false);
+    expect(texts(note, "code")).toEqual(["severity:info", "dandiset:x"]);
+    expect(note.textContent).toContain("as a severity is critical, error, warning or hint.");
+    type("");
+    expect(note.hidden).toBe(true);
+    expect(el("issues-count").textContent).toBe("7 issues");
   });
 
   it("draws the issues by Dandiset grid, a link where a Dandiset has the issue", () => {

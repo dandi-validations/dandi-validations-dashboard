@@ -23,6 +23,26 @@ forEachViewport(test, "Main page - common issues", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+forEachViewport(test, "Main page - common issues searched with qualifiers", async ({ page }) => {
+  await page.goto(
+    "/?test&mock_data&view=issues&q=severity:warning,error+dandisets:>=2+results:lots+validator:nwbinspector",
+  );
+  await expect(page.locator("#issues-list > li")).toHaveCount(3);
+  await expect(page.locator("#issues-list .issue-tag[aria-pressed='true']")).toHaveCount(3);
+  await expect(page.locator("#issue-search-note")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - common issues search suggestions", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=issues&q=dandisets:>1");
+  await page.locator("#issue-search").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" validator:");
+  await expect(page.locator("#issue-search-suggestions [role=option]")).toHaveCount(2);
+  await page.keyboard.press("ArrowDown");
+  await expectNoHorizontalOverflow(page);
+});
+
 forEachViewport(test, "Main page - issue grid", async ({ page }) => {
   await page.goto("/?test&mock_data&view=grid");
   await expect(page.locator("#matrix tbody tr")).toHaveCount(7);

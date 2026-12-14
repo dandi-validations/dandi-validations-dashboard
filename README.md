@@ -30,7 +30,7 @@ The tabs, as on DANDI Compute's page:
   The grid holds the hundreds of Dandisets a tag has on a screen or two, each tile colored by its worst severity, its share of assets with issues or its capsule's status, named on hover and opening the Dandiset.
   The gear beside the search sets the tiles' size (labelling each with its Dandiset once there is room), their coloring and their order; the browser keeps the layout and the grid's settings for the next visit.
 - **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's assets with the issue.
-- **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
+- **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, searchable with qualifiers such as `validator:pynwb dandisets:>10` (suggested as you type, set by clicking an issue's severity, validator and standard tags, and kept in the URL as `q`), and opening onto the Dandisets that have it.
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
 
@@ -53,6 +53,11 @@ The jobs are too many repositories for a browser to ask GitHub about without a t
 | A tag's capsules, issues and their counts | `capsules.tsv`, `common_issues.tsv` and `capsule_issues.jsonl` on that tag's branch of the records                                                                          |
 | A capsule's results                       | `derivatives/validation.jsonl` on the tag's branch of the Dandiset's own repository, e.g. [000008](https://github.com/dandi-validations/000008)                             |
 | Every job there has been                  | `jobs.json` on the `jobs` branch of the records, described in their [`docs/jobs.md`](https://github.com/dandi-validations/dandi-validations-records/blob/main/docs/jobs.md) |
+
+Each file is read gzipped, from the copy with `.gz` added to its name, where the records say there is one: a tag's `manifest.json` lists the copies of its files with the SHA-256 of each, and `capsules.tsv` gives the SHA-256 of each capsule's results and whether they are gzipped too.
+The page keeps what it read in the browser's IndexedDB under that SHA-256, up to 64 MiB, the copies used longest ago dropped first, and reads it from there for as long as the records give the same SHA-256.
+So a return visit downloads the summary and the manifest, and little else until the records change.
+Branches and capsules written before the records had copies are read plain.
 
 Issues are grouped the way the records' [`code/common_issues.py`](https://github.com/dandi-validations/dandi-validations-records/blob/main/code/common_issues.py) groups them (see `issueName` in `src/lib/results.ts`), so an issue in one Dandiset's results is the same issue as in the common issues.
 

@@ -1,10 +1,22 @@
 // Reads the records of DANDI Validations: the summary of every capsule tag, the tables of one tag,
-// and the results of one of its capsules.
+// and the results of one of its capsules. Each is read gzipped where the records say a gzipped copy
+// is there and the browser can unpack it, and plain otherwise, as on branches written before the
+// records had copies.
 import { readCapsules, type Capsule } from "./capsules";
 import { SourceError, type FetchText, type FetchTextOptions } from "./fetchText";
+import { canGunzip } from "./gzip";
 import { readCapsuleIssues, readCommonIssues, type CommonIssue, type DandisetIssues } from "./issues";
+import { readManifest, type Manifest } from "./manifest";
 import { readResults, type Results } from "./results";
-import { SUMMARY_URL, recordsFileUrl, resultsUrl } from "./sources";
+import {
+  GZIP_SUFFIX,
+  SUMMARY_GZIP_URL,
+  SUMMARY_URL,
+  recordsFileUrl,
+  recordsManifestUrl,
+  resultsUrl,
+  type RecordsFile,
+} from "./sources";
 import { readSummary, type TagSummary } from "./summary";
 
 export interface TagRecords {
@@ -13,12 +25,6 @@ export interface TagRecords {
   /** Null when the tag's branch has no table of issues (the issues were never counted for it). */
   commonIssues: CommonIssue[] | null;
   state: DandisetIssues[] | null;
-}
-
-export async function loadSummary(fetchText: FetchText, options?: FetchTextOptions): Promise<TagSummary[]> {
-  const summary = readSummary(await fetchText(SUMMARY_URL, options));
-  if (summary.length === 0) throw new SourceError("The summary of the records lists no capsule tag yet.");
-  return summary;
 }
 
 /** A file that is fine to be without: null when it is not there. */
@@ -31,15 +37,38 @@ async function optional(fetchText: FetchText, url: string, options?: FetchTextOp
   }
 }
 
+/**
+ * The summary branch is written whole by every collection, so it holds summary.tsv.gz from the
+ * first collection that writes one; until then, it is read plain.
+ */
+export async function loadSummary(fetchText: FetchText, options?: FetchTextOptions): Promise<TagSummary[]> {
+  const gzipped = canGunzip() ? await optional(fetchText, SUMMARY_GZIP_URL, { ...options, gzip: true }) : null;
+  const summary = readSummary(gzipped ?? (await fetchText(SUMMARY_URL, options)));
+  if (summary.length === 0) throw new SourceError("The summary of the records lists no capsule tag yet.");
+  return summary;
+}
+
+/** A tag's manifest, which lists nothing on a branch without one. */
+async function loadManifest(tag: string, fetchText: FetchText, options?: FetchTextOptions): Promise<Manifest> {
+  const text = await optional(fetchText, recordsManifestUrl(tag), options);
+  return readManifest(text ?? "");
+}
+
 export async function loadTagRecords(
   tag: string,
   fetchText: FetchText,
   options?: FetchTextOptions,
 ): Promise<TagRecords> {
+  const manifest = await loadManifest(tag, fetchText, options);
+  const read = (file: RecordsFile): [string, FetchTextOptions] => {
+    const entry = manifest.get(file);
+    const gzip = entry?.gzip === `${file}${GZIP_SUFFIX}` && canGunzip();
+    return [recordsFileUrl(tag, file, gzip), { ...options, gzip, sha256: entry?.sha256 ?? null }];
+  };
   const [capsules, commonIssues, state] = await Promise.all([
-    fetchText(recordsFileUrl(tag, "capsules.tsv"), options),
-    optional(fetchText, recordsFileUrl(tag, "common_issues.tsv"), options),
-    optional(fetchText, recordsFileUrl(tag, "capsule_issues.jsonl"), options),
+    fetchText(...read("capsules.tsv")),
+    optional(fetchText, ...read("common_issues.tsv")),
+    optional(fetchText, ...read("capsule_issues.jsonl")),
   ]);
   return {
     tag,
@@ -49,13 +78,21 @@ export async function loadTagRecords(
   };
 }
 
+/** What the records say of a capsule's results, as its row of capsules.tsv gives it. */
+export type ResultsFile = Pick<Capsule, "dandisetId" | "resultsSha256" | "resultsGzipped">;
+
 /** A capsule's results, or null when its Dandiset's repository does not publish them. */
 export async function loadResults(
-  dandisetId: string,
+  capsule: ResultsFile,
   tag: string,
   fetchText: FetchText,
   options?: FetchTextOptions,
 ): Promise<Results | null> {
-  const text = await optional(fetchText, resultsUrl(dandisetId, tag), options);
-  return text === null ? null : readResults(text, dandisetId);
+  const gzip = capsule.resultsGzipped && canGunzip();
+  const text = await optional(fetchText, resultsUrl(capsule.dandisetId, tag, gzip), {
+    ...options,
+    gzip,
+    sha256: capsule.resultsSha256,
+  });
+  return text === null ? null : readResults(text, capsule.dandisetId);
 }
