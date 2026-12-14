@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+#### 🚀 Enhancement
+
+- Made the severity toggles beside the issue search add to its `severity:` term, as an issue's tags now do, and ignored a repeated `severity:`, `validator:` or `standard:` term ([#25](https://github.com/dandi-validations/dandi-validations-dashboard/pull/25))
+
 ## 0.10.0
 
 #### 🚀 Enhancement

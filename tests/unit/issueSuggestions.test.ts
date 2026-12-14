@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { dandisetsByIssue } from "../../src/lib/issueQuery";
 import {
   applySuggestion,
-  formatTerm,
   hasTag,
   suggestionTip,
   toggleTag,
   suggestIssueTerms,
+  withSeverityTag,
   type Suggestion,
   type SuggestionGroup,
 } from "../../src/lib/issueSuggestions";
@@ -100,6 +100,22 @@ describe("suggestIssueTerms", () => {
     ["the excluded qualifiers after a lone dash", "-", [["Qualifiers", "-severity: (Of a severity)"]]],
     ["nothing for a name that is no qualifier's", "description:", []],
     ["nothing for a value no issue has", "severity:hint", []],
+    ["no second term of a field an issue has one of", "severity:error severity:w", []],
+    [
+      "the qualifiers but of a field the search gives",
+      "severity:error s",
+      [["Qualifiers", "standard: (Reported against a standard)"]],
+    ],
+    [
+      "the values but of a field the search gives",
+      "validator:pynwb nwb",
+      [["Matching values", "standard:NWB (2 issues)"]],
+    ],
+    [
+      "a field the search gives to exclude",
+      "severity:error -severity:",
+      [["Severities", "-severity:error (0 issues)"]],
+    ],
   ])("offers %s", (_, query, groups) => {
     const offered = suggest(query);
     // A lone dash offers every qualifier; the first is enough to show it excluded.
@@ -132,20 +148,15 @@ describe("applySuggestion", () => {
   });
 });
 
-describe("formatTerm", () => {
-  it("quotes a value with a space or a quote, and marks an excluded one", () => {
-    expect(formatTerm("validator", "pynwb")).toBe("validator:pynwb");
-    expect(formatTerm("standard", 'a "b" c', true)).toBe('-standard:"a b c"');
-  });
-});
-
 describe("hasTag and toggleTag", () => {
   it.each([
     ["validator:pynwb", true],
     ["x Validator:PYNWB", true],
     ['validator:"pynwb"', true],
     ["-validator:pynwb", false],
-    ["validator:pynwb,nwbinspector", false],
+    ["validator:nwbinspector,PyNWB", true],
+    ["validator:nwbinspector validator:pynwb", false],
+    ["validator: validator:pynwb", true],
     ["pynwb", false],
   ])("finds the tag validator:pynwb in %j: %s", (query, found) => {
     expect(hasTag(query, "validator", "pynwb")).toBe(found);
@@ -161,6 +172,9 @@ describe("hasTag and toggleTag", () => {
     ["allen standard:nwb  x", "allen x"],
     ["standard:NWB", ""],
     ["-standard:NWB", "-standard:NWB standard:NWB"],
+    ["standard:BIDS x", "standard:BIDS,NWB x"],
+    ["x standard:BIDS,nwb", "x standard:BIDS"],
+    ["standard:BIDS standard:NWB", "standard:BIDS,NWB standard:NWB"],
   ])("toggles standard:NWB in %j to %j", (query, toggled) => {
     expect(toggleTag(query, "standard", "NWB")).toBe(toggled);
   });
@@ -168,6 +182,35 @@ describe("hasTag and toggleTag", () => {
   it("quotes a value with a space", () => {
     expect(toggleTag("", "standard", "DANDI LAYOUT")).toBe('standard:"DANDI LAYOUT"');
     expect(toggleTag('standard:"DANDI LAYOUT"', "standard", "DANDI LAYOUT")).toBe("");
+    expect(toggleTag("standard:NWB", "standard", "DANDI LAYOUT")).toBe('standard:"NWB,DANDI LAYOUT"');
+  });
+
+  it("adds a term of its own for a field that may be repeated, and takes it out", () => {
+    expect(toggleTag("dandiset:000020", "dandiset", "000021")).toBe("dandiset:000020 dandiset:000021");
+    expect(toggleTag("dandiset:000021  x", "dandiset", "000021")).toBe("x");
+    expect(hasTag("dandiset:000020 dandiset:000021", "dandiset", "000021")).toBe(true);
+  });
+
+  it("joins the severities picked in one term, any of which may match", () => {
+    let query = toggleTag("allen", "severity", "error");
+    expect(query).toBe("allen severity:error");
+    query = toggleTag(query, "severity", "warning");
+    expect(query).toBe("allen severity:error,warning");
+    expect(hasTag(query, "severity", "warning")).toBe(true);
+    expect(toggleTag(query, "severity", "error")).toBe("allen severity:warning");
+  });
+});
+
+describe("withSeverityTag", () => {
+  it.each([
+    ["allen", ["WARNING"], "allen severity:warning"],
+    ["", ["HINT", "ERROR"], "severity:error,hint"],
+    ["severity:warning ", ["WARNING"], "severity:warning "],
+    ["severity:warning x", ["ERROR", "HINT"], "severity:warning,error,hint x"],
+    ["allen", ["ERROR", "WARNING", "HINT"], "allen"],
+    ["allen", [], "allen"],
+  ] as const)("puts the severities of %j, %j, in it as %j", (query, severities, written) => {
+    expect(withSeverityTag(query, new Set(severities))).toBe(written);
   });
 });
 

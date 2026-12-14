@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   closestQualifier,
+  formatTerm,
   dandisetsByIssue,
   matchesIssueQuery,
   parseIssueQuery,
@@ -74,6 +75,39 @@ describe("parseIssueQuery", () => {
       conditions: [{ kind: "text", text: "check", negated: false }],
       notes: [{ lead: "Ignored ", token, rest: `, as ${reason}.` }],
     });
+  });
+
+  it.each([
+    [
+      "severity:error severity:warning",
+      "severity:warning",
+      "an issue has one severity: give several in one term, as in severity:error,warning",
+    ],
+    [
+      "validator:pynwb,x Validator:X,nwbinspector",
+      "Validator:X,nwbinspector",
+      "an issue has one validator: give several in one term, as in validator:pynwb,x,nwbinspector",
+    ],
+    [
+      'standard:"DANDI LAYOUT" standard:NWB',
+      "standard:NWB",
+      'an issue has one standard: give several in one term, as in standard:"DANDI LAYOUT,NWB"',
+    ],
+  ])("leaves out the second term of a field an issue has one of in %j, and names it", (query, token, reason) => {
+    const { conditions, notes } = parseIssueQuery(query);
+    expect(conditions.length).toBe(1);
+    expect(notes).toEqual([{ lead: "Ignored ", token, rest: `, as ${reason}.` }]);
+  });
+
+  it.each([
+    ["excluded values", "-severity:hint -severity:warning severity:error"],
+    ["a qualifier given no value", "severity: severity:error"],
+    ["the Dandisets an issue is found in", "dandiset:20 dandiset:21"],
+    ["a count's bounds", "dandisets:>1 dandisets:<10"],
+  ])("reads every term of %s, as repeating one means something", (_, query) => {
+    const { conditions, notes } = parseIssueQuery(query);
+    expect(notes).toEqual([]);
+    expect(conditions.length).toBe(query.split(" ").filter((term) => !term.endsWith(":")).length);
   });
 
   it("searches a name close to a qualifier's as text, and asks whether it was meant", () => {
@@ -172,5 +206,12 @@ describe("dandisetsByIssue", () => {
   it("falls back on the examples without the state", () => {
     const [subjectAge] = ISSUES;
     expect([...(dandisetsByIssue(ISSUES, null).get(issueKey(subjectAge)) ?? [])]).toEqual(subjectAge.exampleDandisets);
+  });
+});
+
+describe("formatTerm", () => {
+  it("quotes a value with a space or a quote, and marks an excluded one", () => {
+    expect(formatTerm("validator", "pynwb")).toBe("validator:pynwb");
+    expect(formatTerm("standard", 'a "b" c', true)).toBe('-standard:"a b c"');
   });
 });

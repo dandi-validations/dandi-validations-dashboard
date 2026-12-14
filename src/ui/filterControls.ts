@@ -1,8 +1,10 @@
 // The search box, severity toggles and validator picker that filter a list of issues. The common
-// issues and a Dandiset's results each have a set of their own.
+// issues and a Dandiset's results each have a set of their own. Where the search reads qualifiers, as
+// the common issues' does, a severity's toggle is its `severity:` tag, as on an issue's tags.
 import { defaultFilter, type IssueFilter } from "../lib/filters";
 import { formatCount } from "../lib/format";
-import { ISSUE_SEVERITIES, severityLabel, type IssueSeverity } from "../lib/severity";
+import { hasTag, toggleTag, withSeverityTag } from "../lib/issueSuggestions";
+import { ISSUE_SEVERITIES, severityKey, severityLabel, type IssueSeverity } from "../lib/severity";
 import { clear, el } from "./dom";
 import { swatch } from "./marks";
 import { severityClass } from "./palette";
@@ -32,7 +34,19 @@ export interface FilterElements {
 /** Called back with the filter as a person changes it, `typing` in the search or not. */
 export type FilterChange = (filter: IssueFilter, typing: boolean) => void;
 
-export function createFilterControls(els: FilterElements, onChange: FilterChange): FilterControls {
+export interface FilterOptions {
+  /**
+   * Whether a severity's toggle puts its `severity:` tag in the search and takes it out, pressed while
+   * the search has it, rather than showing or hiding that severity apart from the search.
+   */
+  severityTags?: boolean;
+}
+
+export function createFilterControls(
+  els: FilterElements,
+  onChange: FilterChange,
+  { severityTags = false }: FilterOptions = {},
+): FilterControls {
   let filter = defaultFilter();
   /** The validators offered, or null until they are known. */
   let offered: readonly string[] | null = null;
@@ -40,12 +54,16 @@ export function createFilterControls(els: FilterElements, onChange: FilterChange
   const toggles = new Map<IssueSeverity, HTMLButtonElement>();
 
   clear(els.severities);
+  els.severities.classList.toggle("severity-tags", severityTags);
   for (const severity of ISSUE_SEVERITIES) {
     const count = el("span", "chip-count");
     const toggle = el("button", "chip", swatch(severityClass(severity)), severityLabel(severity), count);
     toggle.type = "button";
-    toggle.setAttribute("aria-pressed", "true");
     toggle.addEventListener("click", () => {
+      if (severityTags) {
+        update({ ...filter, query: toggleTag(filter.query, "severity", severityKey(severity)) }, false);
+        return;
+      }
       const severities = new Set(filter.severities);
       if (severities.has(severity)) severities.delete(severity);
       else severities.add(severity);
@@ -56,11 +74,22 @@ export function createFilterControls(els: FilterElements, onChange: FilterChange
     els.severities.append(toggle);
   }
 
+  function pressToggles(): void {
+    for (const [severity, toggle] of toggles) {
+      if (!severityTags) {
+        toggle.setAttribute("aria-pressed", String(filter.severities.has(severity)));
+        continue;
+      }
+      const tag = `severity:${severityKey(severity)}`;
+      const pressed = hasTag(filter.query, "severity", severityKey(severity));
+      toggle.setAttribute("aria-pressed", String(pressed));
+      toggle.title = pressed ? `Take ${tag} out of the search` : `Search for ${tag}`;
+    }
+  }
+
   function sync(): void {
     els.search.value = filter.query;
-    for (const [severity, toggle] of toggles) {
-      toggle.setAttribute("aria-pressed", String(filter.severities.has(severity)));
-    }
+    pressToggles();
     els.validator.value = filter.validator;
   }
 
@@ -70,6 +99,7 @@ export function createFilterControls(els: FilterElements, onChange: FilterChange
     onChange(filter, typing);
   }
 
+  pressToggles();
   els.search.addEventListener("input", () => update({ ...filter, query: els.search.value }, true));
   els.validator.addEventListener("change", () => update({ ...filter, validator: els.validator.value }, false));
 
@@ -95,9 +125,11 @@ export function createFilterControls(els: FilterElements, onChange: FilterChange
       els.validator.value = filter.validator;
     },
     set(next) {
+      // Severities a link keeps apart from its search are put in it, where the toggles are its tags.
+      const query = severityTags ? withSeverityTag(next.query, next.severities) : next.query;
       filter = {
-        query: filter.query.trim() === next.query.trim() ? filter.query : next.query,
-        severities: new Set(next.severities),
+        query: filter.query.trim() === query.trim() ? filter.query : query,
+        severities: severityTags ? defaultFilter().severities : new Set(next.severities),
         validator: offered === null || offered.includes(next.validator) ? next.validator : "",
       };
       sync();
@@ -105,6 +137,7 @@ export function createFilterControls(els: FilterElements, onChange: FilterChange
     setQuery(query) {
       filter = { ...filter, query };
       els.search.value = query;
+      pressToggles();
     },
     reset() {
       filter = defaultFilter();
