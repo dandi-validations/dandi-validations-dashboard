@@ -56,6 +56,8 @@
   --color-scrollbar-thumb: rgba(83, 168, 182, 0.45);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%231a1a2e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --con-logo-filter: none;
+  /* Outlines the validators' icons where their dark blues would sink into a dark surface. */
+  --tool-icon-filter: none;
   /* The usage page's dark-theme secondary text, kept in both themes since the header is always dark. */
   --color-on-header-title: #a0a0b0;
 
@@ -107,6 +109,7 @@
     --color-scrollbar-thumb: rgba(83, 168, 182, 0.35);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --con-logo-filter: brightness(0) invert(1);
+    --tool-icon-filter: drop-shadow(0 0 0.6px var(--color-text)) drop-shadow(0 0 0.6px var(--color-text));
     --track: #2a3352;
     --sev-warning: #c49500;
     --sev-hint: #338ced;
@@ -137,6 +140,7 @@
   --color-scrollbar-thumb: rgba(83, 168, 182, 0.35);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23e0e0e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --con-logo-filter: brightness(0) invert(1);
+  --tool-icon-filter: drop-shadow(0 0 0.6px var(--color-text)) drop-shadow(0 0 0.6px var(--color-text));
   --track: #2a3352;
   --sev-warning: #c49500;
   --sev-hint: #338ced;
@@ -631,8 +635,15 @@ label,
   min-width: 0;
 }
 
+/* The issue search across the page, as long as the longest query (every toggle's term written in it
+   among them) wants, and the severity and validator toggles together on the row beneath it. */
 .issue-filters {
+  width: auto;
   margin-top: 22px;
+}
+.issue-filters .search-field {
+  flex-basis: 100%;
+  width: 100%;
 }
 /* The issue search and its dropdown of suggestions: qualifiers, then the values of the one typed. */
 .search-field {
@@ -827,14 +838,16 @@ label,
   color: var(--color-text-secondary);
   text-decoration: line-through;
 }
-.chip[aria-pressed="false"] .swatch {
+.chip[aria-pressed="false"] .swatch,
+.chip[aria-pressed="false"] .tool-icon {
   opacity: 0.3;
 }
 /* A severity or validator nothing has, as the other filters leave it: its swatch fades, but its words stay readable. */
 .chip.none {
   color: var(--color-text-secondary);
 }
-.chip.none .swatch {
+.chip.none .swatch,
+.chip.none .tool-icon {
   opacity: 0.35;
 }
 /* Clicking one could add or hide none, so it takes no click (see filterControls.ts). */
@@ -844,8 +857,18 @@ label,
   cursor: not-allowed;
 }
 .chip-count {
+  display: inline-flex;
+  flex-direction: column;
   color: var(--color-text-secondary);
+  text-align: start;
   font-variant-numeric: tabular-nums;
+}
+/* The most the count can show (see showCount in ui/filterControls.ts), unseen, to hold its width. */
+.chip-count::after {
+  content: attr(data-most);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 /* Severity and validator toggles that are the search's tags: off leaves the search alone, so it is plain,
    and on is an issue's tag pressed. */
@@ -855,7 +878,8 @@ label,
 .search-tags .chip[aria-pressed="false"]:not(.none) {
   color: var(--color-text);
 }
-.search-tags .chip[aria-pressed="false"]:not(.none) .swatch {
+.search-tags .chip[aria-pressed="false"]:not(.none) .swatch,
+.search-tags .chip[aria-pressed="false"]:not(.none) .tool-icon {
   opacity: 1;
 }
 .search-tags .chip[aria-pressed="true"] {
@@ -1999,6 +2023,38 @@ details[open] > .issue-summary::before {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* A validator's or tool's icon, before its name (see ui/toolIcons.ts); a single-color one takes the text's. */
+.tool-icon {
+  display: inline-block;
+  filter: var(--tool-icon-filter);
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.3em;
+  vertical-align: -0.25em;
+  object-fit: contain;
+}
+.tool-icon.mono {
+  filter: none;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+.chip .tool-icon {
+  margin-right: 0;
+}
+.issue-tag-value .swatch {
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+}
+.version-name .tool-icon {
+  width: 1.7em;
+  height: 1.7em;
+  margin-right: 0.4em;
+  vertical-align: -0.55em;
 }
 .dandiset-list {
   margin: 0;

@@ -1,7 +1,7 @@
 // The counts on the severity and validator toggles. Each row counts the issues that every other part
 // of the filter keeps, its own toggles aside: picking a validator recounts the severities among that
 // validator's issues, while the other validators keep the counts that picking them as well would add.
-import { showsValidator, type IssueFilter } from "./filters";
+import { defaultFilter, showsValidator, type IssueFilter } from "./filters";
 import { issueKey, type CommonIssue, type IssueIdentity } from "./issues";
 import { matchesIssueQuery, type IssueQuery } from "./issueQuery";
 import { ISSUE_SEVERITIES, isIssueSeverity, type IssueSeverity, type Severity } from "./severity";
@@ -82,4 +82,19 @@ export function filterFacets<T extends Counted>(
     }
   }
   return { severities, validators };
+}
+
+const unfiltered = new WeakMap<readonly Counted[], FacetCounts>();
+
+/**
+ * The counts with no filter at all, the most each toggle's count can be whatever the filter: every one
+ * of `items` passes. Kept for each array of items, which a render reads again at every keystroke.
+ */
+export function unfilteredFacets(items: readonly Counted[]): FacetCounts {
+  let facets = unfiltered.get(items);
+  if (facets === undefined) {
+    facets = filterFacets(items, defaultFilter(), () => true);
+    unfiltered.set(items, facets);
+  }
+  return facets;
 }

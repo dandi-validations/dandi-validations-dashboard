@@ -30,6 +30,37 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "Neurosift contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# The validators' icons, before their names (src/ui/toolIcons.ts): PyNWB's and HDMF's documentation
+# favicons, from https://github.com/NeurodataWithoutBorders/pynwb (docs/source/figures/favicon_96.png) and
+# https://github.com/hdmf-dev/hdmf (docs/source/hdmf_logo-180x180.png), and the lens of NWB Inspector's
+# logo, from https://github.com/NeurodataWithoutBorders/nwbinspector
+# (docs/logo/transparent_nwb_inspector_logo.png), each saved as a 32px PNG; and the BIDS website's
+# single-color favicon, copied unchanged from https://github.com/bids-standard/bids-website
+# (docs/assets/favicon/safari-pinned-tab.svg).
+[[annotations]]
+path = "src/assets/pynwb-icon.png"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2017-2026 The Regents of the University of California, through Lawrence Berkeley National Laboratory"
+SPDX-License-Identifier = "BSD-3-Clause-LBNL"
+
+[[annotations]]
+path = "src/assets/hdmf-icon.png"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2017-2026 The Regents of the University of California, through Lawrence Berkeley National Laboratory"
+SPDX-License-Identifier = "BSD-3-Clause-LBNL"
+
+[[annotations]]
+path = "src/assets/nwbinspector-icon.png"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2022-2025 The Regents of the University of California, through Lawrence Berkeley National Laboratory"
+SPDX-License-Identifier = "BSD-3-Clause-LBNL"
+
+[[annotations]]
+path = "src/assets/bids-icon.svg"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2023 BIDS Contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
 # The Contributor Covenant, version 1.4, as CodyCBakerPhD/historia adopted it. Its README released its
 # text under CC BY 4.0.
 [[annotations]]

@@ -6,7 +6,7 @@
 // and filtered, how much of it is shown, which item is picked and what its assets are filtered to
 // are the page's state, which its URL holds.
 import type { Capsule } from "../lib/capsules";
-import { filterFacets } from "../lib/facets";
+import { filterFacets, unfilteredFacets } from "../lib/facets";
 import { matchesControls, matchesTerms, searchTerms, showsValidator, type IssueFilter } from "../lib/filters";
 import {
   formatCount,
@@ -48,6 +48,7 @@ import { meter, segmentedBar, swatch } from "./marks";
 import { severityClass, severityParts, severityTag, statusTag } from "./palette";
 import type { AppElements } from "./elements";
 import { iconLink, siteLink } from "./linkIcons";
+import { tagValue } from "./toolIcons";
 import type { Tooltip } from "./tooltip";
 
 export type ResultsState =
@@ -95,6 +96,8 @@ const FILTERED_FROM = 10;
 export const NARROW = "(max-width: 900px)";
 /** How the URL names the results about the Dandiset as a whole, which have no path. */
 const WHOLE_DANDISET = ".";
+/** The records' issues of a Dandiset they hold none for, one array so that its counts are kept. */
+const NO_ISSUES: readonly DandisetIssue[] = [];
 
 /** One of the list: an issue of the full results or of the records' counts, or an asset. */
 interface Item {
@@ -166,7 +169,7 @@ function sourceTags(issue: IssueIdentity): HTMLUListElement {
     ["standard", issue.standard],
   ]) {
     if (value !== "") {
-      tags.append(el("li", "detail-tag", el("span", "issue-tag-key", key), el("span", "issue-tag-value", value)));
+      tags.append(el("li", "detail-tag", el("span", "issue-tag-key", key), tagValue(key, value)));
     }
   }
   return tags;
@@ -729,10 +732,13 @@ export function createDandisetView(
   function renderCounts(ctx: DandisetContext): void {
     const filter = controls.filter;
     const terms = searchTerms(filter.query);
+    const results = ctx.results.kind === "loaded" ? ctx.results.results.issues : null;
+    const issues = ctx.line?.issues ?? NO_ISSUES;
     controls.setCounts(
-      ctx.results.kind === "loaded"
-        ? filterFacets(ctx.results.results.issues, filter, (result) => resultPasses(result, terms, ctx.pinnedIssue))
-        : filterFacets(ctx.line?.issues ?? [], filter, (issue) => countedPasses(issue, terms, ctx.pinnedIssue)),
+      results
+        ? filterFacets(results, filter, (result) => resultPasses(result, terms, ctx.pinnedIssue))
+        : filterFacets(issues, filter, (issue) => countedPasses(issue, terms, ctx.pinnedIssue)),
+      unfilteredFacets(results ?? issues),
     );
   }
 

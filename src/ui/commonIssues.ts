@@ -9,6 +9,7 @@ import { occurrencesOf, type CommonIssue, type DandisetIssues } from "../lib/iss
 import { clear, disclose, el, followInPlace } from "./dom";
 import { meter } from "./marks";
 import { severityTag } from "./palette";
+import { tagValue } from "./toolIcons";
 
 export interface DandisetLinks {
   href(dandisetId: string, issue?: string): string;
@@ -101,7 +102,7 @@ function fillIssueBody(
 /** A tag reading `key | value`, pressed while its term is in the search. */
 function tagButton(tags: IssueTags, key: string, value: string): HTMLButtonElement {
   const pressed = tags.has(key, value);
-  const button = el("button", "issue-tag", el("span", "issue-tag-key", key), el("span", "issue-tag-value", value));
+  const button = el("button", "issue-tag", el("span", "issue-tag-key", key), tagValue(key, value));
   button.type = "button";
   button.setAttribute("aria-pressed", String(pressed));
   button.title = pressed ? `Take ${key}:${value} out of the search` : `Search for ${key}:${value}`;

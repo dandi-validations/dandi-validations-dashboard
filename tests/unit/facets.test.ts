@@ -1,6 +1,13 @@
 // The counts on the severity and validator toggles: each row's of the issues the rest of the filter keeps.
 import { describe, expect, it } from "vitest";
-import { filterFacets, queryFacets, severityCounts, validatorCounts, type FacetCounts } from "../../src/lib/facets";
+import {
+  filterFacets,
+  queryFacets,
+  severityCounts,
+  unfilteredFacets,
+  validatorCounts,
+  type FacetCounts,
+} from "../../src/lib/facets";
 import { defaultFilter } from "../../src/lib/filters";
 import { parseIssueQuery } from "../../src/lib/issueQuery";
 import { readCommonIssues } from "../../src/lib/issues";
@@ -94,5 +101,14 @@ describe("filterFacets", () => {
       severities: { ERROR: 0, WARNING: 1, HINT: 0 },
       validators: { dandi: 1 },
     });
+  });
+});
+
+describe("unfilteredFacets", () => {
+  it("counts every issue, the most any filter can leave, the same counts each time for the same issues", () => {
+    const facets = unfilteredFacets(ISSUES);
+    expect(plain(facets)).toEqual(plain({ severities: severityCounts(ISSUES), validators: validatorCounts(ISSUES) }));
+    expect(unfilteredFacets(ISSUES)).toBe(facets);
+    expect(unfilteredFacets([...ISSUES])).not.toBe(facets);
   });
 });

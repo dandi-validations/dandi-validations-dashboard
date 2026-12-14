@@ -7,7 +7,7 @@
 // so that every view, as it stands, can be reloaded and linked to.
 import type { Capsule } from "../lib/capsules";
 import { SourceError, type FetchText } from "../lib/fetchText";
-import { queryFacets } from "../lib/facets";
+import { queryFacets, unfilteredFacets } from "../lib/facets";
 import { matchesControls } from "../lib/filters";
 import { formatClock, plural, type Clock } from "../lib/format";
 import { dandisetsByIssue, matchesIssueQuery, parseIssueQuery } from "../lib/issueQuery";
@@ -316,7 +316,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     const filter = issueControls.filter;
     const query = parseIssueQuery(filter.query);
     renderQueryNotes(els.issueSearchNote, query.notes);
-    issueControls.setCounts(queryFacets(all, query, dandisetsOf));
+    issueControls.setCounts(queryFacets(all, query, dandisetsOf), unfilteredFacets(all));
     const issues = all.filter(
       (issue) => matchesControls(issue, filter) && matchesIssueQuery(issue, query, dandisetsOf),
     );
