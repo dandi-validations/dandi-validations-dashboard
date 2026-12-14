@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatAge,
   formatClock,
   formatCompact,
   formatCount,
@@ -7,6 +8,7 @@ import {
   formatPercent,
   formatSize,
   formatDay,
+  formatMoment,
   plural,
   readMoment,
 } from "../../src/lib/format";
@@ -58,6 +60,27 @@ describe("format", () => {
     const moment = new Date("2026-12-12T01:36:11Z");
     expect(formatDay(moment, { locale: "en-US", timeZone: "America/New_York" })).toBe("Dec 11, 2026");
     expect(formatDay(moment, { locale: "en-US", timeZone: "UTC" })).toBe("Dec 12, 2026");
+  });
+
+  it.each([
+    [-5, "just now"],
+    [0.4, "just now"],
+    [12.7, "12 s ago"],
+    [60, "1 min ago"],
+    [3599, "59 min ago"],
+    [3600, "1 h ago"],
+    [86_399, "23 h ago"],
+    [86_400, "1 day ago"],
+    [3 * 86_400 + 5, "3 days ago"],
+  ])("says how long ago %d s was: %s", (seconds, text) => {
+    expect(formatAge(seconds)).toBe(text);
+  });
+
+  it("gives a moment to the second, with its day and zone", () => {
+    const moment = new Date("2026-12-12T18:21:59Z");
+    expect(formatMoment(moment, { locale: "en-US", timeZone: "UTC" }).replace(/\s/gu, " ")).toBe(
+      "Dec 12, 2026, 6:21:59 PM UTC",
+    );
   });
 
   it("reads the records' ISO times", () => {

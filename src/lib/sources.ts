@@ -10,6 +10,12 @@ const GITHUB = "https://github.com";
 /** One row per capsule tag, on the records' `summary` branch, which every collection replaces. */
 export const SUMMARY_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/summary/summary.tsv`;
 
+/**
+ * Every job there has been of the Validate workflow of every Dandiset repository, on the records'
+ * `jobs` branch, which their Watch jobs workflow replaces every 6 hours.
+ */
+export const JOBS_URL = `${RAW}/${ORGANIZATION}/${RECORDS_REPOSITORY}/jobs/jobs.json`;
+
 /** The files every capsule tag's branch of the records holds. */
 export type RecordsFile = "capsules.tsv" | "common_issues.tsv" | "capsule_issues.jsonl";
 
@@ -44,6 +50,14 @@ export function resultsUrl(dandisetId: string, tag: string): string {
   checkTag(tag);
   checkDandiset(dandisetId);
   return `${RAW}/${ORGANIZATION}/${dandisetId}/${tag}/derivatives/validation.jsonl`;
+}
+
+/** A run of a Dandiset repository's Validate workflow, on GitHub Actions. */
+export function runUrl(dandisetId: string, runId: number, attempt = 1): string {
+  checkDandiset(dandisetId);
+  if (!Number.isInteger(runId) || runId < 0) throw new Error(`Not a run: ${runId}`);
+  const run = `${GITHUB}/${ORGANIZATION}/${dandisetId}/actions/runs/${runId}`;
+  return attempt > 1 ? `${run}/attempts/${attempt}` : run;
 }
 
 /** The same results in GitHub's file view, for a person to read. */

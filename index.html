@@ -23,6 +23,7 @@
         <a id="tab-dandisets" class="site-view-toggle-link" href="?">Dandisets</a>
         <a id="tab-grid" class="site-view-toggle-link" href="?view=grid">Issue Grid</a>
         <a id="tab-issues" class="site-view-toggle-link" href="?view=issues">Common Issues</a>
+        <a id="tab-status" class="site-view-toggle-link" href="?view=status">Status</a>
       </nav>
       <div class="site-header-spacer"></div>
       <button
@@ -92,7 +93,7 @@
 
       <div id="dashboard" class="dashboard" hidden>
         <!-- When the records were read, and a way to read them again, as DANDI Compute's page has. -->
-        <div class="records-bar">
+        <div id="records-bar" class="records-bar">
           <span id="records-status" class="records-status" role="status"></span>
           <button type="button" id="refresh-btn" class="refresh-btn" title="Read the records from GitHub again">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -269,6 +270,69 @@
             <p id="dandiset-empty" class="empty" hidden></p>
             <button type="button" id="dandiset-more-btn" class="more-btn" hidden></button>
           </section>
+        </div>
+
+        <!-- Every job of the Validate workflow of every Dandiset repository, as DANDI Compute's Status page
+             shows its queue: from the records' jobs.json, read again every 5 minutes while the tab is open. -->
+        <div id="status-view" class="view" hidden>
+          <div class="records-bar">
+            <span id="jobs-status" class="records-status" role="status"></span>
+          </div>
+
+          <section id="jobs-loading" class="load-card" aria-live="polite" hidden>
+            <h2>Loading the jobs</h2>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-fill indeterminate"></div>
+            </div>
+            <p class="hint">Reading the jobs of every Dandiset repository from GitHub…</p>
+          </section>
+          <div id="jobs-error" class="tag-error" role="alert" hidden>
+            <p id="jobs-error-message"></p>
+            <button type="button" id="retry-jobs-btn">Try again</button>
+          </div>
+
+          <div id="jobs-content" hidden>
+            <section class="view-section" aria-labelledby="jobs-title">
+              <h2 id="jobs-title" class="section-title">Validation jobs</h2>
+              <p class="section-intro">
+                Each Dandiset's repository validates it with a job of its own, on its own GitHub Actions runner.
+              </p>
+              <div class="ControllerContainer" role="group" aria-label="Pick the jobs">
+                <div class="SubControllerContainer">
+                  <span class="radio-label">Queued:</span>
+                  <div class="radio-toggle" role="group" aria-label="How far back">
+                    <button type="button" id="jobs-day-btn" aria-pressed="false">Last 24 hours</button>
+                    <button type="button" id="jobs-week-btn" aria-pressed="false">Last 7 days</button>
+                    <button type="button" id="jobs-all-btn" aria-pressed="true">All time</button>
+                  </div>
+                </div>
+                <input
+                  type="search"
+                  id="jobs-search"
+                  class="search-input"
+                  placeholder="Find a Dandiset"
+                  aria-label="Find a Dandiset"
+                  autocomplete="off"
+                />
+              </div>
+              <div id="jobs-kpis" class="totals" aria-label="The jobs at a glance"></div>
+              <p id="jobs-note" class="note" hidden></p>
+            </section>
+
+            <section class="view-section" aria-label="Run times">
+              <div id="runtimes" class="runtimes"></div>
+              <p id="runtimes-empty" class="empty" hidden></p>
+            </section>
+
+            <section class="view-section" aria-label="Jobs">
+              <div class="ControllerContainer" role="group" aria-label="Filter the jobs">
+                <div id="jobs-state-filter" class="toggle-group" role="group" aria-label="States"></div>
+              </div>
+              <div id="jobs-grid" class="jobs-grid" role="list" aria-label="The jobs"></div>
+              <p id="jobs-empty" class="empty" hidden></p>
+              <button type="button" id="jobs-more-btn" class="more-btn" hidden></button>
+            </section>
+          </div>
         </div>
       </div>
     </main>

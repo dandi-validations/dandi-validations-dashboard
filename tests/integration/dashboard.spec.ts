@@ -131,6 +131,79 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#matrix tbody tr")).toHaveCount(7);
   });
 
+  test("shows every job on the Status tab, with their run times, and narrows them", async ({ page }) => {
+    await page.goto("/?test&mock_data");
+    await page.locator("#tab-status").click();
+    await expect(page).toHaveURL(/view=status/);
+    await expect(page).toHaveTitle("Status · DANDI Validations");
+    await expect(page.locator("#tags-card")).toBeHidden();
+    await expect(page.locator("#records-bar")).toBeHidden();
+    await expect(page.locator("#status-view").getByText(/^(Live|Stale)$/)).toHaveCount(0);
+    await expect(page.locator("#jobs-status")).toHaveText("6 repositories checked 2 min ago");
+    await expect(page.locator("#jobs-kpis .stat-value")).toHaveText([
+      "30",
+      "2",
+      "2",
+      "21",
+      "4",
+      "1",
+      "6 min 50 s",
+      "18 h 21 min",
+    ]);
+    await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Succeeded", "Failed", "Cancelled"]);
+    await expect(page.locator("#runtimes .runtime-axis").first()).toBeVisible();
+    await expect(page.locator("#runtimes .runtime-marker.median")).toHaveCount(3);
+    await expect(page.locator("#status-view button", { hasText: "Refresh" })).toHaveCount(0);
+    // A block per day, and every Dandiset a square in each, 6 across, by identifier, with no names beside
+    // them: the 30 jobs fill 12 cells. Blocks 40 pixels apart name every other day.
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
+    await expect(page.locator("#jobs-grid .jobs-times span")).toHaveText(["Jan 1"]);
+    await expect(page.locator("#jobs-grid .jobs-dandisets")).toHaveCount(0);
+    await expect(page.locator('#jobs-grid .job-cell[style*="left: 41px"][style*="top: 1px"]')).toHaveAttribute(
+      "aria-label",
+      /^Dandiset 999001,/,
+    );
+    await expect(page.locator("#status-view").getByText("Sort Dandisets:")).toHaveCount(0);
+    await expect(page.locator("#jobs-more-btn")).toBeHidden();
+    const running = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999001, run 5, Jan 2"]');
+    await expect(running).toHaveClass("job-cell job-running");
+
+    // The tooltip hides on a scroll, so the square is scrolled to, and the scroll let settle, before the hover.
+    await running.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await running.hover();
+    await expect(page.locator("#tooltip")).toBeVisible();
+    await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
+    await expect(page.locator("#jobs-grid .jobs-hint")).toHaveText("Ctrl + scroll to zoom");
+    // Ctrl and the wheel over the grid zoom its squares in; the wheel alone scrolls the page, so the square
+    // is hovered again.
+    await expect(running).toHaveCSS("height", "5px");
+    await page.mouse.wheel(0, -100);
+    await expect(running).toHaveCSS("height", "5px");
+    await running.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await running.hover();
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await expect(running).toHaveCSS("height", "7px");
+
+    await page.locator("#jobs-day-btn").click();
+    await expect(page.locator("#jobs-kpis .stat-value").first()).toHaveText("26");
+    await page.locator("#jobs-all-btn").click();
+    await expect(page.locator("#jobs-kpis .stat-value").first()).toHaveText("30");
+    await page.locator("#jobs-day-btn").click();
+    await page.locator("#jobs-search").fill("999005");
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
+    await expect(page.locator("#runtimes .runtime-name")).toHaveText(["Failed"]);
+
+    await page.locator("#tab-dandisets").click();
+    await expect(page.locator("#dandisets-card")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("#status-view")).toBeVisible();
+    await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(4);
+  });
+
   test("shows the records' counts for a Dandiset whose results are not public", async ({ page }) => {
     await page.goto("/?test&mock_data&dandiset=999006");
     await expect(page.locator("#results-status")).toContainText("not public on GitHub");

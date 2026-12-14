@@ -165,6 +165,24 @@
 .status-unknown {
   --mark: var(--status-neutral);
 }
+/* A job's state: what has ended in the capsule statuses' colors, what runs in the accent. Succeeded
+   and failed are hard to tell apart by color alone, so each ended state is a row of its own in the
+   distribution of run times, and the grid of jobs can be narrowed to any one state. */
+.job-running {
+  --mark: var(--color-accent);
+}
+.job-queued {
+  --mark: var(--status-neutral);
+}
+.job-succeeded {
+  --mark: var(--status-good);
+}
+.job-failed {
+  --mark: var(--status-critical);
+}
+.job-cancelled {
+  --mark: var(--status-warning);
+}
 .heat-0 {
   --mark: var(--heat-0);
 }
@@ -732,6 +750,10 @@ label,
   white-space: nowrap;
 }
 
+.stat-label .swatch {
+  margin-right: 6px;
+}
+
 .stat-value {
   padding-top: 8px;
   font-size: clamp(1.3rem, 0.95rem + 1.2vw, 1.75rem);
@@ -759,6 +781,14 @@ label,
   font-size: 1.55em;
   font-weight: 300;
   letter-spacing: -0.01em;
+}
+
+.section-intro {
+  max-width: 44rem;
+  margin: 0 auto 14px;
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+  text-align: center;
 }
 
 .section-count {
@@ -1024,6 +1054,214 @@ label,
   to {
     transform: rotate(360deg);
   }
+}
+
+#jobs-loading {
+  margin-top: 32px;
+}
+/* The Status tab packs its sections closer than a capsule tag's tabs. */
+#status-view .view-section {
+  margin-top: 30px;
+}
+
+/* The grid of jobs: a block for each hour, day or week, the oldest on the left, and every Dandiset a
+   square at the same place in every block, as GitHub draws its calendar. Every square is drawn, an
+   empty one in the faintest shade; a cell with jobs is a square laid over it. Half a label's room is
+   kept either side, for the first and last times named over the blocks. */
+.jobs-matrix {
+  display: grid;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0 24px;
+  overflow-x: auto;
+}
+/* The time axis is drawn as a plot draws one: a line along the grid and a tick at each label. */
+.jobs-times {
+  position: relative;
+  height: 24px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-text-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+}
+.jobs-times span {
+  position: absolute;
+  bottom: 7px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.jobs-times span::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: 4px;
+  background: var(--color-text-secondary);
+}
+.jobs-plot {
+  position: relative;
+}
+/* How to zoom, under the grid's bottom right; not where there is no wheel to zoom with. */
+.jobs-hint {
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  text-align: right;
+}
+@media (hover: none) {
+  .jobs-hint {
+    display: none;
+  }
+}
+.jobs-block {
+  position: absolute;
+  background-color: var(--heat-none);
+  background-image:
+    linear-gradient(to right, var(--color-bg) var(--gap), transparent var(--gap)),
+    linear-gradient(to bottom, var(--color-bg) var(--gap), transparent var(--gap));
+  background-size: var(--column) var(--row);
+}
+.job-cell {
+  position: absolute;
+  border-radius: 2px;
+  background-color: var(--mark);
+}
+.job-cell:hover,
+.job-cell:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* The distribution of run times: a row of columns per state a job ended in, over the same bins, so
+   their shapes compare. Each row is drawn to its own scale, every column labelled with its count,
+   over an axis of its own that names where each bin ends, beside a panel of its figures. The median
+   and the 90th percentile are lines across the columns, keyed by the same lines in the panel. */
+.runtimes {
+  max-width: 60rem;
+  margin: 0 auto;
+}
+.runtime-row {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 18px;
+}
+.runtime-row + .runtime-row {
+  margin-top: 16px;
+}
+.runtime-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 600;
+}
+.runtime-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+}
+.runtime-stats dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+.runtime-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.runtime-key {
+  width: 14px;
+  border-top: 2px dashed var(--color-text);
+}
+.runtime-key.p90 {
+  border-top-style: dotted;
+  border-top-color: var(--color-text-secondary);
+}
+.runtime-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--color-text);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+.runtime-marker.p90 {
+  border-left-style: dotted;
+  border-left-color: var(--color-text-secondary);
+}
+.runtime-plot,
+.runtime-axis {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 2px;
+}
+.runtime-plot {
+  position: relative;
+  height: 92px;
+  border-bottom: 1px solid var(--color-text-secondary);
+}
+.runtime-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  border-radius: 4px 4px 0 0;
+  outline: none;
+}
+.runtime-column[tabindex] {
+  cursor: pointer;
+}
+.runtime-column[tabindex]:hover,
+.runtime-column:focus-visible {
+  background: var(--color-accent-subtle);
+}
+.runtime-column:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.runtime-bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--mark);
+}
+.runtime-count {
+  margin-bottom: 2px;
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+/* Each label is centered on the edge between two bins, where the one to its left ends, under a tick. */
+.runtime-axis {
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.runtime-axis span {
+  position: relative;
+  padding-top: 6px;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(calc(50% + 1px));
+}
+.runtime-axis span::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: var(--color-text-secondary);
 }
 
 /* A rule under the tag picker: everything below it is about the tag picked. */
@@ -1582,6 +1820,12 @@ details[open] > .issue-summary::before {
   line-height: 1.4;
   pointer-events: none;
 }
+/* A tooltip pinned open by a click takes the pointer, so that its text can be selected and copied. */
+.tooltip.pinned {
+  pointer-events: auto;
+  user-select: text;
+  border-color: var(--color-accent);
+}
 .tooltip-title {
   margin-bottom: 4px;
   color: var(--color-text-secondary);
@@ -1790,6 +2034,19 @@ details[open] > .issue-summary::before {
   }
   .search-input {
     width: 100%;
+  }
+  /* A row's figures over its columns, two to a line. */
+  .runtime-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .runtime-stats {
+    grid-template-columns: repeat(2, auto 1fr);
+    margin-top: 4px;
+  }
+  /* Every other bin edge's label, where there is no room for them all; every tick stays. */
+  .runtime-axis span:nth-child(even) {
+    color: transparent;
   }
   .issue-summary {
     grid-template-columns: minmax(0, 1fr);

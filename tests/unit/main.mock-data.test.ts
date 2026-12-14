@@ -90,12 +90,17 @@ describe("the overview of a capsule tag", () => {
         tile.querySelector(".stat-value")?.textContent,
       ]),
     );
-    expect(tiles).toMatchObject({ Dandisets: "6", "Without errors": "20.0%", "Distinct issues": "7" });
-    expect(tiles["Run time"]).toMatch(/h/);
-    // Only the run time has a line under it: the peak memory, which no other figure gives.
-    expect([...el("kpis").querySelectorAll(".stat-sub")].map((sub) => sub.textContent)).toEqual([
-      "Peak memory 10.5 GB",
-    ]);
+    expect(tiles).toMatchObject({
+      "Dandisets scanned": "6",
+      "Dandisets without errors": "20.0%",
+      "Distinct issues": "7",
+    });
+    expect(Object.keys(tiles)).toContain("Total errors");
+    expect(Object.keys(tiles)).toContain("Total warnings");
+    // The total run time is the Status tab's, of the jobs themselves, and the tab shows no peak memory.
+    expect(tiles["Run time"]).toBeUndefined();
+    expect(tiles["Peak memory"]).toBeUndefined();
+    expect(el("kpis").querySelectorAll(".stat-sub")).toHaveLength(0);
   });
 
   it("opens on the Dandisets tab, under the tags that pick what it is about", () => {
@@ -252,8 +257,6 @@ describe("the overview of a capsule tag", () => {
     expect(ids()[0]).toBe("999006");
     clickText(el("dandisets-table"), ".sort-btn", "Results by severity");
     expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
-    clickText(el("dandisets-table"), ".sort-btn", "Run time");
-    expect(ids()[0]).toBe("999005");
     clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
     expect(ids().at(-1)).toBe("999005");
     for (const column of ["Status", "Assets", "Assets with issues", "Peak memory"]) {

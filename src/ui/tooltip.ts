@@ -1,5 +1,7 @@
 // The one tooltip every mark shares: shown on hover and on keyboard focus, never the only place a
-// value can be read (each also sits in a table, a list or a label).
+// value can be read (each also sits in a table, a list or a label). A mark bound to be pinnable keeps
+// its tooltip open on a click (or Enter), so that its text can be selected and copied, until a click
+// anywhere else, the mark clicked again, or Escape.
 import { clear, el } from "./dom";
 
 export interface TooltipRow {
@@ -16,7 +18,16 @@ export interface TooltipContent {
 }
 
 export interface Tooltip {
-  bind(target: HTMLElement, content: () => TooltipContent): void;
+  bind(target: HTMLElement, content: () => TooltipContent, options?: { pinnable?: boolean }): void;
+  /**
+   * Binds every element of a container that `find` picks out of what the pointer or focus is on, with one
+   * set of listeners on the container rather than one on each: for a container of thousands of marks.
+   */
+  delegate(
+    container: HTMLElement,
+    find: (target: Element) => HTMLElement | null,
+    content: (mark: HTMLElement) => TooltipContent,
+  ): void;
   hide(): void;
 }
 
@@ -50,28 +61,100 @@ export function createTooltip(tooltip: HTMLDivElement): Tooltip {
     tooltip.style.top = `${Math.max(8, top)}px`;
   }
 
+  /** The mark whose tooltip is pinned open, which hovering or focusing another leaves be. */
+  let pinned: HTMLElement | null = null;
+
+  /** Hides the tooltip, unless it is pinned. */
   function hide(): void {
+    if (pinned === null) tooltip.hidden = true;
+  }
+
+  function unpin(): void {
+    pinned = null;
+    tooltip.classList.remove("pinned");
     tooltip.hidden = true;
   }
 
-  function bind(target: HTMLElement, content: () => TooltipContent): void {
+  function pin(target: HTMLElement, content: TooltipContent, x: number, y: number): void {
+    fill(content);
+    place(x, y);
+    pinned = target;
+    tooltip.classList.add("pinned");
+  }
+
+  function bind(target: HTMLElement, content: () => TooltipContent, options: { pinnable?: boolean } = {}): void {
     target.addEventListener("pointerenter", (event) => {
+      if (pinned !== null) return;
       fill(content());
       place(event.clientX, event.clientY);
     });
-    target.addEventListener("pointermove", (event) => place(event.clientX, event.clientY));
+    target.addEventListener("pointermove", (event) => {
+      if (pinned === null) place(event.clientX, event.clientY);
+    });
     target.addEventListener("pointerleave", hide);
     target.addEventListener("focus", () => {
+      if (pinned !== null) return;
       fill(content());
       const rect = target.getBoundingClientRect();
       place(rect.left + rect.width / 2, rect.bottom);
     });
     target.addEventListener("blur", hide);
+    if (!options.pinnable) return;
+    target.addEventListener("click", (event) => {
+      if (pinned === target) unpin();
+      else pin(target, content(), event.clientX, event.clientY);
+    });
+    target.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      const rect = target.getBoundingClientRect();
+      if (pinned === target) unpin();
+      else pin(target, content(), rect.left + rect.width / 2, rect.bottom);
+    });
+  }
+
+  function delegate(
+    container: HTMLElement,
+    find: (target: Element) => HTMLElement | null,
+    content: (mark: HTMLElement) => TooltipContent,
+  ): void {
+    const markOf = (event: Event): HTMLElement | null => (event.target instanceof Element ? find(event.target) : null);
+    container.addEventListener("pointerover", (event) => {
+      const mark = markOf(event);
+      if (!mark || pinned !== null) return;
+      fill(content(mark));
+      place(event.clientX, event.clientY);
+    });
+    container.addEventListener("pointermove", (event) => {
+      if (markOf(event) && pinned === null) place(event.clientX, event.clientY);
+    });
+    container.addEventListener("pointerout", (event) => {
+      const next = event.relatedTarget instanceof Element ? find(event.relatedTarget) : null;
+      if (next === null) hide();
+    });
+    container.addEventListener("focusin", (event) => {
+      const mark = markOf(event);
+      if (!mark || pinned !== null) return;
+      fill(content(mark));
+      const rect = mark.getBoundingClientRect();
+      place(rect.left + rect.width / 2, rect.bottom);
+    });
+    container.addEventListener("focusout", hide);
   }
 
   window.addEventListener("scroll", hide, { passive: true });
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hide();
+    if (event.key === "Escape") unpin();
   });
-  return { bind, hide };
+  // A click anywhere but on the pinned tooltip or its mark lets it go.
+  document.addEventListener("click", (event) => {
+    if (pinned === null || !(event.target instanceof Node)) return;
+    if (!tooltip.contains(event.target) && !pinned.contains(event.target)) unpin();
+  });
+  return {
+    bind,
+    delegate,
+    hide() {
+      unpin();
+    },
+  };
 }

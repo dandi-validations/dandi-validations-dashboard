@@ -110,7 +110,7 @@ describe("the tag bar and tiles", () => {
       commonIssues: null,
       state: null,
     });
-    expect(tiles.textContent).toBe("Dandisets3");
+    expect(tiles.textContent).toBe("Dandisets scanned3");
   });
 
   it("gives each tag's newest capsule in the clock's zone, or what the records say when it cannot be read", () => {

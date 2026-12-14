@@ -1,7 +1,8 @@
 // The records `?test&mock_data` stands in for: two capsule tags of a handful of made-up Dandisets,
 // written out as the very files the records publish (summary.tsv, capsules.tsv,
-// common_issues.tsv, capsule_issues.jsonl and each capsule's validation.jsonl) and served at their
-// real URLs, so every view of them is drawn by the code that draws the real ones.
+// common_issues.tsv, capsule_issues.jsonl, each capsule's validation.jsonl and the jobs.json of
+// their Validate jobs) and served at their real URLs, so every view of them is drawn by the code
+// that draws the real ones.
 //
 // Every value is fixed, so every snapshot of them comes out alike, and obviously made up: the
 // Dandisets are 999001 and up, the validators are all version 0.0.x, and the runs are in 2000.
@@ -10,7 +11,7 @@ import type { Clock } from "./format";
 import { issueKey, type IssueIdentity } from "./issues";
 import { issueName } from "./results";
 import { SEVERITIES, severityKey, type Severity } from "./severity";
-import { SUMMARY_URL, recordsFileUrl, resultsUrl } from "./sources";
+import { JOBS_URL, SUMMARY_URL, recordsFileUrl, resultsUrl } from "./sources";
 import type { CapsuleStatus } from "./status";
 
 export const MOCK_TAG = "d0.0.2s0.0.2n0.0.2p0.0.2h0.0.2b0.0.2v0.0.2";
@@ -423,9 +424,118 @@ function summaryTsv(): string {
   return tsv([header, ...rows]);
 }
 
+// ---------------------------------------------------------------------------------------------
+// The jobs: a day and a bit of Validate runs of the same Dandisets, as the Watch jobs workflow
+// would list them, two of them running and two queued at the moment the mock clock reads.
+// ---------------------------------------------------------------------------------------------
+
+const MOCK_NOW = Date.parse("2000-01-02T04:05:06Z");
+const iso = (time: number): string => new Date(time).toISOString().replace(/\.000Z$/, "Z");
+/** The waits for a runner and the run times, in seconds, that the ended runs take in turn. */
+const WAITS = [4, 9, 31, 6, 120, 12, 3, 45];
+const RUN_TIMES = [52, 74, 98, 131, 6100, 260, 410, 650, 1290, 2140, 3720, 185, 9400, 13300];
+
+interface MockJob {
+  dandiset_id: string;
+  run_id: number;
+  run_number: number;
+  run_attempt: number;
+  event: string;
+  status: string;
+  conclusion: string | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  updated_at: string;
+  failed_step: string | null;
+  job_status: string | null;
+}
+
+function mockJob(index: number, dandisetId: string, created: number, end: Partial<MockJob>): MockJob {
+  return {
+    dandiset_id: dandisetId,
+    run_id: 9_000_000 + index,
+    run_number: 1 + Math.floor(index / 6),
+    run_attempt: 1,
+    event: "workflow_dispatch",
+    status: "completed",
+    conclusion: "success",
+    created_at: iso(created),
+    started_at: null,
+    completed_at: null,
+    updated_at: iso(created),
+    failed_step: null,
+    job_status: null,
+    ...end,
+  };
+}
+
+function jobsJson(): string {
+  const jobs: MockJob[] = [];
+  const first = Date.parse("2000-01-01T00:10:00Z");
+  for (let index = 0; index < 26; index++) {
+    const dandisetId = String(999001 + (index % 6));
+    const created = first + index * 65 * 60_000;
+    const started = created + WAITS[index % WAITS.length] * 1000;
+    // 999005 fails, as its capsule did, once by running out of time; one run of 999002 is cancelled.
+    let runTime = RUN_TIMES[index % RUN_TIMES.length];
+    let conclusion = "success";
+    let failedStep: string | null = null;
+    if (dandisetId === "999005") {
+      conclusion = index === 10 ? "timed_out" : "failure";
+      runTime = index === 10 ? 19_800 : 840 + 60 * index;
+      failedStep = `Validate Dandiset ${dandisetId}`;
+    } else if (index === 7) {
+      conclusion = "cancelled";
+      runTime = 170;
+      failedStep = "Set up DANDI Validations";
+    }
+    const completed = started + runTime * 1000;
+    jobs.push(
+      mockJob(index, dandisetId, created, {
+        run_attempt: index === 13 ? 2 : 1,
+        conclusion,
+        started_at: iso(started),
+        completed_at: iso(completed),
+        updated_at: iso(completed + 2000),
+        failed_step: failedStep,
+        job_status: "completed",
+      }),
+    );
+  }
+  const running = (index: number, dandisetId: string, created: string, started: string): MockJob =>
+    mockJob(index, dandisetId, Date.parse(created), {
+      status: "in_progress",
+      conclusion: null,
+      started_at: started,
+      updated_at: started,
+      job_status: "in_progress",
+    });
+  const queued = (index: number, dandisetId: string, created: string): MockJob =>
+    mockJob(index, dandisetId, Date.parse(created), { status: "queued", conclusion: null });
+  jobs.push(
+    running(26, "999001", "2000-01-02T03:40:02Z", "2000-01-02T03:41:10Z"),
+    running(27, "999002", "2000-01-02T03:58:00Z", "2000-01-02T04:01:30Z"),
+    queued(28, "999003", "2000-01-02T04:02:40Z"),
+    queued(29, "999004", "2000-01-02T04:04:10Z"),
+  );
+  jobs.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.dandiset_id.localeCompare(a.dandiset_id));
+  return JSON.stringify({
+    checked_at: iso(MOCK_NOW - 126_000),
+    organization: "dandi-validations",
+    workflow: "validate.yml",
+    repositories: 6,
+    unchecked: [],
+    jobs,
+  });
+}
+
 /** Every file the mock records hold, by the URL the real one is read from. */
 export function mockFiles(): Map<string, string> {
-  const files = new Map<string, string>([[SUMMARY_URL, summaryTsv()]]);
+  const files = new Map<string, string>([
+    [SUMMARY_URL, summaryTsv()],
+    [JOBS_URL, jobsJson()],
+  ]);
   for (const tag of [MOCK_TAG, MOCK_OLDER_TAG]) {
     files.set(recordsFileUrl(tag, "capsules.tsv"), capsulesTsv(tag));
     files.set(recordsFileUrl(tag, "common_issues.tsv"), commonIssuesTsv(tag));
@@ -441,7 +551,7 @@ export function mockFiles(): Map<string, string> {
 
 /** The mock records' clock: read at a fixed moment, and shown in UTC and US English wherever the page runs. */
 export const MOCK_CLOCK: Required<Clock> = {
-  now: () => new Date("2000-01-02T04:05:06Z"),
+  now: () => new Date(MOCK_NOW),
   locale: "en-US",
   timeZone: "UTC",
 };

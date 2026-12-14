@@ -9,6 +9,7 @@
   <p align="center">
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-storybook.yml/badge.svg" alt="Chromatic (Storybook)"></a>
     <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/chromatic-playwright.yml/badge.svg" alt="Chromatic (Playwright)"></a>
+    <a href="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml"><img src="https://github.com/dandi-validations/dandi-validations-dashboard/actions/workflows/daily-link-checker.yml/badge.svg" alt="Daily link checker"></a>
   </p>
 </p>
 
@@ -25,23 +26,31 @@ Built & maintained by the [Center for Open Neuroscience](https://centerforopenne
 Every row of the records' [`summary.tsv`](https://github.com/dandi-validations/dandi-validations-records/blob/summary/summary.tsv) sits at the top of the page, with each tag's capsules by status, the share without errors, results by severity, and the share of assets with issues; picking a row picks the tag that every tab below is about.
 The tabs, as on DANDI Compute's page:
 
-- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, assets with issues, run time and memory.
+- **Dandisets**, where the page opens: the tag at a glance, over every capsule of the tag, sortable by results, assets with issues and memory.
 - **Issue Grid**: the most common issues, with the same filters as the Common Issues tab, against every Dandiset, shaded by the share of the Dandiset's assets with the issue.
 - **Common Issues** of the tag, from its `common_issues.tsv`: each issue with the share of Dandisets that have it, filterable by severity, validator and text, and opening onto the Dandisets that have it.
 - **One Dandiset**, opened from any of them: its capsule's full results, read from its `derivatives/validation.jsonl`, grouped by issue or by asset, with each issue's messages and assets, and a link to open each NWB asset in Neurosift.
   Where a capsule's results are not public, it shows the counts the records keep instead.
+
+- **Status**, which is about no capsule tag: every job of the Validate workflow of every Dandiset repository, each on its own GitHub Actions runner, over the last 24 hours, 7 days or all time, with their totals and the distribution of their run times.
+  The jobs are a grid of every Dandiset by time, as GitHub draws its calendar of contributions: a block an hour, a day or a week, the oldest on the left, and every Dandiset a square at the same place in each, running, queued, succeeded, failed or cancelled.
+  The Dandisets are in order of identifier, each named by its square on hover, and Ctrl (or ⌘) and the wheel over the grid zoom the squares in or out; the latest 30 blocks are shown, with earlier ones a click away.
+  A column of the run times names its Dandisets on hover, and stays open on a click, to be copied.
+  It reads the jobs again every 5 minutes while it is open; each square gives its jobs' times on hover and opens its run on GitHub.
 
 Every view is a URL (`?tag=…&view=…`, or `?tag=…&dandiset=…&issue=…` for one Dandiset), so any of them can be linked to.
 
 ## Where the data comes from
 
 Nothing is built in: the page reads the public records from GitHub in the browser each time it loads, so it is as current as the records themselves, which the [**Collect records**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/collect_records.yml) workflow refreshes every 6 hours.
+The jobs are too many repositories for a browser to ask GitHub about without a token, so the [**Watch jobs**](https://github.com/dandi-validations/dandi-validations-records/actions/workflows/watch_jobs.yml) workflow lists every one there has been into one file every 6 hours.
 
-| What                                      | Where                                                                                                                                           |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| One row per capsule tag                   | `summary.tsv` on the `summary` branch of [dandi-validations-records](https://github.com/dandi-validations/dandi-validations-records)            |
-| A tag's capsules, issues and their counts | `capsules.tsv`, `common_issues.tsv` and `capsule_issues.jsonl` on that tag's branch of the records                                              |
-| A capsule's results                       | `derivatives/validation.jsonl` on the tag's branch of the Dandiset's own repository, e.g. [000008](https://github.com/dandi-validations/000008) |
+| What                                      | Where                                                                                                                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One row per capsule tag                   | `summary.tsv` on the `summary` branch of [dandi-validations-records](https://github.com/dandi-validations/dandi-validations-records)                                        |
+| A tag's capsules, issues and their counts | `capsules.tsv`, `common_issues.tsv` and `capsule_issues.jsonl` on that tag's branch of the records                                                                          |
+| A capsule's results                       | `derivatives/validation.jsonl` on the tag's branch of the Dandiset's own repository, e.g. [000008](https://github.com/dandi-validations/000008)                             |
+| Every job there has been                  | `jobs.json` on the `jobs` branch of the records, described in their [`docs/jobs.md`](https://github.com/dandi-validations/dandi-validations-records/blob/main/docs/jobs.md) |
 
 Issues are grouped the way the records' [`code/common_issues.py`](https://github.com/dandi-validations/dandi-validations-records/blob/main/code/common_issues.py) groups them (see `issueName` in `src/lib/results.ts`), so an issue in one Dandiset's results is the same issue as in the common issues.
 
@@ -62,9 +71,3 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to reuse a browser already on the machine instead
 `?test&mock_data` runs the page on made-up records with no request to GitHub; [`docs/README.md`](docs/README.md) lists every such injection.
 
 Pushes to `main` deploy to GitHub Pages from the `gh-pages` branch, and each pull request gets a preview under `pr-preview/`.
-
-## License
-
-The dashboard is offered under the MIT license, whose text is in [`LICENSE`](LICENSE).
-Its logo, copied from [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations/tree/main/branding), shows the DANDI logo of [dandi/artwork](https://github.com/dandi/artwork), offered under CC BY 3.0.
-[`REUSE.toml`](REUSE.toml) names the copyright holder and license of each file, and [`LICENSES/`](LICENSES) holds the text of each license.

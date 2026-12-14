@@ -1,8 +1,8 @@
 // Every Dandiset validated with the capsule tag: its capsule's status, its results by severity,
-// the share of its files with issues and what the run took. Sortable, searchable, and each row a
+// the share of its files with issues and the peak memory of its run. Sortable, searchable, and each row a
 // link to the Dandiset's own view.
 import type { Capsule } from "../lib/capsules";
-import { formatCount, formatDuration, formatPercent, formatSize, plural } from "../lib/format";
+import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
 import { errorCount, issueCount } from "../lib/severity";
 import { STATUSES } from "../lib/status";
@@ -12,7 +12,7 @@ import { meter, segmentedBar } from "./marks";
 import { severityParts, statusTag } from "./palette";
 import type { Tooltip } from "./tooltip";
 
-export type SortKey = "dandiset" | "status" | "assets" | "issues" | "files" | "distinct" | "time" | "memory";
+export type SortKey = "dandiset" | "status" | "assets" | "issues" | "files" | "distinct" | "memory";
 
 export interface Sort {
   key: SortKey;
@@ -50,8 +50,6 @@ function sortValue(row: DandisetRow, key: SortKey): number | string | null {
       return filesShare(capsule);
     case "distinct":
       return row.distinct;
-    case "time":
-      return capsule.wallClockSeconds;
     case "memory":
       return capsule.peakRssBytes;
   }
@@ -84,7 +82,6 @@ const COLUMNS: { key: SortKey; label: string; cls?: string; first: boolean }[] =
   { key: "issues", label: "Results by severity", first: true },
   { key: "files", label: "Assets with issues", first: true },
   { key: "distinct", label: "Distinct issues", cls: "num", first: true },
-  { key: "time", label: "Run time", cls: "num", first: true },
   { key: "memory", label: "Peak memory", cls: "num", first: true },
 ];
 
@@ -143,7 +140,6 @@ function rowOf(row: DandisetRow, links: DandisetLinks, tooltip: Tooltip): HTMLTa
     resultsCell(capsule, tooltip),
     filesCell(capsule),
     el("td", "num", row.distinct === null ? "–" : formatCount(row.distinct)),
-    el("td", "num", capsule.wallClockSeconds === null ? "–" : formatDuration(capsule.wallClockSeconds)),
     el("td", "num", capsule.peakRssBytes === null ? "–" : formatSize(capsule.peakRssBytes)),
   );
 }

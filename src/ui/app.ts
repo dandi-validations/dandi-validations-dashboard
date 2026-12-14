@@ -1,5 +1,6 @@
 // The dashboard: reads the summary of every capsule tag, then the records of the tag the page is
-// about, and draws either the tag's overview or one of its Dandisets, as the query string says.
+// about, and draws either the tag's overview or one of its Dandisets, as the query string says. The
+// Status tab is about no tag: it reads only the jobs, and reads nothing of the records until left.
 // Following a link changes the query string in place, so every view can be linked to and the
 // browser's Back button walks back through them.
 import { SourceError, type FetchText } from "../lib/fetchText";
@@ -17,6 +18,7 @@ import { dandisetRows, renderDandisetsTable, type Sort } from "./dandisets";
 import type { AppElements } from "./elements";
 import { followInPlace } from "./dom";
 import { createFilterControls } from "./filterControls";
+import { createJobsView } from "./jobs";
 import { renderLegend } from "./marks";
 import { renderMatrix, renderMatrixLegend } from "./matrix";
 import { renderKpis, renderStatusLegend, renderTagDetails, renderTagsTable } from "./overview";
@@ -30,6 +32,7 @@ const TAB_TITLES: Record<View, string> = {
   dandisets: TITLE,
   issues: `Common Issues · ${TITLE}`,
   grid: `Issue Grid · ${TITLE}`,
+  status: `Status · ${TITLE}`,
 };
 
 export interface App {
@@ -62,6 +65,9 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   let controlsTag: string | null = null;
   /** Whether to revalidate every read with GitHub, as every read is once the records were refreshed. */
   let revalidate = false;
+  /** The summary while it is being read, so that two views asking for it share one read. */
+  let summaryRead: Promise<boolean> | null = null;
+  let summaryLoaded = false;
   let route: Route = readRoute(win.location.search);
 
   // ---------------------------------------------------------------------------------------------
@@ -88,6 +94,8 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     href: (dandiset, issue) => href(dandisetRoute(dandiset, issue)),
     open: (dandiset, issue) => navigate(dandisetRoute(dandiset, issue)),
   };
+
+  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock);
 
   /** A tab of the tag the page shows, as a bare URL leaves it: the newest. */
   const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: route.tag, view });
@@ -358,12 +366,31 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     );
   }
 
+  /** Shows the Status tab, which is about every job rather than any capsule tag. */
+  function showStatus(): void {
+    renderTabs();
+    els.loadCard.hidden = true;
+    els.dashboard.hidden = false;
+    els.dashboard.classList.remove("is-loading");
+    for (const node of [els.recordsBar, els.tagsCard, els.dashboardNote, els.tagError]) node.hidden = true;
+    els.overviewView.hidden = true;
+    els.dandisetView.hidden = true;
+    els.statusView.hidden = false;
+    tooltip.hide();
+    win.document.title = TAB_TITLES.status;
+    jobsView.show();
+  }
+
   /** Shows the sections of the tab the route is on, or the Dandiset it names. */
   function showView(): void {
     const tab = tabOf(route);
     const one = route.dandiset !== null;
     renderTabs();
     renderTagSelector();
+    els.statusView.hidden = true;
+    els.recordsBar.hidden = false;
+    els.tagsCard.hidden = false;
+    els.dashboardNote.hidden = els.dashboardNote.textContent === "";
     els.overviewView.hidden = one;
     els.dandisetView.hidden = !one;
     els.issueFilters.hidden = tab !== "issues" && tab !== "grid";
@@ -379,13 +406,45 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
     }
   }
 
+  /** Reads the summary of every capsule tag, once: whether it could be. */
+  function ensureSummary(): Promise<boolean> {
+    if (summaryLoaded) return Promise.resolve(true);
+    if (summaryRead === null) {
+      els.dashboard.hidden = true;
+      showLoading("Reading the summary of every capsule tag from GitHub…");
+      summaryRead = loadSummary(fetchText, { fresh: revalidate }).then(
+        (read) => {
+          summary = read;
+          summaryLoaded = true;
+          readNow();
+          return true;
+        },
+        (error: unknown) => {
+          showLoadError(message(error));
+          return false;
+        },
+      );
+      void summaryRead.finally(() => {
+        summaryRead = null;
+      });
+    }
+    return summaryRead;
+  }
+
   let rendering = 0;
   async function render(): Promise<void> {
-    // A fragment change (What's New's #changelog) is a popstate too, and may come before the summary.
-    if (summary.length === 0) return;
     route = readRoute(win.location.search);
-    const tag = route.tag ?? summary[0].tag;
     const ticket = ++rendering;
+    if (tabOf(route) === "status") {
+      showStatus();
+      return;
+    }
+    jobsView.hide();
+    // Only the first view of a tag waits for the summary, so that every later one is drawn at once. A
+    // fragment change (What's New's #changelog) is a popstate too, and may come before the summary.
+    if (!summaryLoaded && !(await ensureSummary())) return;
+    if (ticket !== rendering || summary.length === 0) return;
+    const tag = route.tag ?? summary[0].tag;
     els.tagError.hidden = true;
     if (tag !== shownTag) {
       if (records === null) showLoading(`Reading the records of ${tag}…`);
@@ -422,14 +481,6 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   }
 
   async function start(): Promise<void> {
-    showLoading("Reading the summary of every capsule tag from GitHub…");
-    try {
-      summary = await loadSummary(fetchText, { fresh: revalidate });
-    } catch (error) {
-      showLoadError(message(error));
-      return;
-    }
-    readNow();
     await render();
   }
 
@@ -448,6 +499,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
       const tag = route.tag ?? fresh[0].tag;
       const loaded = await loadTagRecords(tag, fetchText, { fresh: true });
       summary = fresh;
+      summaryLoaded = true;
       tags.clear();
       tags.set(tag, Promise.resolve(loaded));
       results.clear();

@@ -53,3 +53,9 @@ forEachViewport(test, "Dandiset - results not public", async ({ page }) => {
   await expect(page.locator("#results-status.unpublished")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+forEachViewport(test, "Status - jobs", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=status");
+  await expect(page.locator("#jobs-grid .job-cell")).toHaveCount(12);
+  await expectNoHorizontalOverflow(page);
+});

@@ -44,6 +44,16 @@ export function formatDuration(seconds: number): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
 
+/** How long ago something happened, to its largest unit: 12 s ago, 4 min ago, 3 h ago, 2 days ago. */
+export function formatAge(seconds: number): string {
+  const total = Math.floor(seconds);
+  if (total < 1) return "just now";
+  if (total < 60) return `${total} s ago`;
+  if (total < 3600) return `${Math.floor(total / 60)} min ago`;
+  if (total < 86_400) return `${Math.floor(total / 3600)} h ago`;
+  return plural(Math.floor(total / 86_400), "day") + " ago";
+}
+
 /** A size in bytes: 10.50 GB. */
 export function formatSize(bytes: number): string {
   return formatBytes(bytes, { decimals: (unit) => (unit === 0 ? 0 : 1) });
@@ -65,6 +75,20 @@ export function formatClock(date: Date, clock: Clock = {}): string {
   return date.toLocaleTimeString(clock.locale, {
     hour: "numeric",
     minute: "2-digit",
+    timeZoneName: "short",
+    ...zoned(clock),
+  });
+}
+
+/** A moment to the second, with its day and zone, for a tooltip: Dec 12, 2026, 1:21:05 PM UTC. */
+export function formatMoment(date: Date, clock: Clock = {}): string {
+  return date.toLocaleString(clock.locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
     timeZoneName: "short",
     ...zoned(clock),
   });
