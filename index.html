@@ -14,8 +14,8 @@
       content="How the Dandisets of the DANDI Archive fare under dandi validate: the most common issues, and every issue of every Dandiset."
     />
     <link rel="icon" type="image/svg+xml" href="./assets/dandi-validations-logo-BUfu89cj.svg" />
-    <script type="module" crossorigin src="./assets/index-CLV-nem6.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-hAdRw2wn.css">
+    <script type="module" crossorigin src="./assets/index-CHsY6Xbf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DsHo7_SJ.css">
   </head>
   <body>
     <header class="site-header">
@@ -179,7 +179,7 @@
               ></ul>
             </div>
             <div id="issue-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
-            <select id="issue-validator-filter" aria-label="Validator"></select>
+            <div id="issue-validator-filter" class="toggle-group" role="group" aria-label="Validators"></div>
           </div>
           <p id="issue-search-note" class="search-note hint err" aria-live="polite" hidden></p>
 
@@ -354,12 +354,10 @@
                   autocomplete="off"
                 />
                 <div id="result-severity-filter" class="toggle-group" role="group" aria-label="Severities"></div>
-                <div class="split-controls-row">
-                  <div class="radio-toggle" role="group" aria-label="Group the results">
-                    <button type="button" id="group-issues-btn" aria-pressed="true">By issue</button>
-                    <button type="button" id="group-files-btn" aria-pressed="false">By asset</button>
-                  </div>
-                  <select id="result-validator-filter" aria-label="Validator"></select>
+                <div id="result-validator-filter" class="toggle-group" role="group" aria-label="Validators"></div>
+                <div class="radio-toggle" role="group" aria-label="Group the results">
+                  <button type="button" id="group-issues-btn" aria-pressed="true">By issue</button>
+                  <button type="button" id="group-files-btn" aria-pressed="false">By asset</button>
                 </div>
               </div>
               <p id="pinned-issue" class="pinned-issue" hidden>
