@@ -94,7 +94,7 @@ describe("the overview of a capsule tag", () => {
     );
     expect(tiles).toMatchObject({
       "Dandisets scanned": "6",
-      "Dandisets without errors": "20.0%",
+      "Dandisets with errors": "80.0%",
       "Distinct issues": "7",
     });
     expect(Object.keys(tiles)).toContain("Total errors");

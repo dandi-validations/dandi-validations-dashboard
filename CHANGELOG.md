@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Showed the Dandisets as a grid of tiles, with a gear to set their size, coloring and order, and a switch to the table ([#15](https://github.com/dandi-validations/dandi-validations-dashboard/pull/15))
+- Showed the Dandisets as a grid of tiles set up from a gear, counted Dandisets with errors, and recolored failed and stalled capsules apart from errors and warnings ([#15](https://github.com/dandi-validations/dandi-validations-dashboard/pull/15))
 
 ## 0.6.0
 

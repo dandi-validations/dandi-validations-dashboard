@@ -137,7 +137,7 @@ describe("the tag bar and tiles", () => {
       "Capsule tag",
       "Dandisets",
       "Status",
-      "Without errors",
+      "With errors",
       "Error",
       "Warning",
       "Hint",
