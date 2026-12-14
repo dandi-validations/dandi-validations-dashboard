@@ -16,11 +16,11 @@
 /* The data colors are validated sets: the severities a categorical set per theme (adjacent    */
 /* pairs clear the colorblind and normal-vision gates on the surface), the shades of the grid  */
 /* an ordinal ramp of the accent's hue. The statuses, a capsule's and a job's alike, are one   */
-/* set apart from the severities: green for what completed, crimson for what failed (a deep    */
-/* wine on the light surface, a hot crimson on the dark), a warm taupe for what stalled or was  */
-/* cancelled, grey for what waits, and violet for a job that runs. Every pair of them, and each */
-/* against every severity, clears those same gates in both themes. A label always rides beside */
-/* a color.                                                                                     */
+/* set apart from the severities: green for what completed, a warm taupe for what stalled or   */
+/* was cancelled, grey for what waits and violet for a job that runs, every pair of them and   */
+/* each against every severity clearing those same gates in both themes; and for what failed,  */
+/* an error's red struck through with dark bars, the pattern, not the color, setting it apart. */
+/* A label always rides beside a color.                                                         */
 /* ------------------------------------------------------------------------------------------ */
 
 :root {
@@ -66,7 +66,9 @@
   --status-good: #0aac23;
   --status-neutral: #9aa3b8;
   --status-running: #9c2fd6;
-  --status-failed: #68094b;
+  /* A failed capsule or job is an error's red under dark bars, as hazard tape is: the bars tell it apart. */
+  --status-failed: var(--sev-error);
+  --status-failed-bars: #3a0008;
   --status-stalled: #87784f;
   --heat-0: #78bfca;
   --heat-1: #53a8b6;
@@ -112,7 +114,6 @@
     --sev-warning: #c49500;
     --sev-hint: #338ced;
     --status-neutral: #5b6478;
-    --status-failed: #fe4bc0;
     --status-stalled: #e5d5a9;
     --heat-0: #1f5a64;
     --heat-1: #2f7f8c;
@@ -143,7 +144,6 @@
   --sev-warning: #c49500;
   --sev-hint: #338ced;
   --status-neutral: #5b6478;
-  --status-failed: #fe4bc0;
   --status-stalled: #e5d5a9;
   --heat-0: #1f5a64;
   --heat-1: #2f7f8c;
@@ -165,10 +165,11 @@
 .status-successful {
   --mark: var(--status-good);
 }
-/* A capsule that failed or stalled is no severity's color: red and amber are an error's and a warning's,
-   so failed is crimson and stalled a warm taupe. */
+/* A capsule that stalled is no severity's color, and one that failed is an error's red struck through with
+   dark bars, which every mark that can be failed lays over its color (see --mark-pattern below). */
 .status-failed {
   --mark: var(--status-failed);
+  --mark-pattern: repeating-linear-gradient(135deg, transparent 0 3px, var(--status-failed-bars) 3px 5px);
 }
 .status-stalled {
   --mark: var(--status-stalled);
@@ -192,6 +193,7 @@
 }
 .job-failed {
   --mark: var(--status-failed);
+  --mark-pattern: repeating-linear-gradient(135deg, transparent 0 3px, var(--status-failed-bars) 3px 5px);
 }
 .job-cancelled {
   --mark: var(--status-stalled);
@@ -954,6 +956,7 @@ label,
   height: 10px;
   border-radius: 2px;
   background: var(--mark, var(--color-text-secondary));
+  background-image: var(--mark-pattern, none);
 }
 
 .legend {
@@ -990,6 +993,7 @@ label,
   flex: 1 1 0;
   min-width: 3px;
   background: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .segment:hover {
   filter: brightness(1.12);
@@ -1239,6 +1243,7 @@ label,
   position: absolute;
   border-radius: 2px;
   background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .job-cell:hover,
 .job-cell:focus-visible {
@@ -1346,6 +1351,7 @@ label,
   max-width: 24px;
   border-radius: 4px 4px 0 0;
   background: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .runtime-count {
   margin-bottom: 2px;
@@ -1619,6 +1625,11 @@ th[aria-sort="descending"] .sort-btn {
   border-radius: var(--radius);
   box-shadow: 0 8px 24px var(--color-shadow);
 }
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .setting {
   display: flex;
   flex-direction: column;
@@ -1703,6 +1714,7 @@ th[aria-sort="descending"] .sort-btn {
   height: 100%;
   border-radius: clamp(2px, calc(var(--tile) / 6), 6px);
   background-color: var(--mark);
+  background-image: var(--mark-pattern, none);
 }
 .dandiset-tile:hover,
 .dandiset-tile:focus-visible {

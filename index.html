@@ -258,8 +258,8 @@
                 class="settings-btn"
                 aria-expanded="false"
                 aria-controls="grid-settings-panel"
-                aria-label="Grid settings"
-                title="Grid settings"
+                aria-label="Settings"
+                title="Settings"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="12" r="3" />
@@ -268,20 +268,23 @@
                   />
                 </svg>
               </button>
-              <div id="grid-settings-panel" class="settings-panel" role="group" aria-label="Grid settings" hidden>
-                <div class="setting">
-                  <label for="tile-size">Tile size</label>
-                  <div class="setting-control">
-                    <input type="range" id="tile-size" min="8" max="72" step="4" value="20" />
-                    <output id="tile-size-value" for="tile-size">20 px</output>
+              <!-- The order is the table's too; the tiles' size and coloring are the grid's alone. -->
+              <div id="grid-settings-panel" class="settings-panel" role="group" aria-label="Settings" hidden>
+                <div id="tile-settings" class="settings-group">
+                  <div class="setting">
+                    <label for="tile-size">Tile size</label>
+                    <div class="setting-control">
+                      <input type="range" id="tile-size" min="8" max="72" step="4" value="20" />
+                      <output id="tile-size-value" for="tile-size">20 px</output>
+                    </div>
                   </div>
-                </div>
-                <div class="setting">
-                  <span id="coloring-label" class="radio-label">Color by</span>
-                  <div class="radio-toggle" role="group" aria-labelledby="coloring-label">
-                    <button type="button" id="coloring-severity-btn" aria-pressed="true">Worst severity</button>
-                    <button type="button" id="coloring-share-btn" aria-pressed="false">Assets with issues</button>
-                    <button type="button" id="coloring-status-btn" aria-pressed="false">Status</button>
+                  <div class="setting">
+                    <span id="coloring-label" class="radio-label">Color by</span>
+                    <div class="radio-toggle" role="group" aria-labelledby="coloring-label">
+                      <button type="button" id="coloring-severity-btn" aria-pressed="true">Worst severity</button>
+                      <button type="button" id="coloring-share-btn" aria-pressed="false">Assets with issues</button>
+                      <button type="button" id="coloring-status-btn" aria-pressed="false">Status</button>
+                    </div>
                   </div>
                 </div>
                 <div class="setting">

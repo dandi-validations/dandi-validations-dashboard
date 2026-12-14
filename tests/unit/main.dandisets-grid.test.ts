@@ -58,7 +58,8 @@ describe("the Dandisets as a grid", () => {
     el("layout-table-btn").click();
     expect(el("dandisets-table").querySelectorAll("tbody tr").length).toBe(6);
     expect(el("dandisets-grid").hidden).toBe(true);
-    expect(el("grid-settings-btn").hidden).toBe(true);
+    expect(el("grid-settings-btn").hidden).toBe(false);
+    expect(el("tile-settings").hidden).toBe(true);
     expect(JSON.parse(localStorage.getItem(DANDISETS_KEY) ?? "{}")).toMatchObject({ layout: "table" });
 
     go(`?test&mock_data&tag=${MOCK_OLDER_TAG}`);

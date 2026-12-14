@@ -1,8 +1,8 @@
 // The Dandisets of the Dandisets tab, as a grid of a tile each (which holds the hundreds a capsule tag
 // has on a screen or two) or as the table of their figures, swapped by the switch beside the search.
-// The gear beside them sets the grid up: how large its tiles are, what their color says, and their order,
-// which is the table's too. The layout and the grid's size and coloring are kept in the browser between
-// visits; the search and the order are not, as the table's never were.
+// The gear beside them sets their order, in either layout (the table's headers set it too), and with the
+// grid how large its tiles are and what their color says. The layout and the grid's size and coloring
+// are kept in the browser between visits; the search and the order are not, as the table's never were.
 import {
   COLORINGS,
   LAYOUTS,
@@ -28,6 +28,8 @@ export interface DandisetsElements {
   search: HTMLInputElement;
   settingsBtn: HTMLButtonElement;
   settingsPanel: HTMLDivElement;
+  /** The settings of the grid's tiles, which the table has no use for. */
+  tileSettings: HTMLDivElement;
   tileSize: HTMLInputElement;
   tileSizeValue: HTMLOutputElement;
   coloring: Record<Coloring, HTMLButtonElement>;
@@ -63,7 +65,7 @@ export function createDandisetsView(
   let query = "";
   let rows: readonly DandisetRow[] = [];
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
-  const menu = createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
+  createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
 
   function load(): GridSettings {
     try {
@@ -94,9 +96,9 @@ export function createDandisetsView(
     els.order.value = sort.key;
     els.tileSize.value = String(settings.tileSize);
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
-    // The gear sets up the grid alone; the table's own headers order it.
-    els.settingsBtn.hidden = settings.layout !== "grid";
-    if (settings.layout !== "grid") menu.setOpen(false);
+    // The gear stays with both layouts, as the order it sets is the table's too (and its headers set it as
+    // well); the tiles' size and coloring are offered only with the tiles.
+    els.tileSettings.hidden = settings.layout !== "grid";
   }
 
   function draw(): void {
