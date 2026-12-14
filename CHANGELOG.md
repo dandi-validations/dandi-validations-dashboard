@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Added qualifiers to the search of the common issues and the issue grid, such as `severity:error`, `validator:pynwb`, `dandiset:000020` or `dandisets:>10`, explained under the search box ([#12](https://github.com/dandi-validations/dandi-validations-dashboard/pull/12))
+- Added qualifiers to the search of the common issues and the issue grid, such as `severity:error`, `validator:pynwb`, `dandiset:000020` or `dandisets:>10`, explained under the search box ([#13](https://github.com/dandi-validations/dandi-validations-dashboard/pull/13))
 
 ## 0.3.0
 
