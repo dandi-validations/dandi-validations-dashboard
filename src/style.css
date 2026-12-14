@@ -635,8 +635,15 @@ label,
   min-width: 0;
 }
 
+/* The issue search across the page, as long as the longest query (every toggle's term written in it
+   among them) wants, and the severity and validator toggles together on the row beneath it. */
 .issue-filters {
+  width: auto;
   margin-top: 22px;
+}
+.issue-filters .search-field {
+  flex-basis: 100%;
+  width: 100%;
 }
 /* The issue search and its dropdown of suggestions: qualifiers, then the values of the one typed. */
 .search-field {
