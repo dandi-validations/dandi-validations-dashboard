@@ -132,6 +132,13 @@ export interface MessageCount {
   count: number;
 }
 
+/** How a Dandiset's results are listed: a row for each issue, or for each asset they are in. */
+export const GROUPINGS = ["issue", "file"] as const;
+export type Grouping = (typeof GROUPINGS)[number];
+
+/** How many rows of a Dandiset's results are shown at first, and how many more each ask adds. */
+export const RESULTS_PAGE = 50;
+
 export interface IssueGroup extends IssueIdentity {
   key: string;
   results: ValidationResult[];

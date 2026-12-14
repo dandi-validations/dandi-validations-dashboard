@@ -55,6 +55,8 @@ const FIGURES: Record<string, () => HTMLElement> = {
       links,
       // One tag pressed, as when its term is in the search.
       { has: (key, value) => key === "validator" && value === "pynwb", toggle: () => {} },
+      // Every issue closed, as the story has always drawn them.
+      { has: () => false, set: () => {} },
     );
     return card("Common issues", list);
   },

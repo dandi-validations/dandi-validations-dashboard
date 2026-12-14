@@ -16,6 +16,7 @@ This dashboard is a DANDI Validations tool built on the template's tooling, test
 `src/style.css` is its own (the usage page's palette and Source Sans 3 face, the header bar, control bars, totals and tables), importing only the What's New modal's styles from `@brain-bbqs/ui`, and the header carries the DANDI Validations logo, copied from `branding/` in [dandi-validations/dandi-validations](https://github.com/dandi-validations/dandi-validations).
 Its shell behaviour (theme toggle, version stamp, What's New) still comes from `@brain-bbqs/ui`, so the rules above about the shell hold for what it does, not for how it looks: when in doubt about a look, follow the usage page, not the BBQS siblings.
 It reads the public records of [DANDI Validations](https://github.com/dandi-validations) from `raw.githubusercontent.com` at runtime, so it has no build-time data and no backend: `src/lib/sources.ts` names every URL it reads or links to.
+Every view's state is in its own URL, so that any view can be reloaded and shared as it stands: a new control (a filter, an order, a setting, a row that opens, a "show more") gets a parameter in `src/lib/pageState.ts`, read when its view is shown and written back as it is set, and only menus, tooltips and suggestions that close at the next click are left out.
 
 ## Check the shared components first
 

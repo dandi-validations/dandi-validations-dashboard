@@ -374,3 +374,81 @@ describe("the settings kept between visits", () => {
     });
   });
 });
+
+describe("the tab's state, as its URL holds it", () => {
+  /** The view over the mock's six Dandisets, with nothing stored but `stored`, telling `onChange` of each change. */
+  function withChanges(stored: GridSettings | null = null) {
+    if (stored !== null) localStorage.setItem(DANDISETS_KEY, writeGridSettings(stored));
+    const els = elements();
+    const onChange = vi.fn();
+    const links = { href: (id: string) => `?dandiset=${id}`, open: vi.fn() };
+    const view = createDandisetsView(els, links, createTooltip(el("div")), window, onChange);
+    view.render(ROWS);
+    return { els, onChange, view };
+  }
+
+  it("starts as the browser kept it, sorted by Dandiset and searching for nothing", () => {
+    const kept = { layout: "grid", tileSize: 48, coloring: "status" } as const;
+    const { view } = withChanges(kept);
+    expect(view.kept).toEqual(kept);
+    expect(view.state).toEqual({ ...kept, sort: { key: "dandiset", descending: false }, query: "" });
+  });
+
+  it("sets up as a URL says, keeping none of it, and tells of nothing", () => {
+    const { els, onChange, view } = withChanges();
+    view.set({
+      layout: "grid",
+      tileSize: 48,
+      coloring: "share",
+      sort: { key: "assets", descending: true },
+      query: "99900",
+    });
+    expect(pressed(els.layout.grid)).toBe("true");
+    expect(pressed(els.coloring.share)).toBe("true");
+    expect(pressed(els.direction.descending)).toBe("true");
+    expect(els.order.value).toBe("assets");
+    expect(els.search.value).toBe("99900");
+    expect(els.tileSize.value).toBe("48");
+    expect(els.grid.classList.contains("labelled")).toBe(true);
+    expect(tileIds(els)).toEqual(["999005", "999004", "999001", "999002", "999003", "999006"]);
+    expect(tileClasses(els)).toEqual(["tile-missing", "heat-0", "heat-4", "heat-4", "heat-4", "heat-4"]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DANDISETS_KEY)).toBe(null);
+    expect(view.kept).toEqual(DEFAULT_GRID_SETTINGS);
+  });
+
+  it("leaves a search as typed where the URL has it without spaces at its ends, and draws nothing anew for the same state", () => {
+    const { els, view } = withChanges();
+    els.search.value = "failed ";
+    els.search.dispatchEvent(new Event("input"));
+    const grid = els.table.firstElementChild;
+    view.set({ ...view.state, query: "failed" });
+    expect(els.search.value).toBe("failed ");
+    expect(els.table.firstElementChild).toBe(grid);
+    view.set({ ...view.state, query: "" });
+    expect(tableIds(els).length).toBe(6);
+  });
+
+  it("tells of each change a person makes, typing or not, and keeps only the setting changed", () => {
+    const { els, onChange, view } = withChanges();
+    view.set({ ...view.state, tileSize: 64, coloring: "status" });
+    els.layout.grid.click();
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    // Not the size or coloring a link set, which this browser never picked.
+    expect(stored()).toEqual({ ...DEFAULT_GRID_SETTINGS, layout: "grid" });
+    els.search.value = "999";
+    els.search.dispatchEvent(new Event("input"));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    els.order.value = "memory";
+    els.order.dispatchEvent(new Event("change"));
+    expect(view.state.sort).toEqual({ key: "memory", descending: true });
+    els.direction.ascending.click();
+    expect(view.state.sort).toEqual({ key: "memory", descending: false });
+    els.tileSize.value = "32";
+    els.tileSize.dispatchEvent(new Event("input"));
+    els.tileSize.dispatchEvent(new Event("change"));
+    expect(stored()).toEqual({ ...DEFAULT_GRID_SETTINGS, layout: "grid", tileSize: 32 });
+    expect(view.state).toMatchObject({ layout: "grid", tileSize: 32, coloring: "status", query: "999" });
+    expect(onChange.mock.calls).toEqual([[false], [true], [false], [false], [false]]);
+  });
+});

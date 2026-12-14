@@ -3,6 +3,7 @@
 // each row a link to the Dandiset's own view. The grid of the same Dandisets (src/ui/dandisetGrid.ts)
 // shares its search and its order.
 import type { Capsule } from "../lib/capsules";
+import type { Sort, SortKey } from "../lib/dandisetGrid";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
 import { errorCount, issueCount } from "../lib/severity";
@@ -12,13 +13,6 @@ import { dandisetLink, type DandisetLinks } from "./commonIssues";
 import { meter, segmentedBar } from "./marks";
 import { severityParts, statusTag } from "./palette";
 import type { Tooltip } from "./tooltip";
-
-export type SortKey = "dandiset" | "status" | "assets" | "issues" | "files" | "distinct" | "memory";
-
-export interface Sort {
-  key: SortKey;
-  descending: boolean;
-}
 
 export interface DandisetRow {
   capsule: Capsule;

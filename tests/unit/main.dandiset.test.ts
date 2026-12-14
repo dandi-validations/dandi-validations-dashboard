@@ -4,6 +4,7 @@
 // and files, the filters, an issue pinned from the URL, and the Dandisets whose results are not
 // public, that failed, or that the tag never validated.
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MOCK_TAG } from "../../src/lib/mockData";
 import { bootMain, clickText, el, stubScrolling } from "./helpers/mainHarness";
 
 const texts = (root: ParentNode, selector: string): string[] =>
@@ -57,7 +58,8 @@ describe("one Dandiset", () => {
     expect(el("dandiset-severity").querySelectorAll(".tallbar-block").length).toBe(2);
     expect(texts(el("dandiset-severity"), ".legend-item")).toEqual(["Error", "Warning"]);
     expect(el("dandiset-note").hidden).toBe(true);
-    expect(el("back-link").getAttribute("href")).toBe("?");
+    // Back to the Dandisets of the tag the Dandiset is of, as they were left.
+    expect(el("back-link").getAttribute("href")).toBe(`/?test&mock_data&tag=${MOCK_TAG}`);
   });
 
   it("reads the full results and groups them by issue", () => {

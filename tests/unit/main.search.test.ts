@@ -43,10 +43,12 @@ describe("a search of the common issues in the URL", () => {
     expect(el<HTMLInputElement>("issue-search").value).toBe("severity:warning validator:nwbinspector ");
     expect(el("issue-search-suggestions").hidden).toBe(true);
     expect(names().length).toBe(3);
-    // The URL catches up once typing pauses, and the tabs keep the search at once.
-    expect(el<HTMLAnchorElement>("tab-dandisets").getAttribute("href")).toMatch(
+    // The URL catches up once typing pauses, and the Issue Grid's tab, which shares the search, keeps it at
+    // once; the Dandisets' tab, which has none, holds none.
+    expect(el<HTMLAnchorElement>("tab-grid").getAttribute("href")).toMatch(
       /q=severity:warning\+validator:nwbinspector$/,
     );
+    expect(el<HTMLAnchorElement>("tab-dandisets").getAttribute("href")).toBe("/?test&mock_data");
     await vi.waitFor(() => expect(query()).toBe("severity:warning validator:nwbinspector"));
   });
 
