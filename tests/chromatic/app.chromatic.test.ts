@@ -24,11 +24,20 @@ forEachViewport(test, "Main page - common issues", async ({ page }) => {
 });
 
 forEachViewport(test, "Main page - common issues searched with qualifiers", async ({ page }) => {
-  await page.goto("/?test&mock_data&view=issues");
-  await page.locator("#issue-search").fill("severity:warning,error dandisets:>=2 results:lots");
+  await page.goto("/?test&mock_data&view=issues&q=severity:warning,error+dandisets:>=2+results:lots");
   await page.locator("#issue-search-help > summary").click();
   await expect(page.locator("#issues-list > li")).toHaveCount(4);
   await expect(page.locator("#issue-search-note")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+forEachViewport(test, "Main page - common issues search suggestions", async ({ page }) => {
+  await page.goto("/?test&mock_data&view=issues&q=dandisets:>1");
+  await page.locator("#issue-search").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" validator:");
+  await expect(page.locator("#issue-search-suggestions [role=option]")).toHaveCount(2);
+  await page.keyboard.press("ArrowDown");
   await expectNoHorizontalOverflow(page);
 });
 

@@ -86,6 +86,25 @@ test.describe("the dashboard", () => {
     await expect(page.locator("#issue-search-help tbody tr")).toHaveCount(8);
   });
 
+  test("fills the search from its suggestions, and keeps it in the URL", async ({ page }) => {
+    await page.goto("/?test&mock_data&view=issues");
+    await page.locator("#issue-search").click();
+    await page.locator("#issue-search-suggestions [role=option]", { hasText: "severity:" }).click();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:");
+    await page.locator("#issue-search-suggestions [role=option]", { hasText: "warning" }).click();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning ");
+    await expect(page.locator("#issue-search-suggestions")).toBeHidden();
+    await expect(page.locator("#issues-list > li")).toHaveCount(3);
+    await page.keyboard.type("dandisets:");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning dandisets:1 ");
+    await expect(page).toHaveURL(/[?&]q=severity:warning\+dandisets:1$/);
+    await page.reload();
+    await expect(page.locator("#issue-search")).toHaveValue("severity:warning dandisets:1");
+    await expect(page.locator("#issues-list > li")).toHaveCount(1);
+  });
+
   test("switches capsule tag from a row of the tags, keeping the tab", async ({ page }) => {
     await page.goto("/?test&mock_data&view=grid");
     await page.locator("#tags-toggle").click();

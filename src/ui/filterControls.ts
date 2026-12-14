@@ -12,6 +12,8 @@ export interface FilterControls {
   /** How many issues of each severity there are, shown on its toggle. */
   setCounts(counts: Readonly<Record<IssueSeverity, number>>): void;
   setValidators(validators: readonly string[]): void;
+  /** Puts a search in the box, as a link or the Back button brings one, without calling back. */
+  setQuery(query: string): void;
   reset(): void;
 }
 
@@ -79,6 +81,10 @@ export function createFilterControls(els: FilterElements, onChange: (filter: Iss
       els.validator.replaceChildren(...options);
       if (filter.validator !== "" && !validators.includes(filter.validator)) filter = { ...filter, validator: "" };
       els.validator.value = filter.validator;
+    },
+    setQuery(query) {
+      filter = { ...filter, query };
+      els.search.value = query;
     },
     reset() {
       filter = defaultFilter();

@@ -1,7 +1,7 @@
 // The common issues of a capsule tag: one row per issue, the most widespread first, each with the
 // share of the Dandisets that have it; open one to see which, and follow one to its results.
 import { formatCount, formatPercent, plural } from "../lib/format";
-import type { IgnoredQualifier } from "../lib/issueQuery";
+import type { QueryNote } from "../lib/issueQuery";
 import { occurrencesOf, type CommonIssue, type DandisetIssues } from "../lib/issues";
 import { clear, el, followInPlace } from "./dom";
 import { meter } from "./marks";
@@ -124,15 +124,10 @@ export function renderCommonIssues(
   els.more.textContent = `Show all ${plural(issues.length, "issue")}`;
 }
 
-/** Names each qualifier of the search that was left out, and what its value should have been. */
-export function renderIgnoredQualifiers(note: HTMLParagraphElement, ignored: readonly IgnoredQualifier[]): void {
+/** Says what became of each term of the search that could not be used as typed. */
+export function renderQueryNotes(note: HTMLParagraphElement, notes: readonly QueryNote[]): void {
   note.replaceChildren(
-    ...ignored.flatMap((each, index) => [
-      index ? " " : "",
-      "Ignored ",
-      el("code", null, each.token),
-      `, as ${each.reason}.`,
-    ]),
+    ...notes.flatMap((each, index) => [index ? " " : "", each.lead, el("code", null, each.token), each.rest]),
   );
-  note.hidden = ignored.length === 0;
+  note.hidden = notes.length === 0;
 }

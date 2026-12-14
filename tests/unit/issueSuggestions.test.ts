@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { dandisetsByIssue } from "../../src/lib/issueQuery";
+import {
+  applySuggestion,
+  formatTerm,
+  suggestIssueTerms,
+  type Suggestion,
+  type SuggestionGroup,
+} from "../../src/lib/issueSuggestions";
+import { issueKey, readCapsuleIssues, readCommonIssues, type CommonIssue } from "../../src/lib/issues";
+import { fixture } from "./helpers/fixtures";
+
+// Five issues: four errors (two of nwbinspector, two of pynwb against NWB) and a warning of
+// nwbinspector, in 6 to 11 Dandisets each; the state has 000004 and 000005 with all five.
+const ISSUES = readCommonIssues(fixture("common_issues.tsv"));
+const BY_ISSUE = dandisetsByIssue(ISSUES, readCapsuleIssues(fixture("capsule_issues.jsonl")));
+const dandisetsOf = (issue: CommonIssue): ReadonlySet<string> => BY_ISSUE.get(issueKey(issue)) ?? new Set();
+
+/** Each group of suggestions for a search with the caret at its end, as `label: text (hint)`. */
+function suggest(query: string, caret = query.length): string[][] {
+  return suggestIssueTerms(query, caret, ISSUES, dandisetsOf).map((group: SuggestionGroup) => [
+    group.label,
+    ...group.suggestions.map((suggestion) => `${suggestion.text} (${suggestion.hint})`),
+  ]);
+}
+
+describe("suggestIssueTerms", () => {
+  it("offers every qualifier to an empty search, each with what it finds", () => {
+    expect(suggest("")).toEqual([
+      [
+        "Qualifiers",
+        "severity: (Of a severity)",
+        "validator: (From a validator)",
+        "standard: (Reported against a standard)",
+        "dandiset: (Found in a Dandiset)",
+        "dandisets: (In this many Dandisets)",
+        "results: (With this many results)",
+        "assets: (In this many assets)",
+        "ids: (Grouped from this many IDs)",
+      ],
+    ]);
+    const [first] = suggestIssueTerms("", 0, ISSUES, dandisetsOf)[0].suggestions;
+    expect(first.complete).toBe(false);
+  });
+
+  it.each([
+    [
+      "the qualifiers a word starts",
+      "dand",
+      [["Qualifiers", "dandiset: (Found in a Dandiset)", "dandisets: (In this many Dandisets)"]],
+    ],
+    [
+      "the values a word is in, once two letters are typed",
+      "nwb",
+      [
+        [
+          "Matching values",
+          "validator:nwbinspector (3 issues)",
+          "validator:pynwb (2 issues)",
+          "standard:NWB (2 issues)",
+        ],
+      ],
+    ],
+    [
+      "the severities some issue has, the most common first",
+      "severity:",
+      [["Severities", "severity:error (4 issues)", "severity:warning (1 issue)"]],
+    ],
+    ["the severities a value starts", "severity:w", [["Severities", "severity:warning (1 issue)"]]],
+    [
+      "the issues an excluded value leaves",
+      "-severity:",
+      [["Severities", "-severity:error (1 issue)", "-severity:warning (4 issues)"]],
+    ],
+    ["counts given the rest of the search", "validator:pynwb severity:", [["Severities", "severity:error (2 issues)"]]],
+    [
+      "the validators",
+      "validator:",
+      [["Validators", "validator:nwbinspector (3 issues)", "validator:pynwb (2 issues)"]],
+    ],
+    ["the standards", "standard:n", [["Standards", "standard:NWB (2 issues)"]]],
+    [
+      "the Dandisets with the most of the issues",
+      "dandiset:",
+      [["Dandisets", "dandiset:000004 (5 issues)", "dandiset:000005 (5 issues)"]],
+    ],
+    ["the Dandisets an ID is in", "dandiset:5", [["Dandisets", "dandiset:000005 (5 issues)"]]],
+    [
+      "the bounds of a count that some issue meets",
+      "dandisets:",
+      [["In this many Dandisets", "dandisets:>1 (5 issues)", "dandisets:>5 (5 issues)", "dandisets:>10 (1 issue)"]],
+    ],
+    ["a bound as typed", "dandisets:>8", [["In this many Dandisets", "dandisets:>8 (2 issues)"]]],
+    ["a count under the name typed", "files:>1000", [["In this many assets", "files:>1000 (1 issue)"]]],
+    ["the qualifier a slip meant", "validatr:p", [["Did you mean", "validator: (From a validator)"]]],
+    ["the qualifiers to exclude after a dash", "-r", [["Qualifiers", "-results: (With this many results)"]]],
+    ["the excluded qualifiers after a lone dash", "-", [["Qualifiers", "-severity: (Of a severity)"]]],
+    ["nothing for a name that is no qualifier's", "description:", []],
+    ["nothing for a value no issue has", "severity:hint", []],
+  ])("offers %s", (_, query, groups) => {
+    const offered = suggest(query);
+    // A lone dash offers every qualifier; the first is enough to show it excluded.
+    expect(query === "-" ? offered.map((group) => group.slice(0, 2)) : offered).toEqual(groups);
+  });
+
+  it("suggests for the term the caret is in, not the last", () => {
+    // No pynwb issue is a warning.
+    expect(suggest("severity:w validator:pynwb", 10)).toEqual([]);
+    expect(suggest("severity: validator:nwbinspector", 9)).toEqual([
+      ["Severities", "severity:error (2 issues)", "severity:warning (1 issue)"],
+    ]);
+  });
+});
+
+describe("applySuggestion", () => {
+  const whole = (text: string): Suggestion => ({ text, key: "", value: "", hint: "", complete: true });
+
+  it("puts a whole term in place of the one at the caret, with a space after it", () => {
+    expect(applySuggestion("severity:e  x", 10, whole("severity:error"))).toEqual({
+      query: "severity:error x",
+      caret: 15,
+    });
+    expect(applySuggestion("a ", 2, whole("severity:error"))).toEqual({ query: "a severity:error ", caret: 17 });
+  });
+
+  it("leaves the caret after a qualifier's key, for its value", () => {
+    const key: Suggestion = { text: "dandisets:", key: "dandisets", value: "", hint: "", complete: false };
+    expect(applySuggestion("x dand y", 6, key)).toEqual({ query: "x dandisets: y", caret: 12 });
+  });
+});
+
+describe("formatTerm", () => {
+  it("quotes a value with a space or a quote, and marks an excluded one", () => {
+    expect(formatTerm("validator", "pynwb")).toBe("validator:pynwb");
+    expect(formatTerm("standard", 'a "b" c', true)).toBe('-standard:"a b c"');
+  });
+});

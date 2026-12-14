@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  closestQualifier,
   dandisetsByIssue,
   matchesIssueQuery,
   parseIssueQuery,
+  parseTerms,
   readCountRange,
+  termAt,
   type IssueQuery,
 } from "../../src/lib/issueQuery";
 import { issueKey, readCapsuleIssues, readCommonIssues, type CommonIssue } from "../../src/lib/issues";
@@ -36,7 +39,7 @@ describe("parseIssueQuery", () => {
         { kind: "validator", values: ["pynwb"], negated: true },
         { kind: "count", field: "dandisets", range: { min: 6, max: Infinity }, negated: false },
       ],
-      ignored: [],
+      notes: [],
     } satisfies IssueQuery);
   });
 
@@ -58,7 +61,7 @@ describe("parseIssueQuery", () => {
   });
 
   it("leaves out a qualifier with no value yet, as while it is typed", () => {
-    expect(parseIssueQuery('severity: validator:, dandisets: ""')).toEqual({ conditions: [], ignored: [] });
+    expect(parseIssueQuery('severity: validator:, dandisets: ""')).toEqual({ conditions: [], notes: [] });
   });
 
   it.each([
@@ -69,8 +72,50 @@ describe("parseIssueQuery", () => {
   ])("names %s, which it cannot read, and leaves it out", (token, reason) => {
     expect(parseIssueQuery(`check ${token}`)).toEqual({
       conditions: [{ kind: "text", text: "check", negated: false }],
-      ignored: [{ token, reason }],
+      notes: [{ lead: "Ignored ", token, rest: `, as ${reason}.` }],
     });
+  });
+
+  it("searches a name close to a qualifier's as text, and asks whether it was meant", () => {
+    expect(parseIssueQuery("validatr:pynwb description:")).toEqual({
+      conditions: [
+        { kind: "text", text: "validatr:pynwb", negated: false },
+        { kind: "text", text: "description:", negated: false },
+      ],
+      notes: [
+        {
+          lead: "Searched ",
+          token: "validatr:pynwb",
+          rest: " as text, as no qualifier is validatr:. Did you mean validator:?",
+        },
+      ],
+    });
+  });
+});
+
+describe("parseTerms and termAt", () => {
+  it("places each term in the search", () => {
+    expect(parseTerms(' -Severity:error "a b"  x:"c d')).toEqual([
+      { start: 1, end: 16, negated: true, key: "severity", qualifier: "severity", value: "error" },
+      { start: 17, end: 22, negated: false, key: null, qualifier: null, value: "a b" },
+      { start: 24, end: 30, negated: false, key: "x", qualifier: null, value: "c d" },
+    ]);
+    expect(parseTerms("files:3")[0].qualifier).toBe("files");
+  });
+
+  it("finds the term the caret is in or just after, or an empty one between terms", () => {
+    expect(termAt("severity:e x", 10).value).toBe("e");
+    expect(termAt("severity:e x", 11).value).toBe("x");
+    expect(termAt("a  b", 2)).toEqual({ start: 2, end: 2, negated: false, key: null, qualifier: null, value: "" });
+  });
+
+  it.each([
+    ["validatr", "validator"],
+    ["id", "ids"],
+    ["result", "results"],
+    ["description", null],
+  ])("takes %s for the qualifier %s", (name, meant) => {
+    expect(closestQualifier(name)?.key ?? null).toBe(meant);
   });
 });
 
