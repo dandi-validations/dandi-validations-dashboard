@@ -77,7 +77,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
       { key: "status", descending: false },
       { key: "issues", descending: true },
     ] as const;
-    renderDandisetsTable(table, shownRows(dandisetRows(capsules, state), "", sorts), sorts, () => {}, links, tooltip);
+    renderDandisetsTable(table, shownRows(dandisetRows(capsules, state), "", sorts), sorts, links, tooltip);
     return card("Dandisets", legend, el("div", "table-scroll", table));
   },
   // Every coloring of the grid, at the size that labels each tile with its Dandiset.

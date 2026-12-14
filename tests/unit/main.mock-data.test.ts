@@ -286,14 +286,21 @@ describe("the overview of a capsule tag", () => {
   it("lists every Dandiset, ascending by ID, sortable and searchable", () => {
     const ids = () => rows("dandisets-table").map((row) => row.querySelector(".dandiset-link")?.textContent);
     expect(ids()).toEqual(["999001", "999002", "999003", "999004", "999005", "999006"]);
-    clickText(el("dandisets-table"), ".sort-btn", "Dandiset↑");
+    // The gear's sort menu, whose sorted columns read with their places before their names.
+    const sortBy = (label: string) =>
+      [...el("grid-sort-list").querySelectorAll<HTMLButtonElement>(".sort-field")]
+        .find((button) => button.textContent.replace(/^\d+/, "") === label)!
+        .click();
+    sortBy("Dandiset");
+    el("grid-sort-list").querySelector<HTMLButtonElement>(".sort-direction:not([hidden])")!.click();
     expect(ids()[0]).toBe("999006");
-    clickText(el("dandisets-table"), ".sort-btn", "Results by severity");
+    sortBy("Dandiset");
+    sortBy("Results by severity");
     expect(ids()).toEqual(["999001", "999002", "999003", "999006", "999004", "999005"]);
-    clickText(el("dandisets-table"), ".sort-btn", "Distinct issues");
+    sortBy("Distinct issues");
     expect(ids().at(-1)).toBe("999005");
     for (const column of ["Status", "Assets", "Assets with issues", "Peak memory"]) {
-      clickText(el("dandisets-table"), ".sort-btn", column);
+      sortBy(column);
       expect(ids().length).toBe(6);
     }
 

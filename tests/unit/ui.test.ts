@@ -13,7 +13,6 @@ import { renderCommonIssues } from "../../src/ui/commonIssues";
 import {
   SORT_COLUMNS,
   dandisetRows,
-  headerSorts,
   reverseSort,
   sortRows,
   toggleSort,
@@ -286,15 +285,6 @@ describe("sorting the Dandisets by several columns", () => {
 
   const ISSUES: Sort = { key: "issues", descending: true };
   const STATUS: Sort = { key: "status", descending: false };
-
-  it.each<[string, Sort[], SortKey, Sort[]]>([
-    ["orders by a new column alone", [ID, ISSUES], "assets", [{ key: "assets", descending: true }]],
-    ["turns a column it has around", [ID], "dandiset", [{ key: "dandiset", descending: true }]],
-    ["turns a later column around in its place", [ID, ISSUES], "issues", [ID, { key: "issues", descending: false }]],
-    ["orders by a column with nothing sorted", [], "memory", [{ key: "memory", descending: true }]],
-  ])("a header's click %s", (_, sorts, key, expected) => {
-    expect(headerSorts(sorts, column(key))).toEqual(expected);
-  });
 
   it.each<[string, Sort[], SortKey, Sort[]]>([
     ["adds a column after the others, in its first direction", [ID], "issues", [ID, ISSUES]],

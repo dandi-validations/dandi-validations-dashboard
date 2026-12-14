@@ -1,8 +1,7 @@
 // Every Dandiset validated with the capsule tag, as a table: its capsule's status, its results by
-// severity, the share of its files with issues and the peak memory of its run. Sortable by one column from
-// its header, or by several from the gear's sort menu (src/ui/sortMenu.ts), searchable, and each row a link
-// to the Dandiset's own view. The grid of the same Dandisets (src/ui/dandisetGrid.ts) shares its search and
-// its order.
+// severity, the share of its files with issues and the peak memory of its run. Sorted by the gear's sort
+// menu (src/ui/sortMenu.ts), whose order its headers show, searchable, and each row a link to the Dandiset's
+// own view. The grid of the same Dandisets (src/ui/dandisetGrid.ts) shares its search and its order.
 import type { Capsule } from "../lib/capsules";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
@@ -102,13 +101,6 @@ export const SORT_COLUMNS: readonly SortColumn[] = [
   { key: "memory", label: "Peak memory", cls: "num", first: true },
 ];
 
-/** A header's click: turns its column around where the order has it, or else orders by that column alone. */
-export function headerSorts(sorts: readonly Sort[], column: SortColumn): Sort[] {
-  return sorts.some((sort) => sort.key === column.key)
-    ? reverseSort(sorts, column.key)
-    : [{ key: column.key, descending: column.first }];
-}
-
 /** A click on a column in the sort menu, as GitHub Projects' does: sorts by it after the others, or drops it. */
 export function toggleSort(sorts: readonly Sort[], column: SortColumn): Sort[] {
   return sorts.some((sort) => sort.key === column.key)
@@ -134,20 +126,17 @@ export function emptyMessage(total: number): string {
   return total === 0 ? "No Dandiset has been validated with this capsule tag yet." : "No Dandiset matches.";
 }
 
-function headerCell(column: SortColumn, sorts: readonly Sort[], onSort: (sorts: Sort[]) => void): HTMLTableCellElement {
+/** A column's header, marked with its direction and, in an order of several, its place in it. */
+function headerCell(column: SortColumn, sorts: readonly Sort[]): HTMLTableCellElement {
   const index = sorts.findIndex((sort) => sort.key === column.key);
   const sort = index < 0 ? null : sorts[index];
-  const sortButton = el(
-    "button",
-    "sort-btn",
+  const cell = el(
+    "th",
+    column.cls,
     column.label,
-    el("span", "sort-arrow", sort ? (sort.descending ? "↓" : "↑") : ""),
-    // Which column of the order it is, once there is more than one.
+    sort ? el("span", "sort-arrow", sort.descending ? "↓" : "↑") : null,
     sort && sorts.length > 1 ? el("span", "sort-rank", String(index + 1)) : null,
   );
-  sortButton.type = "button";
-  sortButton.addEventListener("click", () => onSort(headerSorts(sorts, column)));
-  const cell = el("th", column.cls, sortButton);
   cell.scope = "col";
   cell.dataset.label = column.label;
   cell.classList.toggle("sorted", sort !== null);
@@ -202,13 +191,12 @@ export function renderDandisetsTable(
   table: HTMLTableElement,
   shown: readonly DandisetRow[],
   sorts: readonly Sort[],
-  onSort: (sorts: Sort[]) => void,
   links: DandisetLinks,
   tooltip: Tooltip,
 ): void {
   clear(table);
   if (shown.length === 0) return;
-  const head = el("tr", null, ...SORT_COLUMNS.map((column) => headerCell(column, sorts, onSort)));
+  const head = el("tr", null, ...SORT_COLUMNS.map((column) => headerCell(column, sorts)));
   table.append(el("thead", null, head), el("tbody", null, ...shown.map((row) => rowOf(row, links, tooltip))));
   labelColumns(table);
 }

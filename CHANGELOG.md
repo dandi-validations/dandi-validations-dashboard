@@ -4,7 +4,7 @@
 
 #### 🚀 Enhancement
 
-- Sorted the Dandisets by several columns at once from a sort menu in the gear, clicked as in GitHub Projects, with each sorted header numbered by its place ([#21](https://github.com/dandi-validations/dandi-validations-dashboard/pull/21))
+- Moved the Dandisets' sorting into a menu in the gear that sorts by several columns, clicked as in GitHub Projects; the table's headers now only show the sort ([#21](https://github.com/dandi-validations/dandi-validations-dashboard/pull/21))
 
 ## 0.8.0
 

@@ -1,8 +1,8 @@
 // The Dandisets of the Dandisets tab, as a grid of a tile each (which holds the hundreds a capsule tag
 // has on a screen or two) or as the table of their figures, swapped by the switch beside the search: a
 // tag of fewer than GRID_FROM Dandisets opens on the table, and a larger one on the grid, until the switch
-// picks one. The gear beside them sorts them by one column or several, in either layout (a header of the
-// table sorts by its column too), and with the grid sets how large its tiles are and what their color says.
+// picks one. The gear beside them sorts them by one column or several, in either layout, and with the grid
+// sets how large its tiles are and what their color says.
 // The switch's pick and the grid's size and coloring are kept in the browser between visits; the search and
 // the sort are not, as the table's never were.
 import {
@@ -63,7 +63,9 @@ export function createDandisetsView(
   win: Window = window,
 ): DandisetsView {
   let settings: GridSettings = load();
-  let sorts: Sort[] = [{ key: "dandiset", descending: false }];
+  // Nothing sorted, as in GitHub Projects, leaves the Dandisets in the order of their IDs; a column the sort
+  // menu adds then takes effect at once, rather than after the IDs, which never tie.
+  let sorts: Sort[] = [];
   let query = "";
   let rows: readonly DandisetRow[] = [];
   const grid = createDandisetGrid(els.grid, els.gridLegend, links, tooltip);
@@ -97,8 +99,8 @@ export function createDandisetsView(
     sortMenu.render(sorts);
     els.tileSize.value = String(settings.tileSize);
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
-    // The gear stays with both layouts, as the sort it sets is the table's too (and its headers set it as
-    // well); the tiles' size and coloring are offered only with the tiles.
+    // The gear stays with both layouts, as the sort it sets is the table's too; the tiles' size and coloring
+    // are offered only with the tiles.
     els.tileSettings.hidden = layout() !== "grid";
   }
 
@@ -119,7 +121,7 @@ export function createDandisetsView(
       grid.resize(settings.tileSize);
     } else {
       grid.render([], settings.coloring);
-      renderDandisetsTable(els.table, shown, sorts, orderBy, links, tooltip);
+      renderDandisetsTable(els.table, shown, sorts, links, tooltip);
     }
   }
 

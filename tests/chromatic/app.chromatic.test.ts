@@ -68,10 +68,10 @@ forEachViewport(test, "Main page - Dandisets grid settings", async ({ page }) =>
   await page.locator("#grid-settings-btn").click();
   await page.locator("#tile-size").fill("48");
   await expect(page.locator("#dandisets-grid .tile-label").first()).toBeVisible();
-  // Sorted by three columns, so the sort menu shows their places and directions.
+  // Sorted by two columns, so the sort menu shows their places and directions.
   await page.locator("#grid-sort-list .sort-field", { hasText: "Status" }).click();
   await page.locator("#grid-sort-list .sort-field", { hasText: "Results by severity" }).click();
-  await expect(page.locator("#grid-sort-list .sort-direction:visible")).toHaveCount(3);
+  await expect(page.locator("#grid-sort-list .sort-direction:visible")).toHaveCount(2);
   await expectNoHorizontalOverflow(page);
 });
 

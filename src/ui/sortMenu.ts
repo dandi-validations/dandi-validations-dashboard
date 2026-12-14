@@ -2,7 +2,7 @@
 // click on a column sorts by it after any already sorted, a click on a sorted one drops it, and the
 // direction button beside a sorted one turns it around. "No sorting" drops them all, leaving the Dandisets
 // in the order of their IDs. Each sorted column is numbered by its place in the order, as the table's
-// headers number it.
+// headers number it. The menu alone sets the sort: the headers only show it.
 import { SORT_COLUMNS, reverseSort, toggleSort, type Sort } from "./dandisets";
 import { el } from "./dom";
 
