@@ -837,6 +837,12 @@ label,
 .chip.none .swatch {
   opacity: 0.35;
 }
+/* Clicking one could add or hide none, so it takes no click (see filterControls.ts). */
+.chip[aria-disabled="true"],
+.chip[aria-disabled="true"]:hover {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
 .chip-count {
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;

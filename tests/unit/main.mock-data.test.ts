@@ -252,6 +252,12 @@ describe("the overview of a capsule tag", () => {
     toggle("issue-validator-filter", "pynwb");
     expect(counts()).toEqual(["Error1", "Warning0", "Hint0", "nwbinspector6", "pynwb1"]);
     expect(faded()).toEqual(["Warning0", "Hint0"]);
+    // Those with none left take no click, as one could only find nothing.
+    expect([...el("issue-filters").querySelectorAll("[aria-disabled='true']")].map((chip) => chip.textContent)).toEqual(
+      ["Warning0", "Hint0"],
+    );
+    toggle("issue-severity-filter", "Warning");
+    expect(search.value).toBe("validator:pynwb");
     // A severity picked as well recounts the validators among its issues.
     toggle("issue-severity-filter", "Error");
     expect(counts()).toEqual(["Error1", "Warning0", "Hint0", "nwbinspector2", "pynwb1"]);

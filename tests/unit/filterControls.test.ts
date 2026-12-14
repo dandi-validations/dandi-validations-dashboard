@@ -23,6 +23,8 @@ const chips = (group: HTMLElement = els.severities): HTMLButtonElement[] => [
 ];
 const toggle = (label: string, group: HTMLElement = els.severities): HTMLButtonElement =>
   chips(group).find((chip) => chip.textContent?.startsWith(label))!;
+const disabled = (group: HTMLElement = els.severities): boolean[] =>
+  chips(group).map((chip) => chip.getAttribute("aria-disabled") === "true");
 /** Each toggle as `label:pressed`. */
 const pressed = (group: HTMLElement = els.severities): string[] =>
   chips(group).map((chip) => `${chip.textContent?.replace(/[\d,]+$/, "")}:${chip.getAttribute("aria-pressed")}`);
@@ -117,7 +119,7 @@ describe("validator toggles that show or hide a validator", () => {
     expect(pressed(els.validators)).toEqual(["dandi:true", "nwbinspector:true", "pynwb:true"]);
   });
 
-  it("show each severity's and validator's count, fading those with none", () => {
+  it("show each severity's and validator's count, fading and disabling those with none", () => {
     const controls = create();
     controls.setValidators(VALIDATORS);
     controls.setCounts(COUNTS);
@@ -126,6 +128,20 @@ describe("validator toggles that show or hide a validator", () => {
     const faded = (group?: HTMLElement): boolean[] => chips(group).map((chip) => chip.classList.contains("none"));
     expect(faded()).toEqual([false, true, false]);
     expect(faded(els.validators)).toEqual([true, false, false]);
+    expect(disabled()).toEqual([false, true, false]);
+    expect(disabled(els.validators)).toEqual([true, false, false]);
+    expect(toggle("Warning").title).toBe("None left with the other filters");
+    // Pressed or not, a click could hide or show none of them, so it does nothing.
+    toggle("Warning").click();
+    toggle("dandi", els.validators).click();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(controls.filter).toEqual(defaultFilter());
+    // Once there are some, it takes clicks again.
+    controls.setCounts({ ...COUNTS, severities: { ...COUNTS.severities, WARNING: 2 } });
+    expect(disabled()).toEqual([false, false, false]);
+    expect(toggle("Warning").hasAttribute("title")).toBe(false);
+    toggle("Warning").click();
+    expect(controls.filter.severities).toEqual(new Set(["ERROR", "HINT"]));
   });
 
   it("take a validator out of the filter apart from the search, and put it back", () => {
@@ -195,5 +211,20 @@ describe("validator toggles that are the search's tags", () => {
     expect(pressed(els.validators)).toEqual(["dandi:false", "nwbinspector:false", "pynwb:true"]);
     controls.set({ ...defaultFilter(), validators: new Set(["bids-validator"]) });
     expect(controls.filter.query).toBe("");
+  });
+
+  it("disable those with none left but the tags in the search, which can still be taken out", () => {
+    const controls = create({ searchTags: true });
+    controls.setValidators(VALIDATORS);
+    controls.setQuery("severity:warning");
+    controls.setCounts(COUNTS);
+    expect(disabled()).toEqual([false, false, false]);
+    expect(disabled(els.validators)).toEqual([true, false, false]);
+    toggle("dandi", els.validators).click();
+    expect(els.search.value).toBe("severity:warning");
+    toggle("Warning").click();
+    expect(els.search.value).toBe("");
+    expect(disabled()).toEqual([false, true, false]);
+    expect(toggle("Warning").title).toBe("None left with the other filters");
   });
 });

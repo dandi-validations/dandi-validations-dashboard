@@ -44,11 +44,17 @@ export interface FilterOptions {
   searchTags?: boolean;
 }
 
-/** A toggle, with the count after its words. */
-function chip(...words: (Node | string)[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
+/** What a toggle with no issues left says, as clicking it could add or hide none. */
+const NONE_LEFT = "None left with the other filters";
+
+/** A toggle, with the count after its words, that does nothing while it is disabled. */
+function chip(onClick: () => void, ...words: (Node | string)[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
   const count = el("span", "chip-count");
   const toggle = el("button", "chip", ...words, count);
   toggle.type = "button";
+  toggle.addEventListener("click", () => {
+    if (toggle.getAttribute("aria-disabled") !== "true") onClick();
+  });
   return { toggle, count };
 }
 
@@ -70,8 +76,7 @@ export function createFilterControls(
   els.validators.hidden = true;
   for (const group of [els.severities, els.validators]) group.classList.toggle("search-tags", searchTags);
   for (const severity of ISSUE_SEVERITIES) {
-    const { toggle, count } = chip(swatch(severityClass(severity)), severityLabel(severity));
-    toggle.addEventListener("click", () => {
+    const onClick = (): void => {
       if (searchTags) {
         update({ ...filter, query: toggleTag(filter.query, "severity", severityKey(severity)) }, false);
         return;
@@ -80,32 +85,37 @@ export function createFilterControls(
       if (severities.has(severity)) severities.delete(severity);
       else severities.add(severity);
       update({ ...filter, severities }, false);
-    });
+    };
+    const { toggle, count } = chip(onClick, swatch(severityClass(severity)), severityLabel(severity));
     counts.set(severity, count);
     toggles.set(severity, toggle);
     els.severities.append(toggle);
   }
 
   function validatorToggle(validator: string): HTMLButtonElement {
-    const { toggle, count } = chip(validator);
-    toggle.addEventListener("click", () => {
+    const { toggle, count } = chip(() => {
       if (searchTags) update({ ...filter, query: toggleTag(filter.query, "validator", validator) }, false);
       else update({ ...filter, validators: toggleValidator(filter.validators, validator, offered ?? []) }, false);
-    });
+    }, validator);
     validatorToggles.set(validator, { toggle, count });
     return toggle;
   }
 
-  /** Presses a toggle as the filter has it on or off, or, as the search's tag, as the search has it. */
+  /**
+   * Presses a toggle as the filter has it on or off, or, as the search's tag, as the search has it, and
+   * disables it while it has no issues left (see setCounts), unless it is a tag in the search, which
+   * stays so that it can be taken out. Disabled rather than `disabled`, it keeps the focus left on it.
+   */
   function pressTag(toggle: HTMLButtonElement, key: string, value: string, on: boolean): void {
-    if (!searchTags) {
-      toggle.setAttribute("aria-pressed", String(on));
-      return;
-    }
-    const tag = `${key}:${value}`;
-    const pressed = hasTag(filter.query, key, value);
+    const pressed = searchTags ? hasTag(filter.query, key, value) : on;
     toggle.setAttribute("aria-pressed", String(pressed));
-    toggle.title = pressed ? `Take ${tag} out of the search` : `Search for ${tag}`;
+    const disabled = toggle.classList.contains("none") && !(searchTags && pressed);
+    if (disabled) toggle.setAttribute("aria-disabled", "true");
+    else toggle.removeAttribute("aria-disabled");
+    const tag = `${key}:${value}`;
+    if (disabled) toggle.title = NONE_LEFT;
+    else if (searchTags) toggle.title = pressed ? `Take ${tag} out of the search` : `Search for ${tag}`;
+    else toggle.removeAttribute("title");
   }
 
   function pressToggles(): void {
@@ -145,6 +155,7 @@ export function createFilterControls(
         count.textContent = formatCount(value);
         toggle.classList.toggle("none", value === 0);
       }
+      pressToggles();
     },
     setValidators(names) {
       // The same validators keep their toggles, and with them their counts and the focus left on one.
