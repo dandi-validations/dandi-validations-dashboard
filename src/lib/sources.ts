@@ -73,11 +73,11 @@ export function runUrl(dandisetId: string, runId: number, attempt = 1): string {
   return attempt > 1 ? `${run}/attempts/${attempt}` : run;
 }
 
-/** The same results in GitHub's file view, for a person to read. */
-export function resultsPageUrl(dandisetId: string, tag: string): string {
+/** The same results, or their gzipped copy, in GitHub's file view, for a person to read or download. */
+export function resultsPageUrl(dandisetId: string, tag: string, gzip = false): string {
   checkTag(tag);
   checkDandiset(dandisetId);
-  return `${GITHUB}/${ORGANIZATION}/${dandisetId}/blob/${tag}/derivatives/validation.jsonl`;
+  return `${GITHUB}/${ORGANIZATION}/${dandisetId}/blob/${tag}/derivatives/validation.jsonl${gzip ? GZIP_SUFFIX : ""}`;
 }
 
 /** The repository of each tool a capsule tag names, by the name lib/capsuleTag.ts gives it. */

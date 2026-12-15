@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+#### 🐛 Bug Fix
+
+- Linked a capsule's results to `validation.jsonl.gz` on GitHub where they are too large to keep uncompressed, as the plain file's link found nothing there ([#28](https://github.com/dandi-validations/dandi-validations-dashboard/pull/28))
+
 ## 0.14.0
 
 #### 🚀 Enhancement

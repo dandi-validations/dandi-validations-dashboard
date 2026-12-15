@@ -64,6 +64,7 @@ function capsule(over: Partial<Capsule> = {}): Capsule {
     filesWithIssues: 2,
     resultsSha256: null,
     resultsGzipped: false,
+    resultsPlain: true,
     ...over,
   };
 }
@@ -466,5 +467,19 @@ describe("the capsule's bar", () => {
     expect(els.dandisetIssuesCard.hidden).toBe(true);
     expect(texts(els.dandisetMeta, "li")).toContain("Capsule formed Jan 2, 2000");
     expect([...els.dandisetLinks.querySelectorAll("a")].length).toBe(3);
+  });
+
+  it("links the results as GitHub holds them, gzipped where they are too large to hold plain", () => {
+    const resultsLink = (): HTMLAnchorElement | undefined => [...els.dandisetLinks.querySelectorAll("a")][3];
+    view.show(context(loaded(...TWO), { capsule: capsule({ resultsGzipped: true }) }));
+    expect(resultsLink()?.getAttribute("aria-label")).toBe("validation.jsonl");
+    expect(resultsLink()?.href).toBe(
+      `https://github.com/dandi-validations/${ID}/blob/${TAG}/derivatives/validation.jsonl`,
+    );
+    view.show(context(loaded(...TWO), { capsule: capsule({ resultsGzipped: true, resultsPlain: false }) }));
+    expect(resultsLink()?.getAttribute("aria-label")).toBe("validation.jsonl.gz");
+    expect(resultsLink()?.href).toBe(
+      `https://github.com/dandi-validations/${ID}/blob/${TAG}/derivatives/validation.jsonl.gz`,
+    );
   });
 });

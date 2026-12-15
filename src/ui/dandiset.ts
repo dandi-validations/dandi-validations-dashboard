@@ -189,7 +189,9 @@ function capsuleLinks(ctx: DandisetContext, version: string): HTMLAnchorElement[
     iconLink(capsuleUrl(ctx.dandisetId, ctx.tag), "Capsule on GitHub", "github"),
   ];
   if (ctx.capsule?.status === "successful" && ctx.results.kind !== "unpublished") {
-    links.push(iconLink(resultsPageUrl(ctx.dandisetId, ctx.tag), "validation.jsonl", "file"));
+    const gzipOnly = !ctx.capsule.resultsPlain;
+    const name = gzipOnly ? "validation.jsonl.gz" : "validation.jsonl";
+    links.push(iconLink(resultsPageUrl(ctx.dandisetId, ctx.tag, gzipOnly), name, "file"));
   }
   return links;
 }

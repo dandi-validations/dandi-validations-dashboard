@@ -23,8 +23,16 @@ export interface Capsule {
   filesWithIssues: number | null;
   /** The SHA-256 of its results, or null where the records give none (as before they did). */
   resultsSha256: string | null;
-  /** Whether its results are also published gzipped. */
+  /** Whether its results are published gzipped. */
   resultsGzipped: boolean;
+  /** Whether its results are published uncompressed, which those over GitHub's limit for a file are not. */
+  resultsPlain: boolean;
+}
+
+/** How the records say a capsule publishes its results: plain, plain and gzipped, or gzipped only. */
+function resultsFiles(row: Readonly<Record<string, string>>): Pick<Capsule, "resultsGzipped" | "resultsPlain"> {
+  const gzipped = textCell(row.results_gzipped);
+  return { resultsGzipped: gzipped === "true" || gzipped === "only", resultsPlain: gzipped !== "only" };
 }
 
 const COLUMNS = ["dandiset_id", "capsule", "status", "created_at"];
@@ -60,7 +68,7 @@ export function readCapsules(text: string): Capsule[] {
       filesMissingContent: numberCell(row.files_missing_content),
       filesWithIssues: numberCell(row.files_with_issues),
       resultsSha256: readSha256(row.results_sha256),
-      resultsGzipped: textCell(row.results_gzipped) === "true",
+      ...resultsFiles(row),
     }))
     .sort((a, b) => a.dandisetId.localeCompare(b.dandisetId));
 }
