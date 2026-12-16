@@ -14,7 +14,7 @@ import { meter, segmentedBar } from "../../src/ui/marks";
 import { renderMatrix } from "../../src/ui/matrix";
 import { severityLegend, statusLegend } from "../../src/ui/palette";
 import { breakableTag, renderKpis, renderTagDetails, renderTagsTable } from "../../src/ui/overview";
-import { createTooltip } from "../../src/ui/tooltip";
+import { createTooltip, plainText } from "../../src/ui/tooltip";
 import { REAL_TAG, fixture } from "./helpers/fixtures";
 
 const parts = [
@@ -298,5 +298,18 @@ describe("legends", () => {
     expect(severityLegend([]).length).toBe(0);
     const statuses = { successful: 14, pending: 0, stalled: 0, failed: 1, unknown: 0 };
     expect(statusLegend([statuses]).map((item) => item.label)).toEqual(["Successful", "Failed"]);
+  });
+});
+
+describe("tooltip text", () => {
+  it.each([
+    ["plain text", "Dandiset 000008", "Dandiset 000008"],
+    [
+      "text and links",
+      ["Dandisets ", el("a", null, "000008"), ", ", el("a", null, "000009")],
+      "Dandisets 000008, 000009",
+    ],
+  ])("reads %s as plain text", (_, text, expected) => {
+    expect(plainText(text)).toBe(expected);
   });
 });

@@ -10,7 +10,7 @@ import type { DandisetRow } from "./dandisets";
 import { clear, el, isPlainClick } from "./dom";
 import { swatch } from "./marks";
 import { severityClass, statusClass } from "./palette";
-import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
+import { plainText, type Tooltip, type TooltipContent, type TooltipRow } from "./tooltip";
 
 /**
  * What a Dandiset's tile says on hover: what the table's row gives, one figure a line. Its capsule's
@@ -47,7 +47,7 @@ export function describeDandiset(row: DandisetRow): TooltipContent {
 
 /** The tooltip's figures in a line, for a tile's accessible name. */
 function spoken(content: TooltipContent): string {
-  return `${content.title}: ${content.rows.map((row) => `${row.value} ${row.label}`.trim()).join(", ")}`;
+  return `${content.title}: ${content.rows.map((row) => `${row.value} ${plainText(row.label)}`.trim()).join(", ")}`;
 }
 
 /** What the colors of the tiles shown say, with how many tiles each is on. */

@@ -203,7 +203,7 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   };
   const dandisetsView = createDandisetsView(els.dandisets, dandisetLinks, tooltip, win, stateChanged);
 
-  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock, stateChanged);
+  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock, stateChanged, dandisetLinks);
 
   /** A tab of the tag the page was last about (as a bare URL leaves it, the newest), as it was left. */
   const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: lastTag, view });
