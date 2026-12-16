@@ -47,10 +47,11 @@ import {
 import type { StatusTabState } from "../lib/pageState";
 import { JOBS_KEY } from "../lib/settings";
 import { JOBS_URL, runUrl } from "../lib/sources";
+import { dandisetLink, type DandisetLinks } from "./commonIssues";
 import { clear, el, externalLink, press } from "./dom";
 import { statTile, swatch } from "./marks";
 import { createSettingsMenu } from "./settingsMenu";
-import type { Tooltip, TooltipContent, TooltipRow } from "./tooltip";
+import { plainText, type Tooltip, type TooltipContent, type TooltipRow, type TooltipText } from "./tooltip";
 
 /** How often the open tab reads the jobs again, which GitHub keeps a copy of for five minutes. */
 export const POLL_MS = 5 * 60_000;
@@ -160,6 +161,7 @@ export function createJobsView(
   win: Window = window,
   clock: Clock = {},
   onChange: (typing: boolean) => void = () => {},
+  links: DandisetLinks | null = null,
 ): JobsView {
   let snapshot: JobsSnapshot | null = null;
   /** The message of the last read that failed, while the jobs read before it are still shown. */
@@ -253,6 +255,11 @@ export function createJobsView(
     return axis;
   }
 
+  /** A Dandiset's identifier, as a link to its results where the page has them. */
+  function dandiset(id: string): string | Node {
+    return links === null ? id : dandisetLink(links, id);
+  }
+
   /**
    * What a column of the distribution holds: how many jobs, and whose, the longest run first. A few
    * are each named with their run time; past that, only their Dandisets are, as many as fit.
@@ -267,14 +274,18 @@ export function createJobsView(
         label: `of ${formatCount(distribution.jobs)} · ${formatPercent(members.length, distribution.jobs)}`,
       },
     ];
-    let note: string | undefined;
+    let note: TooltipText | undefined;
     if (members.length <= RUNTIME_TIP_JOBS) {
       for (const job of members)
-        rows.push({ value: formatDuration(runTime(job) as number), label: `Dandiset ${job.dandisetId}` });
+        rows.push({ value: formatDuration(runTime(job) as number), label: ["Dandiset ", dandiset(job.dandisetId)] });
     } else {
       const named = members.slice(0, RUNTIME_TIP_DANDISETS).map((job) => job.dandisetId);
       const rest = members.length - named.length;
-      note = `Dandisets ${named.join(", ")}${rest > 0 ? `, and ${formatCount(rest)} more` : ""}`;
+      note = [
+        "Dandisets ",
+        ...named.flatMap((id, index) => (index === 0 ? [dandiset(id)] : [", ", dandiset(id)])),
+        rest > 0 ? `, and ${formatCount(rest)} more` : "",
+      ];
     }
     return { title: `${label} in ${RUNTIME_BINS[index].label.toLowerCase()}`, rows, note };
   }
@@ -402,7 +413,7 @@ export function createJobsView(
     square.style.width = `${place.width}px`;
     square.style.height = `${place.height}px`;
     const said = describeJob(latest, now())
-      .map((row) => `${row.value} ${row.label}`.trim())
+      .map((row) => `${row.value} ${plainText(row.label)}`.trim())
       .join(", ");
     const more = cell.jobs.length > 1 ? `, and ${plural(cell.jobs.length - 1, "earlier job")}` : "";
     square.setAttribute("aria-label", `${jobName(latest)}, ${when}: ${said}${more}`);

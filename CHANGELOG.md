@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+#### 🚀 Enhancement
+
+- Linked the Dandisets that a pinned run time tooltip on the Status tab names to their results ([#30](https://github.com/dandi-validations/dandi-validations-dashboard/pull/30))
+
 ## 0.14.1
 
 #### 🐛 Bug Fix

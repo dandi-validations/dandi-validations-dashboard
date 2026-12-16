@@ -582,6 +582,52 @@ describe("the Status tab", () => {
     view.hide();
   });
 
+  it("links each Dandiset a column of run times names to its results, followed in place from the pinned tooltip", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const jobs = Array.from({ length: 20 }, (_, index) => ({
+      ...rawJob(index),
+      dandiset_id: String(999200 + index),
+      started_at: new Date(NOW - 3_600_000).toISOString(),
+      completed_at: new Date(NOW - 3_600_000 + (130 + index) * 1000).toISOString(),
+    }));
+    const open = vi.fn<(dandisetId: string) => void>();
+    const links = { href: (id: string) => `?dandiset=${id}`, open };
+    const view = createJobsView(
+      els,
+      serve(jobsJson(jobs), jobsJson(jobs.slice(0, 2))),
+      createTooltip(tip),
+      window,
+      clock,
+      () => {},
+      links,
+    );
+    view.show();
+    await flush();
+    const column = (): HTMLElement =>
+      [...els.runtimes.querySelectorAll<HTMLElement>(".runtime-column")].find(
+        (each) => each.tabIndex === 0,
+      ) as HTMLElement;
+    column().click();
+    const noteLinks = [...tip.querySelectorAll<HTMLAnchorElement>(".tooltip-note a.dandiset-link")];
+    expect(noteLinks.map((link) => link.getAttribute("href"))).toEqual(
+      Array.from({ length: 12 }, (_, index) => `?dandiset=${999219 - index}`),
+    );
+    expect(tip.querySelector(".tooltip-note")?.textContent).toBe(
+      "Dandisets 999219, 999218, 999217, 999216, 999215, 999214, 999213, 999212, 999211, 999210, 999209, 999208, and 8 more",
+    );
+    noteLinks[1].click();
+    expect(open).toHaveBeenCalledWith("999218", undefined);
+    column().click();
+    els.retryBtn.click();
+    await flush();
+    column().dispatchEvent(new Event("focus"));
+    const rowLinks = [...tip.querySelectorAll<HTMLAnchorElement>(".tooltip-row a.dandiset-link")];
+    expect(rowLinks.map((link) => link.textContent)).toEqual(["999201", "999200"]);
+    view.hide();
+  });
+
   it("names each run time's bin and count in the tooltip, on hover and on focus", async () => {
     const els = elements();
     const tip = el("div");

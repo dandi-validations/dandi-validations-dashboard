@@ -4,9 +4,12 @@
 // anywhere else, the mark clicked again, or Escape.
 import { clear, el } from "./dom";
 
+/** Text, or text and links (followed once the tooltip is pinned open), in the order they read. */
+export type TooltipText = string | readonly (string | Node)[];
+
 export interface TooltipRow {
   value: string;
-  label: string;
+  label: TooltipText;
   /** A class drawing the row's key in the series' color. */
   key?: string;
 }
@@ -14,7 +17,18 @@ export interface TooltipRow {
 export interface TooltipContent {
   title: string;
   rows: TooltipRow[];
-  note?: string;
+  note?: TooltipText;
+}
+
+function parts(text: TooltipText): readonly (string | Node)[] {
+  return typeof text === "string" ? [text] : text;
+}
+
+/** A tooltip's text as plain text, its links read as their words, for an accessible name. */
+export function plainText(text: TooltipText): string {
+  return parts(text)
+    .map((part) => (typeof part === "string" ? part : (part.textContent ?? "")))
+    .join("");
 }
 
 export interface Tooltip {
@@ -44,11 +58,11 @@ export function createTooltip(tooltip: HTMLDivElement): Tooltip {
           "tooltip-row",
           row.key ? el("span", `tooltip-key ${row.key}`) : null,
           el("strong", "tooltip-value", row.value),
-          el("span", "tooltip-label", row.label),
+          el("span", "tooltip-label", ...parts(row.label)),
         ),
       );
     }
-    if (content.note) tooltip.append(el("div", "tooltip-note", content.note));
+    if (content.note) tooltip.append(el("div", "tooltip-note", ...parts(content.note)));
     tooltip.hidden = false;
   }
 
