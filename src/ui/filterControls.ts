@@ -51,7 +51,6 @@ export interface FilterOptions {
 /** What a toggle with no issues left says, as clicking it could add or hide none. */
 const NONE_LEFT = "None left with the other filters";
 
-/** A toggle, with the count after its words, that does nothing while it is disabled. */
 /**
  * A toggle's count, which keeps the width of the most it can show (drawn unseen beneath it, see
  * .chip-count), so that the toggles, and the rows they wrap into, stay put as the filters recount them.
@@ -61,6 +60,7 @@ function showCount(count: HTMLSpanElement, value: number, most: number): void {
   count.dataset.most = formatCount(Math.max(value, most));
 }
 
+/** A toggle, with the count after its words, that does nothing while it is disabled. */
 function chip(onClick: () => void, ...words: Child[]): { toggle: HTMLButtonElement; count: HTMLSpanElement } {
   const count = el("span", "chip-count");
   const toggle = el("button", "chip", ...words, count);

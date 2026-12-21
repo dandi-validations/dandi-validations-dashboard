@@ -1,6 +1,8 @@
 # Security notes
 
 This app is a fully static, backend-free page (see `package.json`'s description).
+These notes come from the web app template.
+This dashboard has no dropzone and stores no credential, and it has three runtime dependencies (the `@brain-bbqs/ui` and `@brain-bbqs/utils` packages and its font), so what follows about the dropzone and about shipping none describes the template, not this app.
 There is no server to hold a session, set an `httpOnly` cookie, or otherwise keep a credential out of client-side JavaScript.
 If the app ever calls an authenticated API, whatever credential it uses has to live somewhere the browser's JS can read it back out.
 That constraint doesn't go away; the sections below are about managing it deliberately instead of by accident.

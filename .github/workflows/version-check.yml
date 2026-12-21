@@ -23,14 +23,16 @@ jobs:
           fetch-depth: 0
 
       - name: Check version bump
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           PR_VERSION=$(node -p "require('./package.json').version")
-          if ! git cat-file -e origin/${{ github.base_ref }}:package.json 2>/dev/null; then
-            echo "No package.json on origin/${{ github.base_ref }} yet (this PR introduces it): nothing to compare against."
+          if ! git cat-file -e "origin/$BASE_REF:package.json" 2>/dev/null; then
+            echo "No package.json on origin/$BASE_REF yet (this PR introduces it): nothing to compare against."
             echo "PR version: $PR_VERSION ✓"
             exit 0
           fi
-          BASE_VERSION=$(git show origin/${{ github.base_ref }}:package.json | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).version))")
+          BASE_VERSION=$(git show "origin/$BASE_REF:package.json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).version))")
           echo "Base version: $BASE_VERSION"
           echo "PR version:   $PR_VERSION"
           if [ "$PR_VERSION" = "$BASE_VERSION" ]; then

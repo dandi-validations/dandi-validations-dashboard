@@ -522,7 +522,7 @@ None: this is the first review of this repository.
   `members` is read only at `src/ui/jobs.ts:269`, and the tests assert on what is drawn from it, not on its shape.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/jobs.test.ts tests/unit/jobsView.test.ts`
 
-#### CL-4: Comments and documents that no longer match the code <a id="cl-4"></a>
+#### CL-4: Comments and documents that no longer match the code (PARTLY APPLIED) <a id="cl-4"></a>
 
 - **Location**:
   - `src/lib/format.ts:57` says that `formatSize` gives "10.50 GB"; it gives one decimal, and `tests/unit/format.test.ts:33` expects "10.5 GB".
@@ -537,6 +537,8 @@ None: this is the first review of this repository.
   Comments and Markdown only.
   Which of the two repository names is current was not checked; the daily link check passes on both.
 - **Verification**: `pre-commit run --all-files`
+- **Status**: Partly applied on 2026-12-21 in [#37](https://github.com/dandi-validations/dandi-validations-dashboard/pull/37): the two comments, the user test checklist (toggles, the gzipped results, the Dandisets tab, the grid, the Status tab and the URL's state), and a sentence each in `AGENTS.md` and `SECURITY.md` saying which statements are the template's.
+  The template's repository name is left as it is, since neither name could be checked from here.
 
 #### CL-5: A count's noun is chosen by hand in eight places (APPLIED) <a id="cl-5"></a>
 
@@ -584,7 +586,7 @@ None: this is the first review of this repository.
 - **Status**: Partly applied on 2026-12-21 in [#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36): the eight exports, the job state tiles mapped from `JOB_STATES`, and `build` calling `npm run typecheck`.
   The named list entries, the statuses in `summaryTsv`, `statTile` taking children, the severity spellings and the tooltip's `hide` and globals are left.
 
-#### CL-8: One workflow writes an expression into its script <a id="cl-8"></a>
+#### CL-8: One workflow writes an expression into its script (APPLIED) <a id="cl-8"></a>
 
 - **Location**: `.github/workflows/version-check.yml:28`, `:29` and `:33`
 - **Issue**: `${{ github.base_ref }}` is expanded into the shell's text, unquoted, three times.
@@ -594,6 +596,8 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **Medium**.
   The value is the same, but a workflow cannot be run from here, only linted.
 - **Verification**: `pre-commit run actionlint --all-files`, then the Version Check run of the pull request that makes the change
+- **Status**: Applied on 2026-12-21 in [#37](https://github.com/dandi-validations/dandi-validations-dashboard/pull/37), as proposed.
+  actionlint passes; the pull request's Version Check run is the remaining check.
 
 ## Needs verification
 
