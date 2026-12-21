@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.2
+
+#### 🏠 Internal
+
+- Checked that both dark themes match and raised the test coverage floor ([#34](https://github.com/dandi-validations/dandi-validations-dashboard/pull/34))
+
 ## 0.15.1
 
 #### 🏠 Internal
