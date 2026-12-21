@@ -3,7 +3,6 @@
 // table. A Dandiset with nothing to flag is green, and one without results a hatched tile.
 import type { Capsule } from "./capsules";
 import { SHARE_BINS, SHARE_BIN_LABELS, shareBin } from "./matrix";
-import { errorCount } from "./severity";
 import { statusLabel, type CapsuleStatus } from "./status";
 
 /** How the Dandisets are shown: a grid of tiles, or the table of their figures. */
@@ -81,7 +80,7 @@ function severityCategory(capsule: Capsule): TileCategory {
   const counts = capsule.severities;
   if (counts === null) return NO_RESULTS;
   const [error, warning, hint, clear] = SEVERITY_CATEGORIES;
-  if (errorCount(counts) > 0) return error;
+  if (counts.error > 0) return error;
   if (counts.warning > 0) return warning;
   return counts.hint > 0 ? hint : clear;
 }

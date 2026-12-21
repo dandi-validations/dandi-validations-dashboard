@@ -6,7 +6,7 @@ import type { Capsule } from "../lib/capsules";
 import type { Sort, SortKey } from "../lib/dandisetGrid";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
-import { errorCount, issueCount } from "../lib/severity";
+import { issueCount } from "../lib/severity";
 import { STATUSES } from "../lib/status";
 import { clear, el, labelColumns } from "./dom";
 import { dandisetLink, type DandisetLinks } from "./commonIssues";
@@ -40,7 +40,7 @@ function sortValue(row: DandisetRow, key: SortKey): number | string | null {
     case "assets":
       return capsule.assets;
     case "issues":
-      return capsule.severities ? errorCount(capsule.severities) * 1e9 + issueCount(capsule.severities) : null;
+      return capsule.severities ? capsule.severities.error * 1e9 + issueCount(capsule.severities) : null;
     case "files":
       return filesShare(capsule);
     case "distinct":

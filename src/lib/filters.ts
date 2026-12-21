@@ -34,18 +34,6 @@ export function matchesControls(issue: IssueIdentity, filter: IssueFilter): bool
   return filter.severities.has(issue.severity) && showsValidator(filter, issue.validator);
 }
 
-/** Whether an issue passes the filter, searching its name and any other text given. */
-export function matchesIssue(issue: IssueIdentity, filter: IssueFilter, ...extra: (string | null)[]): boolean {
-  return (
-    matchesControls(issue, filter) &&
-    matchesTerms(searchTerms(filter.query), issue.issue, issue.validator, issue.standard, ...extra)
-  );
-}
-
-export function isDefaultFilter(filter: IssueFilter): boolean {
-  return filter.query.trim() === "" && filter.validators === null && filter.severities.size === ISSUE_SEVERITIES.length;
-}
-
 /**
  * The validators shown, fitted to those offered: null (every one) where they are all shown, or where
  * none of those named is offered, as a link to another Dandiset's may name; otherwise those of them

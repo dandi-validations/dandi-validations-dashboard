@@ -47,11 +47,6 @@ export function emptySeverityCounts(): SeverityCounts {
   return { error: 0, warning: 0, hint: 0, info: 0 };
 }
 
-/** Results of severity ERROR: what keeps a capsule from counting as without errors. */
-export function errorCount(counts: SeverityCounts): number {
-  return counts.error;
-}
-
 /** Results that are issues, that is, of every severity but INFO. */
 export function issueCount(counts: SeverityCounts): number {
   return counts.error + counts.warning + counts.hint;

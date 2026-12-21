@@ -27,10 +27,5 @@ export function readTestInjection(search: string): TestInjection | null {
   };
 }
 
-/** Whether an injection replaces the records at all (bare `?test` does not). */
-export function fakesRecords(injection: TestInjection | null): boolean {
-  return Boolean(injection && (injection.mockData || injection.freezeLoading || injection.loadError));
-}
-
 /** Names the fake, so the error card is never mistaken for a real outage. */
 export const INJECTED_LOAD_ERROR = "Test injection: the records could not be loaded.";

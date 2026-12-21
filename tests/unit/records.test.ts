@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isWithoutErrors, readCapsules } from "../../src/lib/capsules";
+import { readCapsules } from "../../src/lib/capsules";
 import { SourceError, type FetchText, type FetchTextOptions } from "../../src/lib/fetchText";
 import { readSummary } from "../../src/lib/summary";
 import { loadResults, loadSummary, loadTagRecords } from "../../src/lib/records";
@@ -49,7 +49,6 @@ describe("readCapsules", () => {
       filesStreamed: 1328,
       filesWithIssues: 1328,
     });
-    expect(isWithoutErrors(capsule!)).toBe(false);
   });
 
   it("reads no SHA-256 or gzipped copy of the results from a table written before the records gave them", () => {
@@ -72,13 +71,10 @@ describe("readCapsules", () => {
   it("reads a failed capsule as one without results", () => {
     const failed = capsules.find((each) => each.dandisetId === "000016");
     expect(failed).toMatchObject({ status: "failed", exitCode: 3, severities: null, filesStreamed: null });
-    expect(isWithoutErrors(failed!)).toBe(false);
   });
 
-  it("orders the capsules by Dandiset and counts one without errors", () => {
+  it("orders the capsules by Dandiset", () => {
     expect(capsules.map((capsule) => capsule.dandisetId)).toEqual(["000004", "000008", "000016"]);
-    const clean = { ...capsules[1], severities: { error: 0, warning: 3, hint: 0, info: 1 } };
-    expect(isWithoutErrors(clean)).toBe(true);
   });
 });
 

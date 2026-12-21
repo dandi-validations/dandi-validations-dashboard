@@ -72,8 +72,3 @@ export function readCapsules(text: string): Capsule[] {
     }))
     .sort((a, b) => a.dandisetId.localeCompare(b.dandisetId));
 }
-
-/** Whether a successful capsule found no result of severity ERROR. */
-export function isWithoutErrors(capsule: Capsule): boolean {
-  return capsule.status === "successful" && capsule.severities !== null ? capsule.severities.error === 0 : false;
-}

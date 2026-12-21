@@ -249,7 +249,7 @@ None: this is the first review of this repository.
 
 ### Dead code
 
-#### DC-1: Eight exports are called only by their own unit tests <a id="dc-1"></a>
+#### DC-1: Eight exports are called only by their own unit tests (APPLIED) <a id="dc-1"></a>
 
 - **Location**: `src/lib/capsuleTag.ts:37` (`codebaseVersion`), `src/lib/capsules.ts:77` (`isWithoutErrors`), `src/lib/filters.ts:38` (`matchesIssue`) and `:45` (`isDefaultFilter`), `src/lib/route.ts:78` (`sameRoute`), `src/lib/status.ts:21` (`emptyStatusCounts`), `src/lib/testInjection.ts:31` (`fakesRecords`), `src/lib/fetchText.ts:106` (the `fetchText` constant)
 - **Issue**: A find-references pass over all 391 exports of `src/` (TypeScript's language service, over `src`, `tests`, `stories` and `configs`) finds these eight with no reference outside their own test file; `git grep -nw <name> -- . ':!src'` repeats the search for each.
@@ -262,8 +262,9 @@ None: this is the first review of this repository.
   Tried in a throwaway copy: `tsc` and ESLint stay clean, 773 tests pass (one test case goes with `codebaseVersion` and one with `sameRoute`), and coverage stays at 99.52% of statements and 96.67% of branches, above every threshold.
   There is no namespace import of these modules and no computed access to them: `git grep -nE "import \* as|import\(" -- src tests stories configs` finds only the test harness's import of `src/main`.
 - **Verification**: `npm run typecheck && npm run lint && npm run test:coverage` (expect 773 tests)
+- **Status**: Applied on 2026-12-21 in [#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33), as proposed. 773 tests pass.
 
-#### DC-2: Styles that no markup reaches, and the parameter that fed one <a id="dc-2"></a>
+#### DC-2: Styles that no markup reaches, and the parameter that fed one (APPLIED) <a id="dc-2"></a>
 
 - **Location**: `src/style.css:933-937` (`.stat-sub`) with `src/ui/marks.ts:78` and `:84` (the `sub` parameter); `src/style.css:988-990` (`.issue-body .more-btn`); `:1823-1827` (`.issue-meta`); `:1829` and `:1832-1834` (`.issue-summary > .segbar`); `:1901-1908` (`.issue-body h4`); `:1780-1782` and `:2843-2846` (the `meta` row of an issue header's grid) with `:1836-1839`, `:2848-2852` and `src/ui/commonIssues.ts:127` (`.issue-summary-tagged`); `src/style.css:1076-1084` (`.figure-label`)
 - **Issue**: Chromium's CSS coverage, collected over 243 loads of the built page (27 views of the mock records under nine combinations of viewport, theme, reduced motion and print), marks 54 of 491 rules as never applied.
@@ -280,8 +281,11 @@ None: this is the first review of this repository.
   All but the move of `.figure-label` were applied in a throwaway copy: the unit and browser tests pass, and the style record ([A.1](#a1)), 52,206 elements over 64 pages, is the same before and after once the removed class is left out of the elements' names.
   The same record differs in 324 elements when a live rule is deleted instead.
 - **Verification**: the style record ([A.1](#a1)), before and after, then `npm run test:integration`; Chromatic's snapshots, on push, cover the Storybook figure
+- **Status**: Applied on 2026-12-21 in [#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33), as proposed, with `.figure-label`'s declarations moved to a `figureLabel` helper in the story.
+  The style record ([A.1](#a1)) was the same before and after, 52,206 elements over 64 pages, once `.issue-summary-tagged` is left out.
+  The stale assertion on `.stat-sub` at `tests/unit/main.mock-data.test.ts:106` went with the class.
 
-#### DC-3: Three small pieces nothing reads <a id="dc-3"></a>
+#### DC-3: Three small pieces nothing reads (APPLIED) <a id="dc-3"></a>
 
 - **Location**: `src/ui/elements.ts:35` (`tagsPanel`), `stories/utils.ts:1-11` (`withCard`), `src/ui/issueSearch.ts:13-15` and `:143` (the `IssueSearch` that `createIssueSearch` returns)
 - **Issue**: No file reads `els.tagsPanel`.
@@ -292,8 +296,9 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   Tried in a throwaway copy, with `tsc`, ESLint and every unit test passing, the id contract among them.
 - **Verification**: `npm run typecheck && npm run lint && npm test`
+- **Status**: Applied on 2026-12-21 in [#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33), as proposed.
 
-#### DC-4: Two configuration entries change nothing <a id="dc-4"></a>
+#### DC-4: Two configuration entries change nothing (APPLIED) <a id="dc-4"></a>
 
 - **Location**: `configs/vitest.config.ts:19-26` (`clearMocks: false`); `configs/.codespellrc:4-5` (the list of words to ignore)
 - **Issue**: Vitest 5 clears mocks before each test by default, and the override restores the older behavior for "the boot suites".
@@ -305,6 +310,7 @@ None: this is the first review of this repository.
   Vitest ran through a scratch configuration that merges `{ test: { clearMocks: true } }` over the project's, and that was confirmed to resolve to `true` where the project's resolves to `false`.
   codespell 2.4.3 ran from the hook's own environment, with the `skip` line alone.
 - **Verification**: `npm run test:coverage && pre-commit run codespell --all-files`
+- **Status**: Applied on 2026-12-21 in [#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33), as proposed.
 
 ### Duplication
 
@@ -433,7 +439,7 @@ None: this is the first review of this repository.
   Two tests hand these functions an INFO result on purpose (`tests/unit/results.test.ts:126`, `tests/unit/facets.test.ts:86`) and would go with the guards; they are not type-checked ([NV-4](#nv-4)), so nothing but a reviewer would notice them left behind.
 - **Verification**: `npm run typecheck && npm run test:coverage`
 
-#### CON-3: `errorCount` returns a field <a id="con-3"></a>
+#### CON-3: `errorCount` returns a field (APPLIED) <a id="con-3"></a>
 
 - **Location**: `src/lib/severity.ts:50-53`; called at `src/lib/dandisetGrid.ts:84`, `src/ui/dandisets.ts:43` and `src/ui/overview.ts:168`
 - **Issue**: Until 0.7.0 it returned `counts.critical + counts.error`.
@@ -443,6 +449,7 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   The body is the field.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/severity.test.ts tests/unit/dandisetGrid.test.ts tests/unit/ui.test.ts`
+- **Status**: Applied on 2026-12-21 in [#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33), as proposed.
 
 #### CON-4: A sort's direction is `ascending` in one state and `descending` in another <a id="con-4"></a>
 

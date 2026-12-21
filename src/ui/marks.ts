@@ -73,14 +73,7 @@ export function meter(value: number, whole: number, figure: string, label: strin
   return node;
 }
 
-/** One figure of a row of totals: its label over its value, and a line under it only where one
- * adds something the value does not say. */
-export function statTile(label: string, value: string, sub?: string): HTMLElement {
-  return el(
-    "div",
-    "stat-tile",
-    el("div", "stat-label", label),
-    el("div", "stat-value", value),
-    sub ? el("div", "stat-sub", sub) : null,
-  );
+/** One figure of a row of totals: its label over its value. */
+export function statTile(label: string, value: string): HTMLElement {
+  return el("div", "stat-tile", el("div", "stat-label", label), el("div", "stat-value", value));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeStatusCounts, emptyStatusCounts, readStatus, statusLabel } from "../../src/lib/status";
+import { describeStatusCounts, readStatus, statusLabel } from "../../src/lib/status";
 
 describe("capsule statuses", () => {
   it.each([
@@ -13,10 +13,10 @@ describe("capsule statuses", () => {
   });
 
   it("describes only the statuses some capsule is in, in lifecycle order", () => {
-    expect(describeStatusCounts({ ...emptyStatusCounts(), failed: 1, successful: 14 })).toBe(
+    expect(describeStatusCounts({ successful: 14, pending: 0, stalled: 0, failed: 1, unknown: 0 })).toBe(
       "14 successful · 1 failed",
     );
-    expect(describeStatusCounts(emptyStatusCounts())).toBe("No capsules");
+    expect(describeStatusCounts({ successful: 0, pending: 0, stalled: 0, failed: 0, unknown: 0 })).toBe("No capsules");
   });
 
   it("labels a status for a badge", () => {

@@ -124,7 +124,7 @@ function issueRow(
   const read = dandisetsRead(issue, state);
   const summary = el(
     "summary",
-    "issue-summary issue-summary-tagged",
+    "issue-summary",
     el("span", "issue-head", severityTag(issue.severity), el("code", "issue-name", issue.issue)),
     meter(
       issue.dandisets,

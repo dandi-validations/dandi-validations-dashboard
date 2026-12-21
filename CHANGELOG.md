@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1
+
+#### 🏠 Internal
+
+- Removed code, styles and settings that nothing used ([#33](https://github.com/dandi-validations/dandi-validations-dashboard/pull/33))
+
 ## 0.15.0
 
 #### 🚀 Enhancement

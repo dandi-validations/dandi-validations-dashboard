@@ -10,16 +10,12 @@ export interface IssueSearchElements {
   list: HTMLUListElement;
 }
 
-export interface IssueSearch {
-  close(): void;
-}
-
 /** Wires the dropdown; `suggest` gives the groups for a search and its caret, and `tip` a hint under them. */
 export function createIssueSearch(
   els: IssueSearchElements,
   suggest: (query: string, caret: number) => SuggestionGroup[],
   tip: (query: string, caret: number) => TipPart[] | null = () => null,
-): IssueSearch {
+): void {
   const { input, list } = els;
   let suggestions: Suggestion[] = [];
   let active = -1;
@@ -139,6 +135,4 @@ export function createIssueSearch(
       close();
     }
   });
-
-  return { close };
 }

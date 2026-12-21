@@ -10,7 +10,6 @@ import {
   formatPercent,
   readMoment,
 } from "../lib/format";
-import { errorCount } from "../lib/severity";
 import { recordsBranchUrl, toolRepositoryUrl } from "../lib/sources";
 import { describeStatusCounts } from "../lib/status";
 import type { TagSummary } from "../lib/summary";
@@ -165,7 +164,7 @@ export function renderKpis(container: HTMLElement, row: TagSummary | null, recor
         formatPercent(row.status.successful - row.withoutErrors, row.status.successful),
       ),
       statTile("Assets with issues", formatPercent(row.filesWithIssues, row.filesStreamed)),
-      statTile("Total errors", formatCompact(errorCount(row.severities))),
+      statTile("Total errors", formatCompact(row.severities.error)),
       statTile("Total warnings", formatCompact(row.severities.warning)),
     );
   } else {

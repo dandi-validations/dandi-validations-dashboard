@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INJECTED_LOAD_ERROR, fakesRecords, readTestInjection } from "../../src/lib/testInjection";
+import { INJECTED_LOAD_ERROR, readTestInjection } from "../../src/lib/testInjection";
 
 describe("readTestInjection", () => {
   it("is null without ?test, however many other params are present", () => {
@@ -10,8 +10,6 @@ describe("readTestInjection", () => {
 
   it("is a no-op plan for a bare ?test", () => {
     expect(readTestInjection("?test")).toEqual({ mockData: false, freezeLoading: false, loadError: false });
-    expect(fakesRecords(readTestInjection("?test"))).toBe(false);
-    expect(fakesRecords(null)).toBe(false);
   });
 
   it.each([
@@ -21,7 +19,6 @@ describe("readTestInjection", () => {
     ["?test&load_error", { mockData: false, freezeLoading: false, loadError: true }],
   ])("reads %s", (search, plan) => {
     expect(readTestInjection(search)).toEqual(plan);
-    expect(fakesRecords(readTestInjection(search))).toBe(true);
   });
 
   it("names its fake error as one", () => {

@@ -101,6 +101,3 @@ export function createFetchText(cache: Promise<FileCache | null> | null = null):
     return decoder.decode(content);
   };
 }
-
-/** Reads URLs as text, from GitHub every time. */
-export const fetchText: FetchText = createFetchText();
