@@ -212,7 +212,7 @@ None: this is the first review of this repository.
   The first was tried in a throwaway copy with the unit tests passing; the other two replace a literal with a constant of the same value in type-checked code.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/jobs.test.ts tests/unit/sources.test.ts tests/unit/capsuleTag.test.ts tests/unit/records.test.ts`
 
-#### ARC-6: Comments keep two facts of the stylesheet in step with the rest <a id="arc-6"></a>
+#### ARC-6: Comments keep two facts of the stylesheet in step with the rest (APPLIED) <a id="arc-6"></a>
 
 - **Location**: `src/style.css:95-125` and `:127-155` (the dark theme's tokens, twice); `src/ui/dandiset.ts:96` and `src/style.css:2738` (the width at which a Dandiset's pane moves under its list)
 - **Issue**: `AGENTS.md:94` asks for "a light block and two identical dark blocks updated together", and `src/style.css:15` says "The two dark blocks must stay identical".
@@ -223,6 +223,8 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   The test was run in a throwaway copy: it passes on the stylesheet as it is, fails when one token of one block is changed, and fails when the media query is.
 - **Verification**: `npm test -- tests/unit/style.test.ts`
+- **Status**: Applied on 2026-12-21 in [#34](https://github.com/dandi-validations/dandi-validations-dashboard/pull/34), as proposed, as `tests/unit/style.test.ts`.
+  It passes on the stylesheet and failed with a declaration added to one dark block.
 
 #### ARC-7: Links to a Dandiset live in the Common Issues module <a id="arc-7"></a>
 
@@ -529,7 +531,7 @@ None: this is the first review of this repository.
   The strings are the same, and `format.ts` has a unit test to extend.
 - **Verification**: `npm test -- tests/unit/format.test.ts tests/unit/dandisetView.test.ts tests/unit/dandisetsView.test.ts tests/unit/ui.test.ts`
 
-#### CL-6: The coverage ratchet has slack <a id="cl-6"></a>
+#### CL-6: The coverage ratchet has slack (APPLIED) <a id="cl-6"></a>
 
 - **Location**: `configs/vitest.config.ts:13-18`
 - **Issue**: `AGENTS.md:110` describes the thresholds as "set just below what is measured".
@@ -538,6 +540,8 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   Each is below today's figure, and below the figures measured in the throwaway copy with the dead code and the tried duplicates removed (99.52, 96.78, 99.66 and 99.93).
 - **Verification**: `npm run test:coverage`
+- **Status**: Applied on 2026-12-21 in [#34](https://github.com/dandi-validations/dandi-validations-dashboard/pull/34), as proposed.
+  Coverage after group 1 and this test is 99.52, 96.67, 99.66 and 99.93.
 
 #### CL-7: Eight local tidy-ups <a id="cl-7"></a>
 
