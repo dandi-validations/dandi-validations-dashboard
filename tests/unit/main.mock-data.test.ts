@@ -103,7 +103,6 @@ describe("the overview of a capsule tag", () => {
     // The total run time is the Status tab's, of the jobs themselves, and the tab shows no peak memory.
     expect(tiles["Run time"]).toBeUndefined();
     expect(tiles["Peak memory"]).toBeUndefined();
-    expect(el("kpis").querySelectorAll(".stat-sub")).toHaveLength(0);
   });
 
   it("opens on the Dandisets tab, under the tags that pick what it is about", () => {

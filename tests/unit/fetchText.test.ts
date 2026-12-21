@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SourceError, createFetchText, fetchText } from "../../src/lib/fetchText";
+import { SourceError, createFetchText } from "../../src/lib/fetchText";
 import type { FileCache, StoredFile } from "../../src/lib/fileCache";
+
+const fetchText = createFetchText();
 
 afterEach(() => {
   vi.unstubAllGlobals();

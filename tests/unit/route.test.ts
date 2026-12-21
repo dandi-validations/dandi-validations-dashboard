@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_ROUTE, readRoute, sameRoute, tabOf, writeRoute } from "../../src/lib/route";
+import { EMPTY_ROUTE, readRoute, tabOf, writeRoute } from "../../src/lib/route";
 
 const TAG = "d0.82.0s0.14.0n0.7.2p4.2.0h6.2.0b3.0.2v0.12.0";
 
@@ -75,15 +75,5 @@ describe("writeRoute", () => {
   it("removes what the route no longer has", () => {
     expect(writeRoute(`?tag=${TAG}&dandiset=000008&issue=x`, { ...EMPTY_ROUTE, tag: TAG })).toBe(`?tag=${TAG}`);
     expect(writeRoute("?dandiset=000008", EMPTY_ROUTE)).toBe("");
-  });
-
-  it("compares routes", () => {
-    expect(sameRoute(EMPTY_ROUTE, { tag: null, view: "dandisets", dandiset: null, issue: null })).toBe(true);
-    expect(sameRoute(EMPTY_ROUTE, { ...EMPTY_ROUTE, tag: TAG })).toBe(false);
-    expect(sameRoute(EMPTY_ROUTE, { ...EMPTY_ROUTE, dandiset: "000008" })).toBe(false);
-    expect(sameRoute(EMPTY_ROUTE, { ...EMPTY_ROUTE, view: "grid" })).toBe(false);
-    expect(sameRoute({ ...EMPTY_ROUTE, dandiset: "000008" }, { ...EMPTY_ROUTE, dandiset: "000008", issue: "x" })).toBe(
-      false,
-    );
   });
 });

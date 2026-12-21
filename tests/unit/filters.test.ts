@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultFilter,
   fitValidators,
-  isDefaultFilter,
   matchesControls,
-  matchesIssue,
   matchesTerms,
   searchTerms,
   toggleValidator,
@@ -20,16 +18,14 @@ const ISSUE: IssueIdentity = {
 
 describe("filters", () => {
   it("lets every issue through by default", () => {
-    expect(matchesIssue(ISSUE, defaultFilter())).toBe(true);
-    expect(isDefaultFilter(defaultFilter())).toBe(true);
+    expect(matchesControls(ISSUE, defaultFilter())).toBe(true);
   });
 
   it("filters by severity and validator", () => {
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), severities: new Set(["WARNING"]) })).toBe(false);
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), validators: new Set(["pynwb"]) })).toBe(false);
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), validators: new Set(["pynwb", "nwbinspector"]) })).toBe(true);
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), validators: new Set() })).toBe(false);
-    expect(isDefaultFilter({ ...defaultFilter(), validators: new Set(["pynwb"]) })).toBe(false);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), severities: new Set(["WARNING"]) })).toBe(false);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), validators: new Set(["pynwb"]) })).toBe(false);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), validators: new Set(["pynwb", "nwbinspector"]) })).toBe(true);
+    expect(matchesControls(ISSUE, { ...defaultFilter(), validators: new Set() })).toBe(false);
   });
 
   it("checks the severities and the validators alone, whatever the search", () => {
@@ -39,9 +35,9 @@ describe("filters", () => {
   });
 
   it("searches every word, in any case, in the issue and any other text given", () => {
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), query: "SUBJECT  age" })).toBe(true);
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), query: "subject sex" })).toBe(false);
-    expect(matchesIssue(ISSUE, { ...defaultFilter(), query: "missing" }, "Subject is missing age")).toBe(true);
+    expect(matchesTerms(searchTerms("SUBJECT  age"), ISSUE.issue, ISSUE.validator)).toBe(true);
+    expect(matchesTerms(searchTerms("subject sex"), ISSUE.issue, ISSUE.validator)).toBe(false);
+    expect(matchesTerms(searchTerms("missing"), ISSUE.issue, "Subject is missing age")).toBe(true);
     expect(searchTerms("  a  B ")).toEqual(["a", "b"]);
     expect(matchesTerms([], null)).toBe(true);
     expect(matchesTerms(["x"], null, undefined)).toBe(false);

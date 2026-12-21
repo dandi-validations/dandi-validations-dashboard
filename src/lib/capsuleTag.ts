@@ -33,12 +33,6 @@ export function parseCapsuleTag(tag: string): TagComponent[] | null {
   return components.length > 0 ? components : null;
 }
 
-/** The version of DANDI Validations a tag ends with, e.g. `v0.12.0`, or null. */
-export function codebaseVersion(tag: string): string | null {
-  const match = /v(\d+(?:\.\d+)*)$/.exec(tag);
-  return match ? `v${match[1]}` : null;
-}
-
 /** The capsule tag at the end of a capsule's directory name, `pipeline-{pipeline}_tag-{tag}`. */
 export function tagOfCapsule(capsule: string): string | null {
   const match = /_tag-([A-Za-z0-9_.+-]+)$/.exec(capsule);

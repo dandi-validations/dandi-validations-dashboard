@@ -18,10 +18,6 @@ export function readStatus(value: string | undefined): CapsuleStatus {
   return (STATUSES as readonly string[]).includes(lower) ? (lower as CapsuleStatus) : "unknown";
 }
 
-export function emptyStatusCounts(): StatusCounts {
-  return { successful: 0, pending: 0, stalled: 0, failed: 0, unknown: 0 };
-}
-
 export function statusLabel(status: CapsuleStatus): string {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }

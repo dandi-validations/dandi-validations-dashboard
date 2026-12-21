@@ -16,13 +16,5 @@ export default defineConfig(
       functions: 99.2,
       lines: 99.6,
     },
-    overrides: {
-      test: {
-        // Vitest 5 clears mocks before each test by default. The boot suites here import the app
-        // once in `beforeAll` and assert on what it did across multiple `it` blocks, so restore the
-        // pre-v5 behavior of leaving mocks alone between tests.
-        clearMocks: false,
-      },
-    },
   }),
 );

@@ -74,7 +74,3 @@ export function writeRoute(search: string, route: Route, state: URLSearchParams 
     .replace(/%2F/g, "/");
   return query ? `?${query}` : "";
 }
-
-export function sameRoute(a: Route, b: Route): boolean {
-  return a.tag === b.tag && a.view === b.view && a.dandiset === b.dandiset && a.issue === b.issue;
-}

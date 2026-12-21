@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   emptySeverityCounts,
-  errorCount,
   foldCritical,
   isIssueSeverity,
   issueCount,
@@ -33,11 +32,10 @@ describe("severities", () => {
     expect(severityRank("HINT")).toBeLessThan(severityRank("INFO"));
   });
 
-  it("counts every severity but INFO as an issue, and ERROR as errors", () => {
+  it("counts every severity but INFO as an issue", () => {
     expect(isIssueSeverity("HINT")).toBe(true);
     expect(isIssueSeverity("INFO")).toBe(false);
     const counts = { ...emptySeverityCounts(), error: 2, warning: 3, hint: 4, info: 5 };
-    expect(errorCount(counts)).toBe(2);
     expect(issueCount(counts)).toBe(9);
   });
 

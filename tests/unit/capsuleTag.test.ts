@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codebaseVersion, parseCapsuleTag, tagOfCapsule } from "../../src/lib/capsuleTag";
+import { parseCapsuleTag, tagOfCapsule } from "../../src/lib/capsuleTag";
 
 const TAG = "d0.82.0s0.14.0n0.7.2p4.2.0h6.2.0b3.0.2v0.12.0";
 
@@ -29,12 +29,7 @@ describe("parseCapsuleTag", () => {
   });
 });
 
-describe("codebaseVersion and tagOfCapsule", () => {
-  it("reads the version of DANDI Validations a tag ends with", () => {
-    expect(codebaseVersion(TAG)).toBe("v0.12.0");
-    expect(codebaseVersion("summary")).toBe(null);
-  });
-
+describe("tagOfCapsule", () => {
   it("reads the tag at the end of a capsule's directory", () => {
     expect(tagOfCapsule(`pipeline-dandi+validate_tag-${TAG}`)).toBe(TAG);
     expect(tagOfCapsule("pipeline-dandi+validate")).toBe(null);

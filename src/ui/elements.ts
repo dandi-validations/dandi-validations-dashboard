@@ -32,7 +32,6 @@ export function getElements() {
     tagsCard: required<HTMLElement>("tags-card"),
     tagsToggle: required<HTMLButtonElement>("tags-toggle"),
     tagsToggleLabel: required<HTMLSpanElement>("tags-toggle-label"),
-    tagsPanel: required<HTMLDivElement>("tags-panel"),
     statusLegend: required<HTMLDivElement>("status-legend"),
     tagsTable: required<HTMLTableElement>("tags-table"),
     tagVersions: required<HTMLUListElement>("tag-versions"),

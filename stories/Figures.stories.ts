@@ -36,6 +36,21 @@ function card(title: string, ...children: HTMLElement[]): HTMLElement {
   return section;
 }
 
+/** A small centered heading over one of several figures in a card. */
+function figureLabel(text: string): HTMLElement {
+  const label = el("h3", null, text);
+  Object.assign(label.style, {
+    margin: "22px 0 8px",
+    textAlign: "center",
+    color: "var(--color-text-secondary)",
+    fontSize: "0.75em",
+    fontWeight: "600",
+    letterSpacing: "0.03em",
+    textTransform: "uppercase",
+  });
+  return label;
+}
+
 const FIGURES: Record<string, () => HTMLElement> = {
   tags: () => {
     const legend = el("div", "legend");
@@ -88,7 +103,7 @@ const FIGURES: Record<string, () => HTMLElement> = {
         const grid = createDandisetGrid(list, legend, links, tooltip);
         grid.render(shownRows(dandisetRows(capsules, state), "", { key: "dandiset", descending: false }), coloring);
         grid.resize(LABELLED_TILE);
-        return [el("h3", "figure-label", COLORING_LABELS[coloring]), legend, list];
+        return [figureLabel(COLORING_LABELS[coloring]), legend, list];
       }),
     ),
 };
