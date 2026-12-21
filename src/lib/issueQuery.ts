@@ -6,7 +6,9 @@ import { issueKey, type CommonIssue, type DandisetIssues } from "./issues";
 import { ISSUE_SEVERITIES, type IssueSeverity } from "./severity";
 
 /** The counts of a common issue a qualifier can compare; `files` is what the page calls assets. */
-export type CountField = "dandisets" | "results" | "files" | "ids";
+/** The qualifiers that count something, and take a number or a range. */
+export const COUNT_FIELDS = ["dandisets", "results", "files", "ids"] as const;
+export type CountField = (typeof COUNT_FIELDS)[number];
 
 export type Qualifier = "severity" | "validator" | "standard" | "dandiset" | CountField;
 
@@ -17,17 +19,24 @@ export interface QualifierInfo {
   description: string;
 }
 
+/** What each qualifier is typed as and finds, in the order suggestions list them. */
+const QUALIFIER_INFO: Readonly<Record<Qualifier, Omit<QualifierInfo, "qualifier">>> = {
+  severity: { key: "severity", description: "Of a severity" },
+  validator: { key: "validator", description: "From a validator" },
+  standard: { key: "standard", description: "Reported against a standard" },
+  dandiset: { key: "dandiset", description: "Found in a Dandiset" },
+  dandisets: { key: "dandisets", description: "In this many Dandisets" },
+  results: { key: "results", description: "With this many results" },
+  files: { key: "assets", description: "In this many assets" },
+  ids: { key: "ids", description: "Grouped from this many IDs" },
+};
+
+export function qualifierInfo(qualifier: Qualifier): QualifierInfo {
+  return { qualifier, ...QUALIFIER_INFO[qualifier] };
+}
+
 /** The qualifiers, in the order suggestions list them. */
-export const QUALIFIERS: readonly QualifierInfo[] = [
-  { key: "severity", qualifier: "severity", description: "Of a severity" },
-  { key: "validator", qualifier: "validator", description: "From a validator" },
-  { key: "standard", qualifier: "standard", description: "Reported against a standard" },
-  { key: "dandiset", qualifier: "dandiset", description: "Found in a Dandiset" },
-  { key: "dandisets", qualifier: "dandisets", description: "In this many Dandisets" },
-  { key: "results", qualifier: "results", description: "With this many results" },
-  { key: "assets", qualifier: "files", description: "In this many assets" },
-  { key: "ids", qualifier: "ids", description: "Grouped from this many IDs" },
-];
+export const QUALIFIERS: readonly QualifierInfo[] = (Object.keys(QUALIFIER_INFO) as Qualifier[]).map(qualifierInfo);
 
 /** Every name a qualifier answers to: its own, and `files` for assets, as the records call them. */
 const NAMES = new Map<string, Qualifier>([...QUALIFIERS.map((info) => [info.key, info.qualifier] as const)]);
@@ -235,10 +244,8 @@ export function readCountRange(text: string): CountRange | null {
   return exact === null ? null : { min: exact, max: exact };
 }
 
-const COUNT_FIELDS: readonly Qualifier[] = ["dandisets", "results", "files", "ids"];
-
 function isCountField(qualifier: Qualifier): qualifier is CountField {
-  return COUNT_FIELDS.includes(qualifier);
+  return COUNT_FIELDS.some((field) => field === qualifier);
 }
 
 const ignored = (token: string, reason: string): QueryNote => ({ lead: "Ignored ", token, rest: `, as ${reason}.` });

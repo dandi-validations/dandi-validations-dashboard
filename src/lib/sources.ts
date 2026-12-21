@@ -2,8 +2,8 @@
 // repository of the dandi-validations organization, served by raw.githubusercontent.com, which
 // allows any origin to read it.
 
-export const ORGANIZATION = "dandi-validations";
-export const RECORDS_REPOSITORY = "dandi-validations-records";
+const ORGANIZATION = "dandi-validations";
+const RECORDS_REPOSITORY = "dandi-validations-records";
 const RAW = "https://raw.githubusercontent.com";
 const GITHUB = "https://github.com";
 

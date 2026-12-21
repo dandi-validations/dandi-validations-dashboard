@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.4
+
+#### 🏠 Internal
+
+- Kept the tile slider's range, the search qualifiers and the job state tiles each in one place ([#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36))
+
 ## 0.15.3
 
 #### 🏠 Internal

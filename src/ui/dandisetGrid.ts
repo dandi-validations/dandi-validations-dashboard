@@ -51,7 +51,7 @@ function spoken(content: TooltipContent): string {
 }
 
 /** What the colors of the tiles shown say, with how many tiles each is on. */
-export function renderGridLegend(legend: HTMLElement, rows: readonly DandisetRow[], coloring: Coloring): void {
+function renderGridLegend(legend: HTMLElement, rows: readonly DandisetRow[], coloring: Coloring): void {
   clear(legend);
   for (const { category, count } of countCategories(
     rows.map((row) => row.capsule),

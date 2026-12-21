@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  QUALIFIERS,
   closestQualifier,
-  formatTerm,
   dandisetsByIssue,
+  formatTerm,
   matchesIssueQuery,
   parseIssueQuery,
   parseTerms,
+  qualifierInfo,
   readCountRange,
   termAt,
   type IssueQuery,
@@ -215,5 +217,21 @@ describe("formatTerm", () => {
   it("quotes a value with a space or a quote, and marks an excluded one", () => {
     expect(formatTerm("validator", "pynwb")).toBe("validator:pynwb");
     expect(formatTerm("standard", 'a "b" c', true)).toBe('-standard:"a b c"');
+  });
+});
+
+describe("QUALIFIERS", () => {
+  it("lists every qualifier once, as it is typed, in the order suggestions list them", () => {
+    expect(QUALIFIERS.map((info) => info.key)).toEqual([
+      "severity",
+      "validator",
+      "standard",
+      "dandiset",
+      "dandisets",
+      "results",
+      "assets",
+      "ids",
+    ]);
+    expect(qualifierInfo("files")).toEqual({ qualifier: "files", key: "assets", description: "In this many assets" });
   });
 });

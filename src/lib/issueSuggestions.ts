@@ -13,6 +13,7 @@ import {
   matchesIssueQuery,
   parseIssueQuery,
   parseTerms,
+  qualifierInfo,
   qualifierOf,
   readCountRange,
   termAt,
@@ -184,7 +185,7 @@ export function suggestIssueTerms(
   let groups: SuggestionGroup[];
 
   if (term.qualifier !== null) {
-    const info = QUALIFIERS.find((each) => each.qualifier === term.qualifier)!;
+    const info = qualifierInfo(term.qualifier);
     groups = offered(info)
       ? [valueGroup(counter, { ...info, key: term.key ?? info.key }, typed, inView, dandisetsOf)]
       : [];
