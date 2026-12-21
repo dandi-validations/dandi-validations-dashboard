@@ -9,6 +9,7 @@ import {
   formatSize,
   formatDay,
   formatMoment,
+  nounFor,
   plural,
   readMoment,
 } from "../../src/lib/format";
@@ -35,6 +36,9 @@ describe("format", () => {
     expect(plural(1, "Dandiset")).toBe("1 Dandiset");
     expect(plural(1328, "file")).toBe("1,328 files");
     expect(plural(2, "match", "matches")).toBe("2 matches");
+    expect(nounFor(1, "result")).toBe("result");
+    expect(nounFor(0, "result")).toBe("results");
+    expect(nounFor(2, "match", "matches")).toBe("matches");
   });
 
   it.each([

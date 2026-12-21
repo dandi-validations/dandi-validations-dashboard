@@ -4,12 +4,13 @@
 // shares its search and its order.
 import type { Capsule } from "../lib/capsules";
 import type { Sort, SortKey } from "../lib/dandisetGrid";
+import { matchesTerms, searchTerms } from "../lib/filters";
 import { formatCount, formatPercent, formatSize, plural } from "../lib/format";
 import type { DandisetIssues } from "../lib/issues";
 import { issueCount } from "../lib/severity";
 import { STATUSES } from "../lib/status";
 import { clear, el, labelColumns } from "./dom";
-import { dandisetLink, type DandisetLinks } from "./commonIssues";
+import { dandisetLink, type DandisetLinks } from "./dandisetLinks";
 import { meter, segmentedBar } from "./marks";
 import { severityParts, statusTag } from "./palette";
 import type { Tooltip } from "./tooltip";
@@ -65,9 +66,7 @@ export function sortRows(rows: readonly DandisetRow[], sort: Sort): DandisetRow[
 }
 
 export function matchesDandiset(row: DandisetRow, query: string): boolean {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const text = `${row.capsule.dandisetId} ${row.capsule.status}`;
-  return terms.every((term) => text.includes(term));
+  return matchesTerms(searchTerms(query), row.capsule.dandisetId, row.capsule.status);
 }
 
 export interface SortColumn {

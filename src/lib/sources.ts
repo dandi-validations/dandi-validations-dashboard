@@ -25,7 +25,12 @@ export type RecordsFile = "capsules.tsv" | "common_issues.tsv" | "capsule_issues
 /** How a gzipped copy is named: the file's name, with `.gz` added. */
 export const GZIP_SUFFIX = ".gz";
 
-const TAG = /^[A-Za-z0-9_.+-]+$/;
+/** The characters of a capsule tag, as a regular expression's character class. */
+export const TAG_CHARACTERS = "[A-Za-z0-9_.+-]";
+/** The version of a Dandiset that its capsules validate unless they name another. */
+export const DRAFT_VERSION = "draft";
+
+const TAG = new RegExp(`^${TAG_CHARACTERS}+$`);
 const DANDISET = /^\d{6}$/;
 
 /** Whether a string can name a branch of the records (and so be put in a URL as one). */
@@ -110,7 +115,7 @@ export function capsuleUrl(dandisetId: string, tag: string): string {
   return `${GITHUB}/${ORGANIZATION}/${dandisetId}/tree/${tag}`;
 }
 
-export function archiveUrl(dandisetId: string, version = "draft"): string {
+export function archiveUrl(dandisetId: string, version = DRAFT_VERSION): string {
   checkDandiset(dandisetId);
   return `https://dandiarchive.org/dandiset/${dandisetId}/${encodeURIComponent(version)}`;
 }
@@ -118,7 +123,7 @@ export function archiveUrl(dandisetId: string, version = "draft"): string {
 const BLOB = /^https:\/\/dandiarchive\.s3\.amazonaws\.com\/blobs\/[0-9a-f/-]+$/;
 
 /** Opens an NWB file in Neurosift, straight from its blob on the archive's bucket. */
-export function neurosiftUrl(blobUrl: string, dandisetId: string, version = "draft"): string | null {
+export function neurosiftUrl(blobUrl: string, dandisetId: string, version = DRAFT_VERSION): string | null {
   if (!BLOB.test(blobUrl) || !isDandisetId(dandisetId)) return null;
   const params = new URLSearchParams({
     url: blobUrl,
@@ -129,7 +134,7 @@ export function neurosiftUrl(blobUrl: string, dandisetId: string, version = "dra
 }
 
 /** The Dandiset's page on Neurosift, at the given version. */
-export function neurosiftDandisetUrl(dandisetId: string, version = "draft"): string {
+export function neurosiftDandisetUrl(dandisetId: string, version = DRAFT_VERSION): string {
   checkDandiset(dandisetId);
   const params = new URLSearchParams({ dandisetVersion: version });
   return `https://neurosift.app/dandiset/${dandisetId}?${params.toString()}`;

@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { readCapsules } from "../../src/lib/capsules";
 import { readCapsuleIssues, readCommonIssues } from "../../src/lib/issues";
-import { SHARE_BINS, SHARE_BIN_LABELS, buildMatrix, orderMatrix, shareBin, type Matrix } from "../../src/lib/matrix";
+import {
+  SHARE_BINS,
+  SHARE_BIN_LABELS,
+  buildMatrix,
+  orderMatrix,
+  shareBin,
+  shareClass,
+  type Matrix,
+} from "../../src/lib/matrix";
 import { fixture } from "./helpers/fixtures";
+
+describe("shareClass", () => {
+  it("names the class that shades a bin", () => {
+    expect(shareClass(0)).toBe("heat-0");
+  });
+});
 
 describe("shareBin", () => {
   it.each([

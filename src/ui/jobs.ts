@@ -3,6 +3,7 @@
 // jobs.json, which their Watch jobs workflow replaces every 6 hours, and read again every 5 minutes
 // while the tab is open. The gear beside the states sets the size of the grid's cells, which is kept in the
 // browser between visits. How the tab is set up is its state, which its URL holds.
+import { errorMessage, readStorageItem, writeStorageItem } from "@brain-bbqs/utils";
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { formatAge, formatCount, formatDuration, formatMoment, formatPercent, plural, type Clock } from "../lib/format";
 import {
@@ -47,7 +48,7 @@ import {
 import type { StatusTabState } from "../lib/pageState";
 import { JOBS_KEY } from "../lib/settings";
 import { JOBS_URL, runUrl } from "../lib/sources";
-import { dandisetLink, type DandisetLinks } from "./commonIssues";
+import { dandisetLink, type DandisetLinks } from "./dandisetLinks";
 import { clear, el, externalLink, press } from "./dom";
 import { statTile, swatch } from "./marks";
 import { createSettingsMenu } from "./settingsMenu";
@@ -143,7 +144,7 @@ function describeFailure(error: unknown): string {
   if (error instanceof SourceError && error.notFound) {
     return "No jobs have been listed yet: the records' Watch jobs workflow publishes them.";
   }
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }
 
 /** A tile of the totals, keyed by its state's color. */
@@ -181,20 +182,13 @@ export function createJobsView(
   const now = (): Date => clock.now?.() ?? new Date();
 
   function loadCellSize(): number {
-    try {
-      return readJobGridSettings(win.localStorage.getItem(JOBS_KEY)).cellSize;
-    } catch {
-      return readJobGridSettings(null).cellSize;
-    }
+    return readJobGridSettings(readStorageItem(JOBS_KEY)).cellSize;
   }
 
   function saveCellSize(): void {
     keptCellSize = cellSize;
-    try {
-      win.localStorage.setItem(JOBS_KEY, writeJobGridSettings({ cellSize }));
-    } catch {
-      // A browser that refuses storage keeps the size for this visit alone.
-    }
+    // A browser that refuses storage keeps the size for this visit alone.
+    writeStorageItem(JOBS_KEY, writeJobGridSettings({ cellSize }), () => {});
   }
 
   /** The slider and its reading, at the size the cells are drawn. */

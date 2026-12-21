@@ -1,6 +1,7 @@
 // The issues the capsules of a tag found, in the records' two layers (see the records'
 // docs/common_issues.md): common_issues.tsv, one row per issue over every Dandiset, and
 // capsule_issues.jsonl, one line per successful capsule with the issues in its results.
+import { isRecord } from "./json";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
 import { readSeverity, severityRank, type IssueSeverity } from "./severity";
 
@@ -88,10 +89,6 @@ export function readCommonIssues(text: string): CommonIssue[] {
     });
   }
   return issues;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readDandisetIssue(value: unknown): DandisetIssue | null {

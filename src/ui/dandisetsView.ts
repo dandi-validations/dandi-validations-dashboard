@@ -5,6 +5,7 @@
 // with the grid how large its tiles are and what their color says. All of it is the tab's state, which
 // its URL holds; the switch's pick and the grid's size and coloring are also kept in the browser between
 // visits, for a URL that leaves them out.
+import { readStorageItem, writeStorageItem } from "@brain-bbqs/utils";
 import {
   COLORINGS,
   DEFAULT_SORT,
@@ -20,7 +21,7 @@ import {
 } from "../lib/dandisetGrid";
 import type { DandisetsTabState } from "../lib/pageState";
 import { DANDISETS_KEY } from "../lib/settings";
-import type { DandisetLinks } from "./commonIssues";
+import type { DandisetLinks } from "./dandisetLinks";
 import { createDandisetGrid } from "./dandisetGrid";
 import { SORT_COLUMNS, emptyMessage, renderDandisetsTable, shownRows, type DandisetRow } from "./dandisets";
 import { clear, el, press } from "./dom";
@@ -76,21 +77,14 @@ export function createDandisetsView(
   createSettingsMenu(els.settingsBtn, els.settingsPanel, win.document);
 
   function load(): GridSettings {
-    try {
-      return readGridSettings(win.localStorage.getItem(DANDISETS_KEY));
-    } catch {
-      return readGridSettings(null);
-    }
+    return readGridSettings(readStorageItem(DANDISETS_KEY));
   }
 
   /** Keeps a setting a person changed, and only that one: not those a link set. */
   function keep(next: Partial<GridSettings>): void {
     kept = { ...kept, ...next };
-    try {
-      win.localStorage.setItem(DANDISETS_KEY, writeGridSettings(kept));
-    } catch {
-      // A browser that refuses storage keeps the settings for this visit alone.
-    }
+    // A browser that refuses storage keeps the settings for this visit alone.
+    writeStorageItem(DANDISETS_KEY, writeGridSettings(kept), () => {});
   }
 
   for (const column of SORT_COLUMNS) {
