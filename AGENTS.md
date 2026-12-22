@@ -17,6 +17,7 @@ This dashboard is a DANDI Validations tool built on the template's tooling, test
 Its shell behaviour (theme toggle, version stamp, What's New) still comes from `@brain-bbqs/ui`, so the rules above about the shell hold for what it does, not for how it looks: when in doubt about a look, follow the usage page, not the BBQS siblings.
 It reads the public records of [DANDI Validations](https://github.com/dandi-validations) from `raw.githubusercontent.com` at runtime, so it has no build-time data and no backend: `src/lib/sources.ts` names every URL it reads or links to.
 Every view's state is in its own URL, so that any view can be reloaded and shared as it stands: a new control (a filter, an order, a setting, a row that opens, a "show more") gets a parameter in `src/lib/pageState.ts`, read when its view is shown and written back as it is set, and only menus, tooltips and suggestions that close at the next click are left out.
+It has no dropzone, so what this file, `SECURITY.md` and the `frontend-security` skill say of `src/ui/dropzone.ts`, `bindDropzone` and a template with no runtime dependency is the template's, not this app's.
 
 ## Check the shared components first
 

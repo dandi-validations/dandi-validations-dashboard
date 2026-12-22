@@ -54,7 +54,7 @@ export function formatAge(seconds: number): string {
   return plural(Math.floor(total / 86_400), "day") + " ago";
 }
 
-/** A size in bytes: 10.50 GB. */
+/** A size in bytes: 10.5 GB. */
 export function formatSize(bytes: number): string {
   return formatBytes(bytes, { decimals: (unit) => (unit === 0 ? 0 : 1) });
 }

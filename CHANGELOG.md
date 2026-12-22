@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.5
+
+#### 🏠 Internal
+
+- Corrected comments, guidance and the user test checklist that no longer matched the app ([#37](https://github.com/dandi-validations/dandi-validations-dashboard/pull/37))
+
 ## 0.15.4
 
 #### 🏠 Internal
