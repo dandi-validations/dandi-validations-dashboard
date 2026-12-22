@@ -65,7 +65,7 @@ export function sortRows(rows: readonly DandisetRow[], sort: Sort): DandisetRow[
   });
 }
 
-export function matchesDandiset(row: DandisetRow, query: string): boolean {
+function matchesDandiset(row: DandisetRow, query: string): boolean {
   return matchesTerms(searchTerms(query), row.capsule.dandisetId, row.capsule.status);
 }
 

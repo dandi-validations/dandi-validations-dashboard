@@ -26,7 +26,7 @@ export interface FileCache {
 }
 
 /** What the copies may take up together, in bytes: the results of hundreds of Dandisets, gzipped. */
-export const CACHE_BUDGET = 64 * 1024 * 1024;
+const CACHE_BUDGET = 64 * 1024 * 1024;
 
 export interface FileCacheOptions {
   budget?: number;

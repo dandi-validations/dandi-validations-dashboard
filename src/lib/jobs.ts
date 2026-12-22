@@ -13,7 +13,7 @@ export type JobState = (typeof JOB_STATES)[number];
 export type JobStateCounts = Record<JobState, number>;
 
 /** The states a job ends in, whose run times the distribution draws. */
-export const ENDED_STATES = ["succeeded", "failed", "cancelled"] as const satisfies readonly JobState[];
+const ENDED_STATES = ["succeeded", "failed", "cancelled"] as const satisfies readonly JobState[];
 export type EndedState = (typeof ENDED_STATES)[number];
 
 export const JOB_STATE_LABELS: Readonly<Record<JobState, string>> = {
@@ -161,7 +161,7 @@ export function matchesJob(job: Job, query: string): boolean {
   return matchesTerms(searchTerms(query), job.dandisetId, job.state, job.failedStep);
 }
 
-export function emptyStateCounts(): JobStateCounts {
+function emptyStateCounts(): JobStateCounts {
   return { running: 0, queued: 0, succeeded: 0, failed: 0, cancelled: 0 };
 }
 

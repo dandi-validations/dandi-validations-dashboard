@@ -107,7 +107,7 @@ export interface JobsView {
   set(state: StatusTabState): void;
 }
 
-export function jobStateClass(state: JobState): string {
+function jobStateClass(state: JobState): string {
   return `job-${state}`;
 }
 
@@ -230,11 +230,7 @@ export function createJobsView(
     const median = quantile(times, 0.5);
     els.kpis.append(
       statTile("Total jobs", formatCount(jobs.length)),
-      stateTile("running", counts.running),
-      stateTile("queued", counts.queued),
-      stateTile("succeeded", counts.succeeded),
-      stateTile("failed", counts.failed),
-      stateTile("cancelled", counts.cancelled),
+      ...JOB_STATES.map((state) => stateTile(state, counts[state])),
       statTile("Median run time", median === null ? "–" : formatDuration(median)),
       statTile("Total run time", formatDuration(times.reduce((sum, time) => sum + time, 0))),
     );

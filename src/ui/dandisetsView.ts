@@ -10,6 +10,7 @@ import {
   COLORINGS,
   DEFAULT_SORT,
   LAYOUTS,
+  TILE_SIZE,
   clampTileSize,
   layoutFor,
   readGridSettings,
@@ -103,6 +104,9 @@ export function createDandisetsView(
     press(els.coloring, settings.coloring);
     press(els.direction, sort.descending ? "descending" : "ascending");
     els.order.value = sort.key;
+    els.tileSize.min = String(TILE_SIZE.min);
+    els.tileSize.max = String(TILE_SIZE.max);
+    els.tileSize.step = String(TILE_SIZE.step);
     els.tileSize.value = String(settings.tileSize);
     els.tileSizeValue.textContent = `${settings.tileSize} px`;
     // The gear stays with both layouts, as the order it sets is the table's too (and its headers set it as

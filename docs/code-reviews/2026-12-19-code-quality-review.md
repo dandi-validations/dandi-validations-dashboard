@@ -143,7 +143,7 @@ None: this is the first review of this repository.
 
 ### Architecture
 
-#### ARC-1: The tools a capsule tag names are described in three tables <a id="arc-1"></a>
+#### ARC-1: The tools a capsule tag names are described in three tables (PARTLY APPLIED) <a id="arc-1"></a>
 
 - **Location**: `src/lib/capsuleTag.ts:6-14` (letter to name), `src/lib/sources.ts:84-93` (name to repository), `src/ui/toolIcons.ts:28-38` (name to icon)
 - **Issue**: A new tool in a capsule tag (one more letter) takes an edit in each of three modules, plus its icon under `src/assets/` and its block in `REUSE.toml`.
@@ -156,6 +156,8 @@ None: this is the first review of this repository.
   Not tried.
   The three tables are read through `parseCapsuleTag`, `toolRepositoryUrl` and `toolIcon` (`src/ui/overview.ts:136-137` and `:149`, `src/ui/filterControls.ts:114`, `src/ui/toolIcons.ts:77`), all type-checked; `TAG_COMPONENTS` is also imported by `tests/unit/sources.test.ts:20`, which no `tsconfig` covers ([NV-4](#nv-4)).
 - **Verification**: `npm run typecheck && npm test -- tests/unit/capsuleTag.test.ts tests/unit/sources.test.ts tests/unit/toolIcons.test.ts tests/unit/ui.test.ts`
+- **Status**: Partly applied on 2026-12-21 in [#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36), as the smaller alternative: `tests/unit/toolIcons.test.ts` asks `toolIcon` for every value of `TAG_COMPONENTS`.
+  The single table, not tried, is left.
 
 #### ARC-2: Counts by severity repeat the list of severities by hand <a id="arc-2"></a>
 
@@ -186,7 +188,7 @@ None: this is the first review of this repository.
   `SORT_COLUMNS` is read at `src/ui/dandisets.ts:174` and `src/ui/dandisetsView.ts:96-100` and `:179`; `sortRows` and `shownRows` are also called from tests and from `stories/Figures.stories.ts:78`.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/ui.test.ts tests/unit/dandisetsView.test.ts tests/unit/main.dandisets-grid.test.ts`, then `npm run test:integration`, whose Dandisets test sorts the table
 
-#### ARC-4: Two facts of the Dandisets tab's gear live both in the markup and in the code <a id="arc-4"></a>
+#### ARC-4: Two facts of the Dandisets tab's gear live both in the markup and in the code (PARTLY APPLIED) <a id="arc-4"></a>
 
 - **Location**: `index.html:277` against `src/lib/dandisetGrid.ts:123` (the range of the tile slider); `index.html:284-286` against `src/lib/dandisetGrid.ts:29-33` (the coloring labels)
 - **Issue**: The slider's `min="8" max="72" step="4"` repeat `TILE_SIZE`, which `clampTileSize` enforces: raise `TILE_SIZE.max` and the slider still stops at 72.
@@ -198,6 +200,8 @@ None: this is the first review of this repository.
   The slider's half was tried in a throwaway copy (unit and browser tests passed, style record unchanged) and is **High** on its own.
   The labels' half was not tried, and it would leave the buttons empty until the script has run.
 - **Verification**: `npm test -- tests/unit/dandisetsView.test.ts tests/unit/elements.test.ts && npm run test:integration`
+- **Status**: Partly applied on 2026-12-21 in [#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36): the slider's range is set from `TILE_SIZE` in `renderControls`, as the Status tab sets its own, and the markup keeps its attributes as the Status tab's does.
+  The labels' half, not tried and leaving the buttons empty until the script runs, is left.
 
 #### ARC-5: Three facts are spelled in more than one module (APPLIED) <a id="arc-5"></a>
 
@@ -426,7 +430,7 @@ None: this is the first review of this repository.
 
 ### Consolidation
 
-#### CON-1: A search qualifier is a union, a list and three side tables <a id="con-1"></a>
+#### CON-1: A search qualifier is a union, a list and three side tables (APPLIED) <a id="con-1"></a>
 
 - **Location**: `src/lib/issueQuery.ts:9` and `:238` (`CountField` and `COUNT_FIELDS`), `:11` and `:21-30` (`Qualifier` and `QUALIFIERS`), `:33-34` (`NAMES`), `:77` (`GIVEN_ONCE`); `src/lib/issueSuggestions.ts:187` and `:221-226`
 - **Issue**: `CountField` is a union and `COUNT_FIELDS` an array of the same four strings, 230 lines apart.
@@ -438,6 +442,9 @@ None: this is the first review of this repository.
   Not tried.
   `QUALIFIERS` is iterated in five places (`issueQuery.ts:33` and `:176`, `issueSuggestions.ts:187`, `:195` and `:198`) whose order must stay the list's; an object literal keeps the order of its keys for names such as these.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/issueQuery.test.ts tests/unit/issueSuggestions.test.ts tests/unit/issueSearch.test.ts tests/unit/main.search.test.ts`
+- **Status**: Applied on 2026-12-21 in [#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36).
+  `QUALIFIERS` is built from a `Record<Qualifier, …>` through a new `qualifierInfo`, which replaces the `!` lookup, with a test of the order and of `files`.
+  `Object.keys` is cast to `Qualifier[]` once, where the record is listed.
 
 #### CON-2: A result's severity is typed wider than any result kept <a id="con-2"></a>
 
@@ -553,7 +560,7 @@ None: this is the first review of this repository.
 - **Status**: Applied on 2026-12-21 in [#34](https://github.com/dandi-validations/dandi-validations-dashboard/pull/34), as proposed.
   Coverage after group 1 and this test is 99.52, 96.67, 99.66 and 99.93.
 
-#### CL-7: Eight local tidy-ups <a id="cl-7"></a>
+#### CL-7: Eight local tidy-ups (PARTLY APPLIED) <a id="cl-7"></a>
 
 - **Location**:
   - Eight values are exported and imported nowhere, tests included: `CACHE_BUDGET` (`src/lib/fileCache.ts:29`), `ENDED_STATES` (`src/lib/jobs.ts:12`), `emptyStateCounts` (`src/lib/jobs.ts:169`), `ORGANIZATION` and `RECORDS_REPOSITORY` (`src/lib/sources.ts:5-6`), `renderGridLegend` (`src/ui/dandisetGrid.ts:54`), `matchesDandiset` (`src/ui/dandisets.ts:67`) and `jobStateClass` (`src/ui/jobs.ts:109`).
@@ -574,6 +581,8 @@ None: this is the first review of this repository.
   Only the job tiles were tried.
   The rest stay inside type-checked code, but two of them reorder how a list is built.
 - **Verification**: `npm run typecheck && npm run lint && npm run test:coverage && npm run build`
+- **Status**: Partly applied on 2026-12-21 in [#36](https://github.com/dandi-validations/dandi-validations-dashboard/pull/36): the eight exports, the job state tiles mapped from `JOB_STATES`, and `build` calling `npm run typecheck`.
+  The named list entries, the statuses in `summaryTsv`, `statTile` taking children, the severity spellings and the tooltip's `hide` and globals are left.
 
 #### CL-8: One workflow writes an expression into its script <a id="cl-8"></a>
 

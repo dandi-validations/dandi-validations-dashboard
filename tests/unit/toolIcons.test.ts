@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import { TAG_COMPONENTS } from "../../src/lib/capsuleTag";
 import { standardIcon, tagValue, toolIcon } from "../../src/ui/toolIcons";
 
 describe("toolIcon", () => {
+  it.each(Object.values(TAG_COMPONENTS))("has an icon for %s, which a tag can name", (tool) => {
+    expect(toolIcon(tool)).not.toBe(null);
+  });
+
   it.each([
     ["dandi", "dandi-icon"],
     ["dandischema", "dandi-icon"],
