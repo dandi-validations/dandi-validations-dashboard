@@ -199,7 +199,7 @@ None: this is the first review of this repository.
   The labels' half was not tried, and it would leave the buttons empty until the script has run.
 - **Verification**: `npm test -- tests/unit/dandisetsView.test.ts tests/unit/elements.test.ts && npm run test:integration`
 
-#### ARC-5: Three facts are spelled in more than one module <a id="arc-5"></a>
+#### ARC-5: Three facts are spelled in more than one module (APPLIED) <a id="arc-5"></a>
 
 - **Location**: a Dandiset identifier's pattern, `src/lib/sources.ts:29` and `src/lib/jobs.ts:63`; a capsule tag's alphabet, `src/lib/sources.ts:28` and `src/lib/capsuleTag.ts:44`; the version `"draft"`, `src/lib/capsules.ts:59`, `src/lib/sources.ts:113`, `:121` and `:132`, `src/ui/dandiset.ts:355` and `:443`
 - **Issue**: `jobs.ts` tests `/^\d{6}$/` itself although `isDandisetId` is exported for exactly that.
@@ -211,6 +211,7 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   The first was tried in a throwaway copy with the unit tests passing; the other two replace a literal with a constant of the same value in type-checked code.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/jobs.test.ts tests/unit/sources.test.ts tests/unit/capsuleTag.test.ts tests/unit/records.test.ts`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed, with `TAG_CHARACTERS` and `DRAFT_VERSION` exported from `src/lib/sources.ts`.
 
 #### ARC-6: Comments keep two facts of the stylesheet in step with the rest (APPLIED) <a id="arc-6"></a>
 
@@ -226,7 +227,7 @@ None: this is the first review of this repository.
 - **Status**: Applied on 2026-12-21 in [#34](https://github.com/dandi-validations/dandi-validations-dashboard/pull/34), as proposed, as `tests/unit/style.test.ts`.
   It passes on the stylesheet and failed with a declaration added to one dark block.
 
-#### ARC-7: Links to a Dandiset live in the Common Issues module <a id="arc-7"></a>
+#### ARC-7: Links to a Dandiset live in the Common Issues module (APPLIED) <a id="arc-7"></a>
 
 - **Location**: `src/ui/commonIssues.ts:14-17` (`DandisetLinks`) and `:41-52` (`dandisetLink`); imported by `src/ui/dandisets.ts:12`, `src/ui/dandisetGrid.ts:8`, `src/ui/dandisetsView.ts:23`, `src/ui/jobs.ts:50` and `src/ui/matrix.ts:10`
 - **Issue**: Five views that have nothing to do with the common issues import that module for one type and one twelve-line helper, so that the Status tab depends on the Common Issues tab's file.
@@ -235,6 +236,7 @@ None: this is the first review of this repository.
   A move with no change of text.
   Every importer is under `src/` and type-checked, and no test or story imports either name (`git grep -nE "DandisetLinks|dandisetLink\b" -- tests stories` finds nothing).
 - **Verification**: `npm run typecheck && npm run lint && npm test`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed, as `src/ui/dandisetLinks.ts`.
 
 #### ARC-8: Three view factories hold 1,421 lines, with pure builders inside them <a id="arc-8"></a>
 
@@ -316,7 +318,7 @@ None: this is the first review of this repository.
 
 ### Duplication
 
-#### DUP-1: Reading a JSON record: one guard four times, one preamble twice <a id="dup-1"></a>
+#### DUP-1: Reading a JSON record: one guard four times, one preamble twice (APPLIED) <a id="dup-1"></a>
 
 - **Location**: `src/lib/manifest.ts:16-18` (`isObject`), `src/lib/issues.ts:93-95`, `src/lib/results.ts:62-64` and `src/lib/jobs.ts:74-76` (`isRecord`, three times); `src/lib/dandisetGrid.ts:164-170` and `src/lib/jobGrid.ts:252-258` (parsing stored settings)
 - **Issue**: The four guards have one body, `typeof value === "object" && value !== null && !Array.isArray(value)`, under two names.
@@ -326,8 +328,9 @@ None: this is the first review of this repository.
   Tried in a throwaway copy, with every check passing.
   The settings readers accept an array today where `isRecord` would not, but both then read named fields off it and find none, so the result is the defaults either way.
 - **Verification**: `npm run typecheck && npm test -- tests/unit/manifest.test.ts tests/unit/issues.test.ts tests/unit/results.test.ts tests/unit/jobs.test.ts tests/unit/dandisetGrid.test.ts tests/unit/jobGrid.test.ts`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed, with `tests/unit/json.test.ts`.
 
-#### DUP-2: The word search is written three times <a id="dup-2"></a>
+#### DUP-2: The word search is written three times (APPLIED) <a id="dup-2"></a>
 
 - **Location**: `src/lib/filters.ts:17-25` (`searchTerms` and `matchesTerms`), `src/lib/jobs.ts:163-167` (`matchesJob`), `src/ui/dandisets.ts:67-71` (`matchesDandiset`)
 - **Issue**: The two later functions restate the first pair, which the Dandiset page already calls for its results and its assets:
@@ -349,8 +352,9 @@ None: this is the first review of this repository.
   Tried in a throwaway copy.
   A term holds no whitespace, so it cannot match across the newline that `matchesTerms` joins with where the copies join with a space, and `matchesTerms` drops an empty `failedStep` as `?? ""` did.
 - **Verification**: `npm test -- tests/unit/jobs.test.ts tests/unit/jobsView.test.ts tests/unit/ui.test.ts tests/unit/dandisetsView.test.ts tests/unit/filters.test.ts`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed.
 
-#### DUP-3: Two helpers the shared package already exports <a id="dup-3"></a>
+#### DUP-3: Two helpers the shared package already exports (APPLIED) <a id="dup-3"></a>
 
 - **Location**: `src/ui/app.ts:82` and `src/ui/jobs.ts:146` (an error's message); `src/ui/dandisetsView.ts:78-94` and `src/ui/jobs.ts:183-198` (reading and writing `localStorage` inside `try`)
 - **Issue**: `AGENTS.md:26` says of the `@brain-bbqs/*` packages: "If a package already provides it, install the package and use it".
@@ -363,8 +367,10 @@ None: this is the first review of this repository.
   Tried in a throwaway copy, the suites that make storage refuse included (`tests/unit/dandisetsView.test.ts:363`, `tests/unit/jobsView.test.ts:755`).
   The package reads the global `localStorage` where the views read `win.localStorage`, and every caller passes the global `window` (`src/main.ts:42` through `src/ui/app.ts:204-206`, and each test).
 - **Verification**: `npm run typecheck && npm test -- tests/unit/dandisetsView.test.ts tests/unit/jobsView.test.ts tests/unit/main.dandisets-grid.test.ts tests/unit/main.status.test.ts tests/unit/main.load-error.test.ts`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed.
+  The suites that make storage refuse pass.
 
-#### DUP-4: Seven small idioms are each written two or three times <a id="dup-4"></a>
+#### DUP-4: Seven small idioms are each written two or three times (PARTLY APPLIED) <a id="dup-4"></a>
 
 - **Location**:
   - an icon's `<img>` (its class, its source, an empty `alt`, 16 by 16): `src/ui/linkIcons.ts:39-45`, `src/ui/toolIcons.ts:57-63`
@@ -380,6 +386,9 @@ None: this is the first review of this repository.
   The link, the shade's class and the moment were tried in a throwaway copy, with every check passing and the style record unchanged; `externalLink(url, "", …)` leaves an empty text node in the link, as it already does in the icon links.
   The other four were not tried.
 - **Verification**: `npm run typecheck && npm run test:coverage`, then the style record ([A.1](#a1)), before and after
+- **Status**: Partly applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35): the link in `versionChip`, `shareClass` beside `shareBin` (with a unit test), and `readMoment` inside `moment`, the three that were tried.
+  The icon image, the tooltip's spoken rows, the tag titles and `valuesOf` at its two other sites are left, untried.
+  The style record ([A.1](#a1)) was the same before and after the group, 51,886 elements over 64 pages.
 
 #### DUP-5: The dropdown's dismissal is written twice <a id="dup-5"></a>
 
@@ -522,7 +531,7 @@ None: this is the first review of this repository.
   Which of the two repository names is current was not checked; the daily link check passes on both.
 - **Verification**: `pre-commit run --all-files`
 
-#### CL-5: A count's noun is chosen by hand in eight places <a id="cl-5"></a>
+#### CL-5: A count's noun is chosen by hand in eight places (APPLIED) <a id="cl-5"></a>
 
 - **Location**: `src/ui/dandiset.ts:222`, `:233`, `:432`, `:618` and `:619`; `src/ui/dandisetGrid.ts:42`; `src/ui/matrix.ts:34` and `:35`
 - **Issue**: `plural(count, noun)` gives "2 results" whole, but a figure draws its number and its noun apart, so each site writes `count === 1 ? "result" : "results"` for itself.
@@ -530,6 +539,7 @@ None: this is the first review of this repository.
 - **Confidence it's safe**: **High**.
   The strings are the same, and `format.ts` has a unit test to extend.
 - **Verification**: `npm test -- tests/unit/format.test.ts tests/unit/dandisetView.test.ts tests/unit/dandisetsView.test.ts tests/unit/ui.test.ts`
+- **Status**: Applied on 2026-12-21 in [#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35), as proposed, with `nounFor` tested in `tests/unit/format.test.ts`.
 
 #### CL-6: The coverage ratchet has slack (APPLIED) <a id="cl-6"></a>
 

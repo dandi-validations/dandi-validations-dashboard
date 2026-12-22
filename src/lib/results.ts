@@ -2,6 +2,7 @@
 // `dandi validate --format json_lines` writes them. Grouped here into the issues the records count
 // (see issueName) and the files they are in.
 import { compareIssues, issueKey, standardOf, type IssueIdentity } from "./issues";
+import { isRecord } from "./json";
 import {
   emptySeverityCounts,
   isIssueSeverity,
@@ -58,10 +59,6 @@ export interface Results {
 }
 
 const STREAMED_FROM = /streams it from (https:\/\/\S+)/;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";

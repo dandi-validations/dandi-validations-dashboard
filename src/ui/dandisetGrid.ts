@@ -2,10 +2,10 @@
 // tag has at a glance, each tile colored as the gear says, named with its figures on hover and focus,
 // labelled with its ID once tiles are large enough, and opening the Dandiset's own view.
 import { LABELLED_TILE, categoryOf, countCategories, type Coloring } from "../lib/dandisetGrid";
-import { formatCount, formatPercent, formatSize } from "../lib/format";
+import { formatCount, formatPercent, formatSize, nounFor } from "../lib/format";
 import { ISSUE_SEVERITIES, issueCount, severityKey, severityLabel } from "../lib/severity";
 import { statusLabel } from "../lib/status";
-import type { DandisetLinks } from "./commonIssues";
+import type { DandisetLinks } from "./dandisetLinks";
 import type { DandisetRow } from "./dandisets";
 import { clear, el, isPlainClick } from "./dom";
 import { swatch } from "./marks";
@@ -39,7 +39,7 @@ export function describeDandiset(row: DandisetRow): TooltipContent {
     });
   }
   if (row.distinct !== null) {
-    rows.push({ value: formatCount(row.distinct), label: row.distinct === 1 ? "distinct issue" : "distinct issues" });
+    rows.push({ value: formatCount(row.distinct), label: nounFor(row.distinct, "distinct issue") });
   }
   if (capsule.peakRssBytes !== null) rows.push({ value: formatSize(capsule.peakRssBytes), label: "peak memory" });
   return { title: `Dandiset ${capsule.dandisetId}`, rows };

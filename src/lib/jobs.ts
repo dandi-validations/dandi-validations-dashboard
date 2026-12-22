@@ -2,6 +2,10 @@
 // them: each repository runs its own job on its own GitHub Actions runner, and the records' Watch
 // jobs workflow gathers every one there has been into that one file every 6 hours (see docs/jobs.md
 // there).
+import { matchesTerms, searchTerms } from "./filters";
+import { readMoment } from "./format";
+import { isRecord } from "./json";
+import { isDandisetId } from "./sources";
 
 /** A job's state, in the order a job goes through them and the page lists them. */
 export const JOB_STATES = ["running", "queued", "succeeded", "failed", "cancelled"] as const;
@@ -60,7 +64,6 @@ export interface JobsSnapshot {
 export class JobsError extends Error {}
 
 const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
-const DANDISET = /^\d{6}$/;
 
 /** What a run's status and conclusion mean for its job. */
 export function jobState(status: string, conclusion: string | null): JobState {
@@ -71,14 +74,8 @@ export function jobState(status: string, conclusion: string | null): JobState {
   return conclusion !== null && FAILED.has(conclusion) ? "failed" : "cancelled";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function moment(value: unknown): Date | null {
-  if (typeof value !== "string") return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  return typeof value === "string" ? readMoment(value) : null;
 }
 
 function text(value: unknown): string | null {
@@ -95,7 +92,7 @@ function readJob(value: unknown): Job | null {
   const runId = count(value.run_id);
   const status = text(value.status);
   const createdAt = moment(value.created_at);
-  if (dandisetId === null || !DANDISET.test(dandisetId) || runId === null || status === null || createdAt === null) {
+  if (dandisetId === null || !isDandisetId(dandisetId) || runId === null || status === null || createdAt === null) {
     return null;
   }
   const conclusion = text(value.conclusion);
@@ -161,9 +158,7 @@ export function inWindow(job: Job, now: Date, hours: number): boolean {
 }
 
 export function matchesJob(job: Job, query: string): boolean {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = `${job.dandisetId} ${job.state} ${job.failedStep ?? ""}`.toLowerCase();
-  return terms.every((term) => haystack.includes(term));
+  return matchesTerms(searchTerms(query), job.dandisetId, job.state, job.failedStep);
 }
 
 export function emptyStateCounts(): JobStateCounts {

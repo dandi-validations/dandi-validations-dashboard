@@ -36,6 +36,11 @@ export function shareBin(share: number | null): number {
   return bin === -1 ? SHARE_BINS.length - 1 : bin;
 }
 
+/** The class that shades a share's bin. */
+export function shareClass(bin: number): string {
+  return `heat-${bin}`;
+}
+
 /** The grid for these issues, over the Dandisets whose issues were read, in order of their ID. */
 export function buildMatrix(
   issues: readonly CommonIssue[],

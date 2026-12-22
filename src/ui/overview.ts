@@ -14,7 +14,7 @@ import { recordsBranchUrl, toolRepositoryUrl } from "../lib/sources";
 import { describeStatusCounts } from "../lib/status";
 import type { TagSummary } from "../lib/summary";
 import type { TagRecords } from "../lib/records";
-import { clear, el, followInPlace, labelColumns } from "./dom";
+import { clear, el, externalLink, followInPlace, labelColumns } from "./dom";
 import { siteIcon } from "./linkIcons";
 import { toolIcon } from "./toolIcons";
 import { meter, renderLegend, segmentedBar, statTile } from "./marks";
@@ -135,10 +135,8 @@ function versionChip(name: string, version: string): HTMLLIElement {
   const text = [el("span", "version-name", toolIcon(name), name), el("span", "version-value", version)];
   const url = toolRepositoryUrl(name);
   if (url === null) return el("li", "version-chip", ...text);
-  const link = el("a", "version-link", ...text);
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener";
+  const link = externalLink(url, "", "version-link");
+  link.append(...text);
   link.title = `${name} on GitHub`;
   return el("li", "version-chip", link);
 }

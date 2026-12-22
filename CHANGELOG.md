@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.3
+
+#### 🏠 Internal
+
+- Shared helpers for repeated code, and took three from the BBQS utilities package ([#35](https://github.com/dandi-validations/dandi-validations-dashboard/pull/35))
+
 ## 0.15.2
 
 #### 🏠 Internal

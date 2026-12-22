@@ -5,6 +5,7 @@
 // lib/pageState.ts). Following a link to another view pushes another, set up as that view was last
 // left, so the browser's Back button walks back through them; setting a control replaces it in place,
 // so that every view, as it stands, can be reloaded and linked to.
+import { errorMessage } from "@brain-bbqs/utils";
 import type { Capsule } from "../lib/capsules";
 import { SourceError, type FetchText } from "../lib/fetchText";
 import { queryFacets, unfilteredFacets } from "../lib/facets";
@@ -37,14 +38,9 @@ import {
 import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import type { TagSummary } from "../lib/summary";
-import {
-  renderCommonIssues,
-  renderQueryNotes,
-  type DandisetLinks,
-  type IssueTags,
-  type OpenRows,
-} from "./commonIssues";
+import { renderCommonIssues, renderQueryNotes, type IssueTags, type OpenRows } from "./commonIssues";
 import { createDandisetView, type DandisetContext, type ResultsState } from "./dandiset";
+import type { DandisetLinks } from "./dandisetLinks";
 import { dandisetRows } from "./dandisets";
 import { createDandisetsView } from "./dandisetsView";
 import type { AppElements } from "./elements";
@@ -79,7 +75,7 @@ function message(error: unknown): string {
   if (error instanceof SourceError) {
     return error.notFound ? "GitHub has no such file: it may not have been published yet." : error.message;
   }
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }
 
 export function createApp(els: AppElements, fetchText: FetchText, win: Window = window, clock: Clock = {}): App {

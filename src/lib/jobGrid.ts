@@ -2,6 +2,7 @@
 // a column per hour, day or week (UTC, weeks from Monday), the oldest on the left, and a row per
 // Dandiset, by identifier, each cell holding the jobs of that Dandiset queued in that hour, day or week.
 import type { Job, JobState } from "./jobs";
+import { parseRecord } from "./json";
 
 export type GridUnit = "hour" | "day" | "week";
 
@@ -249,13 +250,7 @@ export function clampCellSize(size: number): number {
 
 /** The settings stored earlier, each one that is missing or cannot be read taking its default. */
 export function readJobGridSettings(stored: string | null): JobGridSettings {
-  let data: unknown = null;
-  try {
-    data = stored === null ? null : JSON.parse(stored);
-  } catch {
-    data = null;
-  }
-  const record = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+  const record = parseRecord(stored);
   return {
     cellSize: typeof record.cellSize === "number" ? clampCellSize(record.cellSize) : DEFAULT_JOB_GRID_SETTINGS.cellSize,
   };

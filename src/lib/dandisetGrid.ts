@@ -2,7 +2,8 @@
 // a table: what each tile is colored by, and how the grid is set up, and the order it shares with the
 // table. A Dandiset with nothing to flag is green, and one without results a hatched tile.
 import type { Capsule } from "./capsules";
-import { SHARE_BINS, SHARE_BIN_LABELS, shareBin } from "./matrix";
+import { parseRecord } from "./json";
+import { SHARE_BINS, SHARE_BIN_LABELS, shareBin, shareClass } from "./matrix";
 import { statusLabel, type CapsuleStatus } from "./status";
 
 /** How the Dandisets are shown: a grid of tiles, or the table of their figures. */
@@ -53,7 +54,7 @@ const SEVERITY_CATEGORIES: readonly TileCategory[] = [
 
 /** The shades of the issue grid, the darkest (the largest share) first. */
 const SHARE_SHADES: readonly TileCategory[] = SHARE_BIN_LABELS.map((label, bin) => ({
-  cls: `heat-${bin}`,
+  cls: shareClass(bin),
   label,
 })).reverse();
 const NO_SHARE: TileCategory = { cls: CLEAR_CLASS, label: "None" };
@@ -160,13 +161,7 @@ function oneOf<T extends string, F extends T | null>(values: readonly T[], value
 
 /** The settings stored earlier, each one that is missing or cannot be read taking its default. */
 export function readGridSettings(stored: string | null): GridSettings {
-  let data: unknown = null;
-  try {
-    data = stored === null ? null : JSON.parse(stored);
-  } catch {
-    data = null;
-  }
-  const record = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+  const record = parseRecord(stored);
   return {
     layout: oneOf(LAYOUTS, record.layout, DEFAULT_GRID_SETTINGS.layout),
     tileSize: typeof record.tileSize === "number" ? clampTileSize(record.tileSize) : DEFAULT_GRID_SETTINGS.tileSize,

@@ -3,6 +3,7 @@ import { tagOfCapsule } from "./capsuleTag";
 import { readSha256 } from "./digest";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
 import { foldCritical, type SeverityCounts } from "./severity";
+import { DRAFT_VERSION } from "./sources";
 import { readStatus, type CapsuleStatus } from "./status";
 
 export interface Capsule {
@@ -56,7 +57,7 @@ export function readCapsules(text: string): Capsule[] {
       dandisetId: row.dandiset_id.trim(),
       tag: tagOfCapsule(row.capsule),
       status: readStatus(row.status),
-      dandisetVersion: textCell(row.dandiset_version) ?? "draft",
+      dandisetVersion: textCell(row.dandiset_version) ?? DRAFT_VERSION,
       assets: numberCell(row.assets),
       createdAt: textCell(row.created_at),
       exitCode: numberCell(row.run_exit_code),

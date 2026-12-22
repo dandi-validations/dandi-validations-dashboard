@@ -15,6 +15,7 @@ import {
   formatMoment,
   formatPercent,
   formatSize,
+  nounFor,
   plural,
   readMoment,
   type Clock,
@@ -39,7 +40,14 @@ import {
   type ValidationResult,
 } from "../lib/results";
 import { ISSUE_SEVERITIES, severityKey, severityLabel, type IssueSeverity } from "../lib/severity";
-import { archiveUrl, capsuleUrl, neurosiftDandisetUrl, neurosiftUrl, resultsPageUrl } from "../lib/sources";
+import {
+  archiveUrl,
+  capsuleUrl,
+  DRAFT_VERSION,
+  neurosiftDandisetUrl,
+  neurosiftUrl,
+  resultsPageUrl,
+} from "../lib/sources";
 import { STATUS_DESCRIPTIONS } from "../lib/status";
 import { button } from "@brain-bbqs/ui";
 import { append, clear, el, followInPlace, press, type Child } from "./dom";
@@ -219,7 +227,7 @@ function capsuleFigures(capsule: Capsule): HTMLLIElement[] {
   if (counts !== null) {
     for (const severity of ISSUE_SEVERITIES) {
       const count = counts[severityKey(severity)];
-      const label = `${severityLabel(severity).toLowerCase()}${count === 1 ? "" : "s"}`;
+      const label = nounFor(count, severityLabel(severity).toLowerCase());
       figures.push(figure("dandiset-stat", formatCount(count), label, severityClass(severity)));
     }
   }
@@ -230,7 +238,7 @@ function capsuleFigures(capsule: Capsule): HTMLLIElement[] {
     share.title = `${formatPercent(affected, capsule.filesStreamed)} of the assets`;
     figures.push(share);
   } else if (capsule.assets !== null) {
-    figures.push(figure("dandiset-stat", formatCount(capsule.assets), capsule.assets === 1 ? "asset" : "assets"));
+    figures.push(figure("dandiset-stat", formatCount(capsule.assets), nounFor(capsule.assets, "asset")));
   }
   return figures.map((each) => el("li", null, each));
 }
@@ -352,7 +360,7 @@ export function createDandisetView(
     if (capsule) els.dandisetStatus.append(statusTag(capsule.status));
     els.dandisetMeta.replaceChildren(...(capsule ? capsuleFacts(capsule, clock) : []));
     els.dandisetStats.replaceChildren(...(capsule ? capsuleFigures(capsule) : []));
-    const version = capsule?.dandisetVersion ?? "draft";
+    const version = capsule?.dandisetVersion ?? DRAFT_VERSION;
     els.dandisetLinks.replaceChildren(...capsuleLinks(ctx, version).map((link) => el("li", null, link)));
 
     const note = capsuleNote(ctx);
@@ -429,7 +437,7 @@ export function createDandisetView(
         el(
           "div",
           "detail-stats",
-          figure("detail-stat", formatCount(results), results === 1 ? "result" : "results"),
+          figure("detail-stat", formatCount(results), nounFor(results, "result")),
           ids > 1 ? figure("detail-stat", formatCount(ids), "IDs") : null,
           meter(assets, whole, share, `${formatPercent(assets, whole)} of the assets have it`),
         ),
@@ -440,7 +448,7 @@ export function createDandisetView(
   /** Opens an NWB file in Neurosift, when the results say where its content was streamed from. */
   function neurosiftLink(ctx: DandisetContext, results: Results, path: string, text: string): HTMLAnchorElement | null {
     const blob = results.blobs.get(path);
-    const version = ctx.capsule?.dandisetVersion ?? "draft";
+    const version = ctx.capsule?.dandisetVersion ?? DRAFT_VERSION;
     const neurosift = blob && path.endsWith(".nwb") ? neurosiftUrl(blob, ctx.dandisetId, version) : null;
     if (neurosift === null) return null;
     const link = siteLink(neurosift, text, "neurosift");
@@ -615,8 +623,8 @@ export function createDandisetView(
             el(
               "div",
               "detail-stats",
-              figure("detail-stat", formatCount(count), count === 1 ? "result" : "results"),
-              figure("detail-stat", formatCount(issues), issues === 1 ? "issue" : "issues"),
+              figure("detail-stat", formatCount(count), nounFor(count, "result")),
+              figure("detail-stat", formatCount(issues), nounFor(issues, "issue")),
               segmentedBar(severityParts(group.counts), tooltip, name),
               open ? el("span", "file-links", open) : null,
             ),

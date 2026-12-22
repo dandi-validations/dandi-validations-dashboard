@@ -6,15 +6,11 @@
 import { formatCount, formatPercent, plural } from "../lib/format";
 import type { QueryNote } from "../lib/issueQuery";
 import { occurrencesOf, type CommonIssue, type DandisetIssues } from "../lib/issues";
-import { clear, disclose, el, followInPlace } from "./dom";
+import { dandisetLink, type DandisetLinks } from "./dandisetLinks";
+import { clear, disclose, el } from "./dom";
 import { meter } from "./marks";
 import { severityTag } from "./palette";
 import { tagValue } from "./toolIcons";
-
-export interface DandisetLinks {
-  href(dandisetId: string, issue?: string): string;
-  open(dandisetId: string, issue?: string): void;
-}
 
 /** The issue search, as an issue's tags read and change it. */
 export interface IssueTags {
@@ -36,19 +32,6 @@ export interface CommonIssuesElements {
   empty: HTMLParagraphElement;
   more: HTMLButtonElement;
   count: HTMLSpanElement;
-}
-
-/** A link to one Dandiset's view, followed in place on a plain click. */
-export function dandisetLink(
-  links: DandisetLinks,
-  dandisetId: string,
-  issue?: string,
-  text = dandisetId,
-): HTMLAnchorElement {
-  const link = el("a", "dandiset-link", text);
-  link.href = links.href(dandisetId, issue);
-  followInPlace(link, () => links.open(dandisetId, issue));
-  return link;
 }
 
 /** How many Dandisets the share is of: those whose results were read. */

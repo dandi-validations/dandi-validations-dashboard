@@ -1,18 +1,18 @@
 // The issues by Dandiset grid: a row per common issue, a column per Dandiset, each cell shaded by
 // the share of the Dandiset's files that have the issue, and a link to them.
-import { formatCount, formatPercent, plural } from "../lib/format";
-import { SHARE_BIN_LABELS, shareBin, type Matrix, type MatrixCell } from "../lib/matrix";
+import { formatCount, formatPercent, nounFor, plural } from "../lib/format";
+import { SHARE_BIN_LABELS, shareBin, shareClass, type Matrix, type MatrixCell } from "../lib/matrix";
 import { severityLabel } from "../lib/severity";
 import type { CommonIssue } from "../lib/issues";
 import { clear, el, followInPlace } from "./dom";
 import { renderLegend, swatch } from "./marks";
 import { severityClass } from "./palette";
-import type { DandisetLinks } from "./commonIssues";
+import type { DandisetLinks } from "./dandisetLinks";
 import type { Tooltip } from "./tooltip";
 
 export function renderMatrixLegend(container: HTMLElement): void {
   renderLegend(container, [
-    ...SHARE_BIN_LABELS.map((label, bin) => ({ cls: `heat-${bin}`, label })),
+    ...SHARE_BIN_LABELS.map((label, bin) => ({ cls: shareClass(bin), label })),
     { cls: "heat-none", label: "None" },
   ]);
 }
@@ -23,7 +23,7 @@ function describeCell(issue: CommonIssue, cell: MatrixCell): string {
 }
 
 function cellLink(issue: CommonIssue, cell: MatrixCell, links: DandisetLinks, tooltip: Tooltip): HTMLAnchorElement {
-  const link = el("a", `cell heat-${shareBin(cell.share)}`);
+  const link = el("a", `cell ${shareClass(shareBin(cell.share))}`);
   link.href = links.href(cell.dandisetId, issue.issue);
   link.setAttribute("aria-label", describeCell(issue, cell));
   followInPlace(link, () => links.open(cell.dandisetId, issue.issue));
@@ -31,8 +31,8 @@ function cellLink(issue: CommonIssue, cell: MatrixCell, links: DandisetLinks, to
     title: `${cell.dandisetId} · ${issue.issue}`,
     rows: [
       ...(cell.share === null ? [] : [{ value: formatPercent(cell.share, 1), label: "of its assets" }]),
-      { value: formatCount(cell.files), label: cell.files === 1 ? "asset" : "assets" },
-      { value: formatCount(cell.results), label: cell.results === 1 ? "result" : "results" },
+      { value: formatCount(cell.files), label: nounFor(cell.files, "asset") },
+      { value: formatCount(cell.results), label: nounFor(cell.results, "result") },
     ],
     note: `${severityLabel(issue.severity)} · ${issue.validator}`,
   }));

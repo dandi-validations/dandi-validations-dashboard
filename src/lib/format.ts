@@ -106,7 +106,12 @@ export function readMoment(iso: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** The noun for a count: "Dandiset" for 1, "Dandisets" otherwise. */
+export function nounFor(count: number, noun: string, nouns = `${noun}s`): string {
+  return count === 1 ? noun : nouns;
+}
+
 /** "1 Dandiset", "2 Dandisets". */
 export function plural(count: number, noun: string, nouns = `${noun}s`): string {
-  return `${formatCount(count)} ${count === 1 ? noun : nouns}`;
+  return `${formatCount(count)} ${nounFor(count, noun, nouns)}`;
 }
