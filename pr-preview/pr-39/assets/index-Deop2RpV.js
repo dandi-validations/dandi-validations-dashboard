@@ -6,7 +6,7 @@
 
 #### 🚀 Enhancement
 
-- Kept the details of a square of the Status tab's grid open on a click, with links to its runs, and named the latest run's capsule tag ([#38](https://github.com/dandi-validations/dandi-validations-dashboard/pull/38))
+- Kept the details of a square of the Status tab's grid open on a click, with links to its runs, and named the latest run's capsule tag ([#39](https://github.com/dandi-validations/dandi-validations-dashboard/pull/39))
 
 ## 0.15.5
 
