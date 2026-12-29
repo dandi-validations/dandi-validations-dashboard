@@ -170,10 +170,10 @@ const CAPSULES: Record<string, MockCapsule[]> = {
   ],
 };
 
-/** The made-up time of each tag's capsules: the newest tag's first, as the summary orders them. */
 /** The run of the first mock job, which the later ones count up from. */
 const FIRST_RUN = 9_000_000;
 
+/** The made-up time of each tag's capsules: the newest tag's first, as the summary orders them. */
 const CREATED: Record<string, string> = {
   [MOCK_TAG]: "2000-01-02T03:04:05+00:00",
   [MOCK_OLDER_TAG]: "2000-01-01T03:04:05+00:00",
