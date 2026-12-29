@@ -90,4 +90,10 @@ describe("the Status tab", () => {
     // The summary is read once, however often the page goes to and from the Status tab.
     expect(fetchMock.callsTo("summary.tsv")).toHaveLength(1);
   });
+
+  it("reads the capsules of every tag, for the tags of the runs, once the grid is pointed at", async () => {
+    const reads = fetchMock.callsTo("/capsules.tsv").length;
+    el("jobs-grid").dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    await vi.waitFor(() => expect(fetchMock.callsTo("/capsules.tsv").length).toBe(reads + 2));
+  });
 });
