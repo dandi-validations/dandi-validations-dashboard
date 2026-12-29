@@ -2,7 +2,7 @@
 // value can be read (each also sits in a table, a list or a label). A mark bound to be pinnable keeps
 // its tooltip open on a click (or Enter), so that its text can be selected and copied, until a click
 // anywhere else, the mark clicked again, or Escape.
-import { clear, el } from "./dom";
+import { clear, el, isPlainClick } from "./dom";
 
 /** Text, or text and links (followed once the tooltip is pinned open), in the order they read. */
 export type TooltipText = string | readonly (string | Node)[];
@@ -36,11 +36,13 @@ export interface Tooltip {
   /**
    * Binds every element of a container that `find` picks out of what the pointer or focus is on, with one
    * set of listeners on the container rather than one on each: for a container of thousands of marks.
+   * A pinnable mark that is a link is followed only by a click meant for a new tab.
    */
   delegate(
     container: HTMLElement,
     find: (target: Element) => HTMLElement | null,
     content: (mark: HTMLElement) => TooltipContent,
+    options?: { pinnable?: boolean },
   ): void;
   hide(): void;
 }
@@ -130,6 +132,7 @@ export function createTooltip(tooltip: HTMLDivElement): Tooltip {
     container: HTMLElement,
     find: (target: Element) => HTMLElement | null,
     content: (mark: HTMLElement) => TooltipContent,
+    options: { pinnable?: boolean } = {},
   ): void {
     const markOf = (event: Event): HTMLElement | null => (event.target instanceof Element ? find(event.target) : null);
     container.addEventListener("pointerover", (event) => {
@@ -153,6 +156,20 @@ export function createTooltip(tooltip: HTMLDivElement): Tooltip {
       place(rect.left + rect.width / 2, rect.bottom);
     });
     container.addEventListener("focusout", hide);
+    if (!options.pinnable) return;
+    container.addEventListener("click", (event) => {
+      const mark = markOf(event);
+      if (!mark || !isPlainClick(event)) return;
+      event.preventDefault();
+      if (pinned === mark) {
+        unpin();
+        return;
+      }
+      // Enter on a link is a click too, at no place of its own.
+      const rect = mark.getBoundingClientRect();
+      const keyed = event.detail === 0;
+      pin(mark, content(mark), keyed ? rect.left + rect.width / 2 : event.clientX, keyed ? rect.bottom : event.clientY);
+    });
   }
 
   window.addEventListener("scroll", hide, { passive: true });

@@ -117,6 +117,11 @@ export function jobName(job: Job): string {
   return `Dandiset ${job.dandisetId}${run}${job.attempt > 1 ? `, attempt ${job.attempt}` : ""}`;
 }
 
+/** The page of a job's run on GitHub. */
+function runOf(job: Job): string {
+  return runUrl(job.dandisetId, job.runId, job.attempt);
+}
+
 /** What a job did, as far as it has: its state, where it failed, its wait for a runner and its run. */
 export function describeJob(job: Job, now: Date): TooltipRow[] {
   const rows: TooltipRow[] = [
@@ -163,8 +168,13 @@ export function createJobsView(
   clock: Clock = {},
   onChange: (typing: boolean) => void = () => {},
   links: DandisetLinks | null = null,
+  loadTags: (() => Promise<ReadonlyMap<string, string>>) | null = null,
 ): JobsView {
   let snapshot: JobsSnapshot | null = null;
+  /** The capsule tag of each run that formed a capsule, by the run's page, once they are read. */
+  let runTags: ReadonlyMap<string, string> = new Map();
+  /** The listing of jobs the tags were last read for. */
+  let tagsReadFor: number | null = null;
   /** The message of the last read that failed, while the jobs read before it are still shown. */
   let failure: string | null = null;
   let reading = false;
@@ -379,25 +389,25 @@ export function createJobsView(
       const { cell, when } = squareCells.get(square) as { cell: GridCell; when: string };
       const [latest, ...earlier] = cell.jobs;
       const rows = describeJob(latest, now());
+      const tag = runTags.get(runOf(latest));
+      if (tag !== undefined) rows.push({ value: tag, label: "" });
       for (const job of earlier.slice(0, 3)) {
         rows.push({
           key: jobStateClass(job.state),
           value: JOB_STATE_LABELS[job.state],
-          label: `earlier, ${jobName(job)}`,
+          label: ["earlier, ", externalLink(runOf(job), jobName(job))],
         });
       }
-      return { title: `${jobName(latest)} · ${when}`, rows, note: "Opens the run on GitHub" };
+      const note = [externalLink(runOf(latest), "Open the run on GitHub"), " (click the square to keep this open)"];
+      return { title: `${jobName(latest)} · ${when}`, rows, note };
     },
+    { pinnable: true },
   );
 
-  /** A cell as a square in its state's color, opening its latest job's run on GitHub. */
+  /** A cell as a square in its state's color, whose tooltip a click pins open; its link is its latest job's run. */
   function squareOf(cell: GridCell, when: string, place: { left: number; top: number; width: number; height: number }) {
     const [latest] = cell.jobs;
-    const square = externalLink(
-      runUrl(latest.dandisetId, latest.runId, latest.attempt),
-      "",
-      `job-cell ${jobStateClass(cell.state)}`,
-    );
+    const square = externalLink(runOf(latest), "", `job-cell ${jobStateClass(cell.state)}`);
     square.style.left = `${place.left}px`;
     square.style.top = `${place.top}px`;
     square.style.width = `${place.width}px`;
@@ -549,6 +559,21 @@ export function createJobsView(
     els.content.hidden = state !== "ready";
   }
 
+  /**
+   * Reads the runs' tags once for each listing of the jobs, and only once the pointer or focus is on the
+   * grid, since only its tooltips show them. A tooltip shown before they are read goes without.
+   */
+  async function readTags(): Promise<void> {
+    const listing = snapshot?.checkedAt.getTime() ?? null;
+    if (loadTags === null || listing === tagsReadFor) return;
+    tagsReadFor = listing;
+    try {
+      runTags = await loadTags();
+    } catch {
+      // The ones read before, if any, still hold.
+    }
+  }
+
   async function read(): Promise<void> {
     if (reading) return;
     reading = true;
@@ -614,6 +639,8 @@ export function createJobsView(
     onChange(false);
   });
   els.retryBtn.addEventListener("click", () => void read());
+  els.grid.addEventListener("pointerover", () => void readTags());
+  els.grid.addEventListener("focusin", () => void readTags());
   // The grid's squares are sized to its width, so a window resized redraws it once the resizing pauses.
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   win.addEventListener("resize", () => {

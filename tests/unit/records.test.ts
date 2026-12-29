@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readCapsules } from "../../src/lib/capsules";
 import { SourceError, type FetchText, type FetchTextOptions } from "../../src/lib/fetchText";
 import { readSummary } from "../../src/lib/summary";
-import { loadResults, loadSummary, loadTagRecords } from "../../src/lib/records";
+import { loadResults, loadRunTags, loadSummary, loadTagRecords } from "../../src/lib/records";
 import { SUMMARY_GZIP_URL, SUMMARY_URL, recordsFileUrl, recordsManifestUrl, resultsUrl } from "../../src/lib/sources";
 import { TsvError } from "../../src/lib/tsv";
 import { REAL_TAG, fixture } from "./helpers/fixtures";
@@ -187,5 +187,33 @@ describe("loading gzipped copies", () => {
     await loadResults({ dandisetId: "000010", resultsSha256: SHA, resultsGzipped: true }, REAL_TAG, source);
     expect(reads.map(([url]) => url).filter((url) => url.endsWith(".gz"))).toEqual([]);
     expect(reads.at(-1)).toEqual([resultsUrl("000010", REAL_TAG), { gzip: false, sha256: SHA }]);
+  });
+});
+
+describe("loadRunTags", () => {
+  const run = (id: string, attempt: number): string =>
+    `https://github.com/dandi-validations/${id}/actions/runs/7/attempts/${attempt}`;
+
+  it("names the tag of every run that formed a capsule, going without the tags it cannot read", async () => {
+    const [newest, older] = readSummary(fixture("summary.tsv")).map((row) => row.tag);
+    const table =
+      "dandiset_id\tcapsule\tstatus\tcreated_at\tclaimed_by\n" +
+      `000008\tpipeline-dandi+validate_tag-${newest}\tsuccessful\tn/a\t${run("000008", 1)}\n` +
+      `000016\tpipeline-dandi+validate_tag-${newest}\tfailed\tn/a\t${run("000016", 2)}\n` +
+      `000020\tpipeline-dandi+validate_tag-${newest}\tpending\tn/a\tn/a\n`;
+    const files = new Map([
+      [SUMMARY_URL, fixture("summary.tsv")],
+      [recordsFileUrl(newest, "capsules.tsv"), table],
+    ]);
+    const fetchText: FetchText = (url) => {
+      const text = files.get(url);
+      return text === undefined ? Promise.reject(new SourceError("none", 404)) : Promise.resolve(text);
+    };
+    expect(files.has(recordsFileUrl(older, "capsules.tsv"))).toBe(false);
+    // Keyed as the page links to a run, which leaves out a first attempt.
+    expect([...(await loadRunTags(fetchText))]).toEqual([
+      ["https://github.com/dandi-validations/000008/actions/runs/7", newest],
+      [run("000016", 2), newest],
+    ]);
   });
 });

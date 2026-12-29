@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+
+#### 🚀 Enhancement
+
+- Click a square of the Status tab's grid to keep its details open, with links to its runs, and see the capsule tag each run used ([#38](https://github.com/dandi-validations/dandi-validations-dashboard/pull/38))
+
 ## 0.15.5
 
 #### 🏠 Internal

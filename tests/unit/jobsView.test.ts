@@ -667,7 +667,9 @@ describe("the Status tab", () => {
       "24 min 56 srunning so far",
       "Succeededearlier, Dandiset 999001, run 5",
     ]);
-    expect(tip.querySelector(".tooltip-note")?.textContent).toBe("Opens the run on GitHub");
+    expect(tip.querySelector(".tooltip-note")?.textContent).toBe(
+      "Open the run on GitHub (click the square to keep this open)",
+    );
     first.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     expect(tip.hidden).toBe(true);
 
@@ -688,6 +690,89 @@ describe("the Status tab", () => {
     pointer("pointermove", els.grid, null);
     els.grid.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(tip.hidden).toBe(true);
+    view.hide();
+  });
+});
+
+describe("a square of the grid", () => {
+  const RUN = "https://github.com/dandi-validations/999001/actions/runs/9000026";
+  const click = (target: Element, init: MouseEventInit = {}): boolean =>
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, ...init }));
+
+  it.each([
+    ["a click", { detail: 1, clientX: 30, clientY: 40 }],
+    ["Enter", { detail: 0 }],
+  ])("keeps its tooltip open on %s, with links to its runs, until let go", async (_, init) => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
+    view.show();
+    await flush();
+    const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    // A prevented click: the square's own link is not followed.
+    expect(click(running, init)).toBe(false);
+    expect(tip.classList.contains("pinned")).toBe(true);
+    const runs = [...tip.querySelectorAll("a")].map((link) => link.href);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toMatch(/^https:\/\/github\.com\/dandi-validations\/999001\/actions\/runs\/\d+$/);
+    expect(runs[1]).toBe(RUN);
+    // Another square's hover leaves it be, and that square's click takes it over.
+    const other = square(els, "999002", "Jan 2") as HTMLAnchorElement;
+    other.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999001, run 5 · Jan 2");
+    click(other);
+    expect(tip.querySelector(".tooltip-title")?.textContent).toBe("Dandiset 999002, run 5 · Jan 2");
+    click(other);
+    expect(tip.hidden).toBe(true);
+    view.hide();
+  });
+
+  it("leaves a click meant for a new tab to the square's link, and one beside the squares alone", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
+    view.show();
+    await flush();
+    const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    expect(running.href).toBe(RUN);
+    expect(click(running, { ctrlKey: true })).toBe(true);
+    expect(click(els.grid)).toBe(true);
+    expect(tip.classList.contains("pinned")).toBe(false);
+    view.hide();
+  });
+
+  it("names its run's capsule tag, read once for each listing of the jobs and only when pointed at", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const loadTags = vi
+      .fn<() => Promise<ReadonlyMap<string, string>>>()
+      .mockResolvedValueOnce(new Map([[RUN, "d1.0.0"]]))
+      .mockRejectedValue(new SourceError("down"));
+    const later = MOCK_JOBS.replace(/"checked_at": ?"[^"]*"/, '"checked_at":"2000-01-02T04:04:00Z"');
+    const fetch = serve(MOCK_JOBS, later);
+    const view = createJobsView(els, fetch, createTooltip(tip), window, clock, undefined, null, loadTags);
+    const point = async (): Promise<string> => {
+      const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+      running.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+      await flush();
+      running.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+      return tip.textContent ?? "";
+    };
+    view.show();
+    await flush();
+    expect(loadTags).not.toHaveBeenCalled();
+    expect(await point()).toContain("d1.0.0");
+    expect(loadTags).toHaveBeenCalledTimes(1);
+    // A run the records do not name goes without, and tags that cannot be read again leave the ones there were.
+    const other = square(els, "999002", "Jan 2") as HTMLAnchorElement;
+    other.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    expect(tip.textContent).not.toContain("d1.0.0");
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+    expect(await point()).toContain("d1.0.0");
+    expect(loadTags).toHaveBeenCalledTimes(2);
     view.hide();
   });
 });
