@@ -54,17 +54,25 @@ async function loadManifest(tag: string, fetchText: FetchText, options?: FetchTe
   return readManifest(text ?? "");
 }
 
+/** Where one of a tag's files is read, and how, as the tag's manifest says. */
+function fileSource(
+  tag: string,
+  file: RecordsFile,
+  manifest: Manifest,
+  options?: FetchTextOptions,
+): [string, FetchTextOptions] {
+  const entry = manifest.get(file);
+  const gzip = entry?.gzip === `${file}${GZIP_SUFFIX}` && canGunzip();
+  return [recordsFileUrl(tag, file, gzip), { ...options, gzip, sha256: entry?.sha256 ?? null }];
+}
+
 export async function loadTagRecords(
   tag: string,
   fetchText: FetchText,
   options?: FetchTextOptions,
 ): Promise<TagRecords> {
   const manifest = await loadManifest(tag, fetchText, options);
-  const read = (file: RecordsFile): [string, FetchTextOptions] => {
-    const entry = manifest.get(file);
-    const gzip = entry?.gzip === `${file}${GZIP_SUFFIX}` && canGunzip();
-    return [recordsFileUrl(tag, file, gzip), { ...options, gzip, sha256: entry?.sha256 ?? null }];
-  };
+  const read = (file: RecordsFile) => fileSource(tag, file, manifest, options);
   const [capsules, commonIssues, state] = await Promise.all([
     fetchText(...read("capsules.tsv")),
     optional(fetchText, ...read("common_issues.tsv")),
@@ -76,6 +84,28 @@ export async function loadTagRecords(
     commonIssues: commonIssues === null ? null : readCommonIssues(commonIssues),
     state: state === null ? null : readCapsuleIssues(state),
   };
+}
+
+/**
+ * Adds the capsule tag of every run that formed a capsule of these tags to `runs`, by the run's page. A run
+ * that formed none (its Dandiset had not changed, or it failed before) is not in the records. Fails once
+ * every tag was tried if any could not be read, with the runs of the others added.
+ */
+export async function loadRunTags(
+  tags: readonly string[],
+  fetchText: FetchText,
+  runs: Map<string, string>,
+  options?: FetchTextOptions,
+): Promise<void> {
+  const reads = await Promise.allSettled(
+    tags.map(async (tag) => {
+      const manifest = await loadManifest(tag, fetchText, options);
+      const capsules = readCapsules(await fetchText(...fileSource(tag, "capsules.tsv", manifest, options)));
+      for (const { runUrl } of capsules) if (runUrl !== null) runs.set(runUrl, tag);
+    }),
+  );
+  const failed = reads.find((read) => read.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /** What the records say of a capsule's results, as its row of capsules.tsv gives it. */

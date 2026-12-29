@@ -78,6 +78,11 @@ export function runUrl(dandisetId: string, runId: number, attempt = 1): string {
   return attempt > 1 ? `${run}/attempts/${attempt}` : run;
 }
 
+/** A run's page as the records write it, which names even a first attempt, in the form `runUrl` gives it. */
+export function asRunUrl(url: string): string {
+  return url.replace(/\/attempts\/1$/, "");
+}
+
 /** The same results, or their gzipped copy, in GitHub's file view, for a person to read or download. */
 export function resultsPageUrl(dandisetId: string, tag: string, gzip = false): string {
   checkTag(tag);

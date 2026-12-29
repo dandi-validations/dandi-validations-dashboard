@@ -35,7 +35,7 @@ import {
   type GridTabState,
   type IssuesTabState,
 } from "../lib/pageState";
-import { loadResults, loadSummary, loadTagRecords, type TagRecords } from "../lib/records";
+import { loadResults, loadSummary, loadRunTags, loadTagRecords, type TagRecords } from "../lib/records";
 import { EMPTY_ROUTE, VIEWS, readRoute, tabOf, writeRoute, type Route, type View } from "../lib/route";
 import type { TagSummary } from "../lib/summary";
 import { renderCommonIssues, renderQueryNotes, type IssueTags, type OpenRows } from "./commonIssues";
@@ -199,7 +199,20 @@ export function createApp(els: AppElements, fetchText: FetchText, win: Window = 
   };
   const dandisetsView = createDandisetsView(els.dandisets, dandisetLinks, tooltip, win, stateChanged);
 
-  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock, stateChanged, dandisetLinks);
+  /** Adds the capsule tag of every run the records name to `runs`, for the tooltips of the Status tab's grid. */
+  async function readRunTags(runs: Map<string, string>): Promise<void> {
+    const options = { fresh: revalidate };
+    // Read on its own, since the page's reading of the summary shows its progress in place of the tab.
+    const known = await loadSummary(fetchText, options);
+    await loadRunTags(
+      known.map((each) => each.tag),
+      fetchText,
+      runs,
+      options,
+    );
+  }
+
+  const jobsView = createJobsView(els.jobs, fetchText, tooltip, win, clock, stateChanged, dandisetLinks, readRunTags);
 
   /** A tab of the tag the page was last about (as a bare URL leaves it, the newest), as it was left. */
   const tabRoute = (view: View): Route => ({ ...EMPTY_ROUTE, tag: lastTag, view });
