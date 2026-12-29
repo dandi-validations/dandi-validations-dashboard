@@ -87,21 +87,25 @@ export async function loadTagRecords(
 }
 
 /**
- * The capsule tag of every run that formed a capsule, by the run's page as `runUrl` gives it. A run that
- * formed none (its Dandiset had not changed, or it failed before) is not in the records, and a tag whose
- * capsules cannot be read is left out.
+ * Adds the capsule tag of every run that formed a capsule of these tags to `runs`, by the run's page. A run
+ * that formed none (its Dandiset had not changed, or it failed before) is not in the records. Fails once
+ * every tag was tried if any could not be read, with the runs of the others added.
  */
-export async function loadRunTags(fetchText: FetchText, options?: FetchTextOptions): Promise<Map<string, string>> {
-  const summary = await loadSummary(fetchText, options);
-  const runs = new Map<string, string>();
-  await Promise.allSettled(
-    summary.map(async ({ tag }) => {
+export async function loadRunTags(
+  tags: readonly string[],
+  fetchText: FetchText,
+  runs: Map<string, string>,
+  options?: FetchTextOptions,
+): Promise<void> {
+  const reads = await Promise.allSettled(
+    tags.map(async (tag) => {
       const manifest = await loadManifest(tag, fetchText, options);
       const capsules = readCapsules(await fetchText(...fileSource(tag, "capsules.tsv", manifest, options)));
-      for (const { runUrl } of capsules) if (runUrl !== null) runs.set(runUrl.replace(/\/attempts\/1$/, ""), tag);
+      for (const { runUrl } of capsules) if (runUrl !== null) runs.set(runUrl, tag);
     }),
   );
-  return runs;
+  const failed = reads.find((read) => read.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /** What the records say of a capsule's results, as its row of capsules.tsv gives it. */

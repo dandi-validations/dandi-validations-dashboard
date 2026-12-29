@@ -39,7 +39,7 @@ The tabs, as on DANDI Compute's page:
   The jobs are a grid of every Dandiset by time, as GitHub draws its calendar of contributions: a block an hour, a day or a week, the oldest on the left, and every Dandiset a square at the same place in each, running, queued, succeeded, failed or cancelled.
   The Dandisets are in order of identifier, each named by its square on hover; the latest 30 blocks are shown, with earlier ones a click away.
   A column of the run times names its Dandisets on hover, and stays open on a click, to be copied.
-  It reads the jobs again every 5 minutes while it is open; each square gives its jobs' times and its run's capsule tag on hover, and a click keeps that open, with links to the runs on GitHub.
+  It reads the jobs again every 5 minutes while it is open; each square gives its jobs' times on hover, with the latest run's capsule tag where it formed a capsule, and a click keeps that open, with links to the runs on GitHub.
 
 Every view is a URL that holds where it is and how it is set up, so that it can be reloaded, bookmarked or linked to as it stands:
 

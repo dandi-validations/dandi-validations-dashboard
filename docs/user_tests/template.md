@@ -33,7 +33,8 @@ Copy this file to `docs/user_tests/<tester>.md`, fill it in, and open it as a PR
 ## The Status tab
 
 - [ ] The Status tab lists the jobs, with their states counted and their run times drawn
-- [ ] Hovering a job shows its figures, and a pinned tooltip's Dandiset links to its results
+- [ ] Hovering a job shows its figures and capsule tag, and clicking it keeps them open, with links to its runs on GitHub
+- [ ] A pinned run time tooltip's Dandiset links to its results
 
 ## Cross-cutting
 

@@ -194,26 +194,26 @@ describe("loadRunTags", () => {
   const run = (id: string, attempt: number): string =>
     `https://github.com/dandi-validations/${id}/actions/runs/7/attempts/${attempt}`;
 
-  it("names the tag of every run that formed a capsule, going without the tags it cannot read", async () => {
+  it("adds the tag of every run that formed a capsule, then fails if a tag could not be read", async () => {
     const [newest, older] = readSummary(fixture("summary.tsv")).map((row) => row.tag);
     const table =
       "dandiset_id\tcapsule\tstatus\tcreated_at\tclaimed_by\n" +
       `000008\tpipeline-dandi+validate_tag-${newest}\tsuccessful\tn/a\t${run("000008", 1)}\n` +
       `000016\tpipeline-dandi+validate_tag-${newest}\tfailed\tn/a\t${run("000016", 2)}\n` +
       `000020\tpipeline-dandi+validate_tag-${newest}\tpending\tn/a\tn/a\n`;
-    const files = new Map([
-      [SUMMARY_URL, fixture("summary.tsv")],
-      [recordsFileUrl(newest, "capsules.tsv"), table],
-    ]);
-    const fetchText: FetchText = (url) => {
-      const text = files.get(url);
-      return text === undefined ? Promise.reject(new SourceError("none", 404)) : Promise.resolve(text);
-    };
-    expect(files.has(recordsFileUrl(older, "capsules.tsv"))).toBe(false);
+    const fetchText: FetchText = (url) =>
+      url === recordsFileUrl(newest, "capsules.tsv")
+        ? Promise.resolve(table)
+        : Promise.reject(new SourceError("none", 404));
+    const runs = new Map<string, string>();
+    await loadRunTags([newest], fetchText, runs);
     // Keyed as the page links to a run, which leaves out a first attempt.
-    expect([...(await loadRunTags(fetchText))]).toEqual([
+    expect([...runs]).toEqual([
       ["https://github.com/dandi-validations/000008/actions/runs/7", newest],
       [run("000016", 2), newest],
     ]);
+    runs.clear();
+    await expect(loadRunTags([older, newest], fetchText, runs)).rejects.toThrow("none");
+    expect(runs.size).toBe(2);
   });
 });

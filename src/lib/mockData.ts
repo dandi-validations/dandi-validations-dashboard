@@ -171,6 +171,9 @@ const CAPSULES: Record<string, MockCapsule[]> = {
 };
 
 /** The made-up time of each tag's capsules: the newest tag's first, as the summary orders them. */
+/** The run of the first mock job, which the later ones count up from. */
+const FIRST_RUN = 9_000_000;
+
 const CREATED: Record<string, string> = {
   [MOCK_TAG]: "2000-01-02T03:04:05+00:00",
   [MOCK_OLDER_TAG]: "2000-01-01T03:04:05+00:00",
@@ -292,6 +295,11 @@ function filesWithIssues(capsule: MockCapsule): number {
 
 const tsv = (rows: (string | number)[][]): string => rows.map((row) => row.join("\t")).join("\n") + "\n";
 
+/** The mock job (see jobsJson) that formed a capsule: its Dandiset's first for the older tag, its fourth for the newer. */
+function capsuleRun(tag: string, dandisetId: string): number {
+  return FIRST_RUN + (tag === MOCK_TAG ? 18 : 0) + Number(dandisetId) - 999001;
+}
+
 function capsulesTsv(tag: string): string {
   const header = [
     "dandiset_id",
@@ -323,7 +331,7 @@ function capsulesTsv(tag: string): string {
       "draft",
       capsule.files,
       CREATED[tag],
-      `https://github.com/dandi-validations/${capsule.dandisetId}/actions/runs/1000000${capsule.dandisetId.slice(3)}/attempts/1`,
+      `https://github.com/dandi-validations/${capsule.dandisetId}/actions/runs/${capsuleRun(tag, capsule.dandisetId)}/attempts/1`,
       done ? 0 : capsule.status === "failed" ? 3 : "n/a",
       capsule.wallClockSeconds || "n/a",
       capsule.peakRssBytes || "n/a",
@@ -475,7 +483,7 @@ interface MockJob {
 function mockJob(index: number, dandisetId: string, created: number, end: Partial<MockJob>): MockJob {
   return {
     dandiset_id: dandisetId,
-    run_id: 9_000_000 + index,
+    run_id: FIRST_RUN + index,
     run_number: 1 + Math.floor(index / 6),
     run_attempt: 1,
     event: "workflow_dispatch",

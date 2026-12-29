@@ -667,9 +667,8 @@ describe("the Status tab", () => {
       "24 min 56 srunning so far",
       "Succeededearlier, Dandiset 999001, run 5",
     ]);
-    expect(tip.querySelector(".tooltip-note")?.textContent).toBe(
-      "Open the run on GitHub (click the square to keep this open)",
-    );
+    expect(tip.querySelector(".tooltip-note")?.textContent).toBe("Open the run on GitHub");
+    expect(tip.querySelector(".tooltip-hint")?.textContent).toBe("Click the square to keep this open");
     first.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     expect(tip.hidden).toBe(true);
 
@@ -743,36 +742,126 @@ describe("a square of the grid", () => {
     view.hide();
   });
 
-  it("names its run's capsule tag, read once for each listing of the jobs and only when pointed at", async () => {
+  it("lets go of its tooltip on a second click after the grid was drawn again under it", async () => {
     const els = elements();
     const tip = el("div");
     document.body.append(tip);
-    const loadTags = vi
-      .fn<() => Promise<ReadonlyMap<string, string>>>()
-      .mockResolvedValueOnce(new Map([[RUN, "d1.0.0"]]))
-      .mockRejectedValue(new SourceError("down"));
-    const later = MOCK_JOBS.replace(/"checked_at": ?"[^"]*"/, '"checked_at":"2000-01-02T04:04:00Z"');
-    const fetch = serve(MOCK_JOBS, later);
-    const view = createJobsView(els, fetch, createTooltip(tip), window, clock, undefined, null, loadTags);
-    const point = async (): Promise<string> => {
-      const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
-      running.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
-      await flush();
-      running.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
-      return tip.textContent ?? "";
-    };
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
     view.show();
     await flush();
-    expect(loadTags).not.toHaveBeenCalled();
-    expect(await point()).toContain("d1.0.0");
-    expect(loadTags).toHaveBeenCalledTimes(1);
-    // A run the records do not name goes without, and tags that cannot be read again leave the ones there were.
-    const other = square(els, "999002", "Jan 2") as HTMLAnchorElement;
-    other.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
-    expect(tip.textContent).not.toContain("d1.0.0");
+    click(square(els, "999001", "Jan 2") as HTMLAnchorElement);
+    const before = square(els, "999001", "Jan 2");
     await vi.advanceTimersByTimeAsync(POLL_MS);
-    expect(await point()).toContain("d1.0.0");
-    expect(loadTags).toHaveBeenCalledTimes(2);
+    const after = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    expect(after).not.toBe(before);
+    expect(tip.classList.contains("pinned")).toBe(true);
+    click(after);
+    expect(tip.hidden).toBe(true);
+    view.hide();
+  });
+
+  it("takes the keyboard to the links of the tooltip it pins, and back once let go", async () => {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock);
+    view.show();
+    await flush();
+    const running = square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    running.focus();
+    click(running, { detail: 0 });
+    expect(document.activeElement).toBe(tip.querySelector("a"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(tip.hidden).toBe(true);
+    expect(document.activeElement).toBe(running);
+    view.hide();
+  });
+
+  /** A view whose runs' tags are read when `answers` are settled, one for each time they are asked for. */
+  async function tagged(...answers: ((runs: Map<string, string>) => Promise<void>)[]) {
+    const els = elements();
+    const tip = el("div");
+    document.body.append(tip);
+    const loadTags = vi.fn((runs: Map<string, string>) => (answers.shift() as (typeof answers)[number])(runs));
+    const view = createJobsView(els, serve(MOCK_JOBS), createTooltip(tip), window, clock, undefined, null, loadTags);
+    view.show();
+    await flush();
+    const running = (): HTMLAnchorElement => square(els, "999001", "Jan 2") as HTMLAnchorElement;
+    const point = (): boolean => running().dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    return { els, tip, loadTags, view, running, point };
+  }
+
+  it.each(["hovered", "pinned", "pinned by Enter"])(
+    "names its run's capsule tag in the tooltip already %s when the tags come, and in its own name",
+    async (how) => {
+      let come = (): void => {};
+      const { els, tip, loadTags, view, running, point } = await tagged(
+        (runs) =>
+          new Promise((resolve) => {
+            come = () => {
+              runs.set(RUN, "d1.0.0");
+              resolve();
+            };
+          }),
+      );
+      expect(loadTags).not.toHaveBeenCalled();
+      point();
+      if (how !== "hovered") click(running(), { detail: how === "pinned" ? 1 : 0 });
+      expect(tip.textContent).not.toContain("d1.0.0");
+      come();
+      await flush();
+      expect(tip.textContent).toContain("d1.0.0tag");
+      expect(tip.classList.contains("pinned")).toBe(how !== "hovered");
+      expect(tip.contains(document.activeElement)).toBe(how === "pinned by Enter");
+      expect(running().getAttribute("aria-label")).toContain("d1.0.0 tag");
+      // A run the records do not name goes without.
+      expect(square(els, "999002", "Jan 2")?.getAttribute("aria-label")).not.toContain(" tag");
+      view.hide();
+    },
+  );
+
+  it("reads the tags once for a listing of the jobs, and again at the next read of the jobs if some failed", async () => {
+    const { loadTags, view, running, point } = await tagged(
+      (runs) => {
+        runs.set(RUN, "d1.0.0");
+        return Promise.reject(new SourceError("down"));
+      },
+      () => Promise.resolve(),
+    );
+    point();
+    point();
+    await flush();
+    point();
+    expect(loadTags).toHaveBeenCalledTimes(1);
+    expect(running().getAttribute("aria-label")).toContain("d1.0.0 tag");
+    for (let polls = 0; polls < 2; polls += 1) {
+      await vi.advanceTimersByTimeAsync(POLL_MS);
+      point();
+      await flush();
+      expect(loadTags).toHaveBeenCalledTimes(2);
+    }
+    expect(running().getAttribute("aria-label")).toContain("d1.0.0 tag");
+    view.hide();
+  });
+
+  it("leaves a tooltip pinned to a square drawn anew since as it was when the tags come", async () => {
+    let come = (): void => {};
+    const { tip, view, running, point } = await tagged(
+      (runs) =>
+        new Promise((resolve) => {
+          come = () => {
+            runs.set(RUN, "d1.0.0");
+            resolve();
+          };
+        }),
+    );
+    point();
+    click(running());
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+    come();
+    await flush();
+    expect(tip.classList.contains("pinned")).toBe(true);
+    expect(tip.textContent).not.toContain("d1.0.0");
     view.hide();
   });
 });

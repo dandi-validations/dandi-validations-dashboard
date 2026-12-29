@@ -168,13 +168,14 @@ export function createJobsView(
   clock: Clock = {},
   onChange: (typing: boolean) => void = () => {},
   links: DandisetLinks | null = null,
-  loadTags: (() => Promise<ReadonlyMap<string, string>>) | null = null,
+  loadTags: ((runs: Map<string, string>) => Promise<void>) | null = null,
 ): JobsView {
   let snapshot: JobsSnapshot | null = null;
   /** The capsule tag of each run that formed a capsule, by the run's page, once they are read. */
-  let runTags: ReadonlyMap<string, string> = new Map();
+  const runTags = new Map<string, string>();
   /** The listing of jobs the tags were last read for. */
   let tagsReadFor: number | null = null;
+  let tagsFailed = false;
   /** The message of the last read that failed, while the jobs read before it are still shown. */
   let failure: string | null = null;
   let reading = false;
@@ -380,6 +381,12 @@ export function createJobsView(
     }
   }
 
+  /** The capsule tag of a job's run, once read, where the run formed a capsule. */
+  function tagRows(job: Job): TooltipRow[] {
+    const tag = runTags.get(runOf(job));
+    return tag === undefined ? [] : [{ value: tag, label: "tag" }];
+  }
+
   /** The cell of each square, for the one tooltip the grid's squares share. */
   let squareCells = new WeakMap<Element, { cell: GridCell; when: string }>();
   tooltip.delegate(
@@ -388,9 +395,7 @@ export function createJobsView(
     (square): TooltipContent => {
       const { cell, when } = squareCells.get(square) as { cell: GridCell; when: string };
       const [latest, ...earlier] = cell.jobs;
-      const rows = describeJob(latest, now());
-      const tag = runTags.get(runOf(latest));
-      if (tag !== undefined) rows.push({ value: tag, label: "" });
+      const rows = [...describeJob(latest, now()), ...tagRows(latest)];
       for (const job of earlier.slice(0, 3)) {
         rows.push({
           key: jobStateClass(job.state),
@@ -398,11 +403,22 @@ export function createJobsView(
           label: ["earlier, ", externalLink(runOf(job), jobName(job))],
         });
       }
-      const note = [externalLink(runOf(latest), "Open the run on GitHub"), " (click the square to keep this open)"];
-      return { title: `${jobName(latest)} · ${when}`, rows, note };
+      const note = [externalLink(runOf(latest), "Open the run on GitHub")];
+      return { title: `${jobName(latest)} · ${when}`, rows, note, hint: "Click the square to keep this open" };
     },
     { pinnable: true },
   );
+
+  /** Says what a square's tooltip does, for a screen reader. */
+  function nameSquare(square: HTMLElement): void {
+    const { cell, when } = squareCells.get(square) as { cell: GridCell; when: string };
+    const [latest] = cell.jobs;
+    const said = [...describeJob(latest, now()), ...tagRows(latest)]
+      .map((row) => `${row.value} ${plainText(row.label)}`.trim())
+      .join(", ");
+    const more = cell.jobs.length > 1 ? `, and ${plural(cell.jobs.length - 1, "earlier job")}` : "";
+    square.setAttribute("aria-label", `${jobName(latest)}, ${when}: ${said}${more}`);
+  }
 
   /** A cell as a square in its state's color, whose tooltip a click pins open; its link is its latest job's run. */
   function squareOf(cell: GridCell, when: string, place: { left: number; top: number; width: number; height: number }) {
@@ -412,12 +428,8 @@ export function createJobsView(
     square.style.top = `${place.top}px`;
     square.style.width = `${place.width}px`;
     square.style.height = `${place.height}px`;
-    const said = describeJob(latest, now())
-      .map((row) => `${row.value} ${plainText(row.label)}`.trim())
-      .join(", ");
-    const more = cell.jobs.length > 1 ? `, and ${plural(cell.jobs.length - 1, "earlier job")}` : "";
-    square.setAttribute("aria-label", `${jobName(latest)}, ${when}: ${said}${more}`);
     squareCells.set(square, { cell, when });
+    nameSquare(square);
     return square;
   }
 
@@ -561,17 +573,20 @@ export function createJobsView(
 
   /**
    * Reads the runs' tags once for each listing of the jobs, and only once the pointer or focus is on the
-   * grid, since only its tooltips show them. A tooltip shown before they are read goes without.
+   * grid, since only its squares name them. After a read that failed, the next read of the jobs allows another.
    */
   async function readTags(): Promise<void> {
-    const listing = snapshot?.checkedAt.getTime() ?? null;
-    if (loadTags === null || listing === tagsReadFor) return;
-    tagsReadFor = listing;
+    if (loadTags === null || snapshot === null || snapshot.checkedAt.getTime() === tagsReadFor) return;
+    tagsReadFor = snapshot.checkedAt.getTime();
     try {
-      runTags = await loadTags();
+      await loadTags(runTags);
+      tagsFailed = false;
     } catch {
-      // The ones read before, if any, still hold.
+      // The tags that were read are named all the same.
+      tagsFailed = true;
     }
+    for (const square of els.grid.querySelectorAll<HTMLElement>(".job-cell")) nameSquare(square);
+    tooltip.refresh();
   }
 
   async function read(): Promise<void> {
@@ -582,6 +597,7 @@ export function createJobsView(
       // GitHub's servers keep a copy for five minutes; the browser's own is asked to revalidate.
       snapshot = parseJobs(await fetchText(JOBS_URL, { fresh: true }));
       failure = null;
+      if (tagsFailed) tagsReadFor = null;
       showState("ready");
       draw();
     } catch (error) {

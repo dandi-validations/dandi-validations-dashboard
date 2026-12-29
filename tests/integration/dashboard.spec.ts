@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { MOCK_TAG } from "../../src/lib/mockData";
 
 // The dashboard on the mock records, driven the way a person would: from tab to tab, through a
 // common issue, to a Dandiset's results, and back.
@@ -256,6 +257,15 @@ test.describe("the dashboard", () => {
     await running.hover();
     await expect(page.locator("#tooltip")).toBeVisible();
     await expect(page.locator("#tooltip .tooltip-title")).toHaveText("Dandiset 999001, run 5 · Jan 2");
+    // A click keeps it open, with a link to the run, which formed a capsule of the newest tag.
+    const formed = page.locator('#jobs-grid .job-cell[aria-label^="Dandiset 999002, run 4, Jan 1"]');
+    await formed.click();
+    await expect(page.locator("#tooltip")).toHaveClass(/pinned/);
+    await expect(page.locator("#tooltip")).toContainText(MOCK_TAG);
+    await expect(page.locator("#tooltip .tooltip-hint")).toBeHidden();
+    await expect(page.locator("#tooltip .tooltip-note a")).toHaveAttribute("href", /999002\/actions\/runs\/9000019$/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#tooltip")).toBeHidden();
     // The gear's slider sizes the squares, and the size outlasts a reload.
     await expect(running).toHaveCSS("height", "5px");
     await page.locator("#jobs-settings-btn").click();

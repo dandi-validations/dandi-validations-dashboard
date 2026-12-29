@@ -3,7 +3,7 @@ import { tagOfCapsule } from "./capsuleTag";
 import { readSha256 } from "./digest";
 import { numberCell, parseTsv, requireColumns, textCell } from "./tsv";
 import { foldCritical, type SeverityCounts } from "./severity";
-import { DRAFT_VERSION } from "./sources";
+import { DRAFT_VERSION, asRunUrl } from "./sources";
 import { readStatus, type CapsuleStatus } from "./status";
 
 export interface Capsule {
@@ -13,7 +13,7 @@ export interface Capsule {
   dandisetVersion: string;
   assets: number | null;
   createdAt: string | null;
-  /** The page of the GitHub Actions run that formed it, or null where the records give none. */
+  /** The page of the GitHub Actions run that formed it, as `runUrl` gives it, or null where the records give none. */
   runUrl: string | null;
   exitCode: number | null;
   wallClockSeconds: number | null;
@@ -50,6 +50,11 @@ function severities(row: Readonly<Record<string, string>>): SeverityCounts | nul
   return { error, warning, hint, info };
 }
 
+function runPage(cell: string | undefined): string | null {
+  const url = textCell(cell);
+  return url === null ? null : asRunUrl(url);
+}
+
 export function readCapsules(text: string): Capsule[] {
   const rows = parseTsv(text);
   requireColumns(rows, COLUMNS, "capsules.tsv");
@@ -62,7 +67,7 @@ export function readCapsules(text: string): Capsule[] {
       dandisetVersion: textCell(row.dandiset_version) ?? DRAFT_VERSION,
       assets: numberCell(row.assets),
       createdAt: textCell(row.created_at),
-      runUrl: textCell(row.claimed_by),
+      runUrl: runPage(row.claimed_by),
       exitCode: numberCell(row.run_exit_code),
       wallClockSeconds: numberCell(row.wall_clock_seconds),
       peakRssBytes: numberCell(row.peak_rss_bytes),
